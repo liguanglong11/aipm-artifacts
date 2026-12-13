@@ -2,7 +2,7 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — R1 file-level matrix** |
+| 性质 | **PREP ONLY — R2 file-level matrix** |
 | 日期 | 2026-12-13 |
 | 结论 | ADR-064 接受可独立记录；不得打包 ADR-065/ISOLATION/A1 计划 |
 | 记录模型 | Acceptance → Core → ADR → Manifest → Receipt（单向） |
@@ -15,10 +15,9 @@
 | --- | --- | --- | --- | --- | --- |
 | `docs/adr/ADR-M2-064.md` | 0.1.0 Candidate | **YES（授权后）** | 转正式 Accepted | Acceptance + Core | Human 正式写入 + 版本 |
 | 新增 Acceptance Record | 不存在 | **YES（提议）** | Human ACCEPT WITH CONDITIONS；候选 hash | Human 决策 | 路径/格式/写入 |
-| 新增 Change Record Core | 不存在 | **YES（提议）** | 执行契约/文件/版本计划 | Acceptance Record | 写入授权 |
+| 新增 Change Record Core（唯一 Formal Change Record） | 不存在 | **YES（提议）** | 执行契约/文件/版本计划；**就是 Formal Change Record，不另建文件** | Acceptance Record | 写入授权 |
 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | 1.2.5 | **YES（overlay）** | 记录 ADR/Acceptance/Core hash | ADR + Core + Acceptance | Human + B9 版本 |
 | 新增 Landing Receipt | 不存在 | **YES（执行后）** | 最终收据：ADR/Record/Manifest hash | ADR/Record/Manifest | 执行后写入 |
-| 新增 Formal Change Record | 不存在 | **YES（提议）** | 统一 Change ID/回滚/审计 | B9 规则/ID | Human 批准 |
 | `docs/adr/ADR-M2-065.md` | 0.2.1 Candidate | **NO** | 独立审议/接受 | — | 不得捆绑 |
 | `docs/ISOLATION_AND_LOCK_SPEC.md` | 1.0.2 | **NO（本变更）** | doctor 冲突需独立 errata | — | 独立授权 |
 | `docs/A1_IMPLEMENTATION_PLAN_DRAFT.md` | 0.4.4 | **NO（建议）** | 接受不自动改阶段 | — | 若改另批 |
@@ -33,7 +32,7 @@
 | 层 | 文件 | 生成时点 | 引用 | 不引用 |
 | --- | --- | --- | --- | --- |
 | L0 | Acceptance Record | 正式落地前，Human 决策后 | 候选 hash、D01–D20/HDC、条件、计划版本 | 最终 ADR/Manifest/Receipt hash |
-| L1 | Change Record Core | 落地前 | Acceptance hash、文件清单、计划版本/ID | 最终 Manifest/Receipt hash |
+| L1 | Change Record Core（唯一 Formal Change Record） | 落地前 | Acceptance hash、文件清单、计划版本/ID | 最终 Manifest/Receipt hash |
 | L2 | ADR-064 final | 落地写 | Acceptance/Core（可选引用） | Manifest/Receipt hash |
 | L3 | Manifest Overlay | L2 之后 | ADR final hash、Acceptance/Core hash | Receipt hash、自身 hash |
 | L4 | Landing Receipt | L3 之后 | ADR/Acceptance/Core/Manifest hash | 无（终止节点） |
@@ -47,6 +46,20 @@
 - Acceptance/Core 不引用最终 Manifest。
 
 ---
+
+## 2.1 身份结论
+
+**Change Record Core = Formal Change Record，同一文件。** 本包不创建第二个正式记录；所有矩阵/依赖/写入/回滚均只管理 L1。若未来需要独立审计副本，只能作为非权威复制，不进入五层模型。
+
+## 2.2 D17 子范围
+
+| A1.1 工作 | 依赖参数值 | 状态 |
+| --- | --- | --- |
+| Resolver/URI/路径/锁 | 否 | 可实现 |
+| Manifest/fingerprint/Tokenizer | 否 | 可实现 |
+| LL8 规则/原语 | 否 | 规则可做 |
+| 连接初始化/PRAGMA/WAL/sync/isolation 值 | 是 | DEFERRED |
+| A1.2 runtime/运营 | 是（完整） | 阻断至规范补齐 |
 
 ## 3. 不修改的理由
 
