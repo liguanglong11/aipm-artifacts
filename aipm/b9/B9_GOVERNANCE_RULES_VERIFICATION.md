@@ -2,8 +2,9 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — B9 rule verification / R2** |
+| 性质 | **PREP ONLY — B9 rule verification / R4** |
 | 日期 | 2026-12-13 |
+| 版本 | R4 |
 | B9 原始定义 | 正式变更 ID / Manifest 版本治理 |
 | B9 状态 | **方向有确认；正式规则未批准** |
 | ADR-064 | Human **ACCEPT WITH CONDITIONS**；正式文件仍 Candidate / NOT ACCEPTED |
@@ -38,9 +39,9 @@
 | 正式 ADR 版本 | **未分配** |
 | Manifest 新版本 | **未分配** |
 
-## 3. R2 目标：无环记录与身份收敛
+## 3. R4 目标：主链/完整 DAG 分离与元数据收敛
 
-B9 落地不能使用“Manifest 引用 Record、Record 又引用 Manifest”的循环结构。R2 采用五层单向依赖：
+B9 落地不能使用“Manifest 引用 Record、Record 又引用 Manifest”的循环结构。R4 采用五层单向依赖：
 
 ```text
 Acceptance Record
@@ -67,6 +68,13 @@ Acceptance Record
 | L4 | `docs/ADR_M2_064_LANDING_RECEIPT.md` |
 
 L0/L1 必须从 staging 写入正式路径（temp+fsync+os.replace+post-hash）；`LANDED` 必须五份正式文件存在，staging 不算。
+
+**图定义分离：**
+
+- Primary Execution Sequence：**5 节点、4 条顺序边**；
+- Complete Hash Reference DAG：**5 节点、10 条引用边**；
+- 主链不是完整 DAG 的替代；完整 DAG 是 machine-check 输入；
+- 当前 L0–L4 正式文件 **ABSENT**；本次验证为候选引用契约，不是已存在正式文件的字节验证。
 
 **任何 SHA-256 循环均禁止。** Manifest 不包含自身 hash；Receipt 记录 Manifest 的外部 hash。详见 `B9_CHANGE_ID_VERSION_GOVERNANCE_PROPOSAL.md`。
 
