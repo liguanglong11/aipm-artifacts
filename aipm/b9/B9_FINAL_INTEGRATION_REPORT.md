@@ -2,9 +2,9 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — R3；NOT AUTHORIZED TO LAND** |
+| 性质 | **PREP ONLY — R4；NOT AUTHORIZED TO LAND** |
 | 日期 | 2026-12-13 |
-| 版本 | R3 |
+| 版本 | R4 |
 | 目标 | ADR-064 正式接受落地准备 |
 | ADR-064 | Human **ACCEPT WITH CONDITIONS**；正式文件仍 Candidate / NOT ACCEPTED |
 | B9 | **方向有确认；正式规则未批准** |
@@ -18,7 +18,10 @@
 
 - ADR-064 已获 Human 有条件接受，但正式文件尚未落地（仍 0.1.0 Candidate）；仓库中没有正式 Acceptance Record。
 - B9 只有版本治理方向确认；没有正式规则、Change ID、版本递增/事务文本。
-- R3 修复 R2 的最后两个缺口：
+- R4 修复 R3 的最后两个独立审查问题：
+  1. 主执行顺序与完整 hash DAG 混用；
+  2. 九份文件 R2/R3 元数据残留。
+- R3 历史已建立的 L0/L1 落地规则：
   1. L0/L1 从 staging 到正式路径的写入步骤、hash、journal、PARTIAL/恢复、Receipt 验收；
   2. ADR 对 L0/L1 的引用改为**强制**，不再 optional。
 - 五层 DAG 保持无环；`LANDED` 要求 L0–L4 **五份正式文件全部存在**，staging 不算。
@@ -48,7 +51,26 @@ L0 (candidate hash)
 - 无文件引用 Receipt；
 - **无 SHA-256 循环**。
 
-## 3. L0/L1 正式落地（R3 核心）
+## 2.1 R4 两套图
+
+| 图 | 节点 | 边 | 用途 |
+| --- | ---: | ---: | --- |
+| Primary Execution Sequence | 5 | 4 | 正式文件生成/写入顺序 |
+| Complete Hash Reference DAG | 5 | 10 | hash 引用/machine-check |
+
+完整引用边：
+
+```text
+L0 → L1, L0 → L2, L1 → L2,
+L0 → L3, L1 → L3, L2 → L3,
+L0 → L4, L1 → L4, L2 → L4, L3 → L4
+```
+
+- Primary 4 边；Complete 10 边；Complete 包含 Primary。
+- 不得用 4 边主链代替 10 边完整 DAG。
+- L0–L4 正式文件当前 **ABSENT**；本次验证的是候选引用契约，不是已存在正式文件的字节级引用。
+
+## 3. L0/L1 正式落地（R3 建立，R4 保留）
 
 ### L0 Acceptance Record
 
@@ -141,11 +163,15 @@ PREPARED → ABORTED
 
 ## 7. 自审/红队
 
-- **R3 红队发现 1**：L0/L1 只 staging，无正式写入；已补正式路径、temp/fsync/replace、post-hash、journal、PARTIAL/恢复。
-- **R3 红队发现 2**：ADR 引用 L0/L1 在文字中为 optional，与 DAG 不一致；已改为 **MANDATORY**。
-- **R3 红队发现 3**：`LANDED` 可能被 staging 误判；已改为五份正式文件存在且 hash 链验证。
-- **R3 红队发现 4**：L0 落地/L1 失败时回滚可能覆盖外部修改；已改为 hash-gated，未知 hash `BLOCKED`。
-- DAG：5 节点、4 边，`cycle=False`。
+- **R4 红队发现 1**：主执行顺序与完整 DAG 混用，4 边被当作完整 DAG；已拆分 Primary 5/4 与 Complete 5/10。
+- **R4 红队发现 2**：九份文件仍有 R2/R3 当前版本标记；已统一为 R4，历史修订仅保留为历史。
+- **R3 历史发现 1**：L0/L1 只 staging，无正式写入；已补正式路径、temp/fsync/replace、post-hash、journal、PARTIAL/恢复。
+- **R3 历史发现 2**：ADR 引用 L0/L1 在文字中为 optional，与 DAG 不一致；已改为 **MANDATORY**。
+- **R3 历史发现 3**：`LANDED` 可能被 staging 误判；已改为五份正式文件存在且 hash 链验证。
+- **R3 历史发现 4**：L0 落地/L1 失败时回滚可能覆盖外部修改；已改为 hash-gated，未知 hash `BLOCKED`。
+- Primary：5 节点、4 边。
+- Complete Hash DAG：5 节点、10 边，`cycle=False`。
+- 实际正式文件 ABSENT；本轮验证候选引用契约；R-22 登记该边界。
 - 状态机：8 状态全可达，4 个终止态明确。
 - Manifest：8/8 hash 匹配；无反向 Manifest 引用。
 - 未发现授权越界；未修改正式文件。
@@ -173,10 +199,12 @@ PREPARED → ABORTED
 6. 未解决治理冲突？ **YES**：B9 规则、065/ISO doctor、ADR 索引 #16、D17 参数 gap、R-19 外部写者竞态。
 7. 可提交 Human 审批？ **YES（准备审批）**；不具执行授权。
 8. PREP ONLY/冻结基线？ **YES**。
+9. 主链/完整 DAG 节点边数？ **5/4 与 5/10，分离验证。**
+10. 实际正式文件引用验证？ **未执行（文件 ABSENT）；候选契约验证通过，R-22 登记。**
 
 ## 10. 状态
 
 - 准备包：**SELF_REVIEW_PASS**
 - 正式落地：**BLOCKED_BY_HUMAN_DECISION / BLOCKED_BY_AUTHORIZATION**
 - 外部：**BLOCKED_BY_EXTERNAL_DEPENDENCY**（065/ISO；D17）
-- 发布：GitHub；R3 以 Contents API 更新。
+- 发布：GitHub；R4 以 Contents API 更新。
