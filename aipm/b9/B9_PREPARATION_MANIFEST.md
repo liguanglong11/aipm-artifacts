@@ -2,12 +2,12 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — NOT A FORMAL MANIFEST** |
+| 性质 | **PREP ONLY — NOT A FORMAL MANIFEST — R1** |
 | 日期 | 2026-12-13 |
 | 正式 Manifest | 1.2.5，**未修改** |
 | 正式 Change ID/版本 | **未分配** |
 | ADR-064 | Human ACCEPT WITH CONDITIONS；正式文件仍 Candidate |
-| B9 | 规则未批准 |
+| B9 | 规则未批准；无环模型已定义 |
 
 ---
 
@@ -15,21 +15,34 @@
 
 | # | 文件 | 行数 | 字节 | SHA-256 |
 | ---: | --- | ---: | ---: | --- |
-| 1 | `docs/reviews/B9_GOVERNANCE_RULES_VERIFICATION.md` | 72 | 2,922 | `7ca16b932839c8666192a1f974f3187b8371ae3f8c693ee92d6bac049d098493` |
-| 2 | `docs/reviews/B9_FORMAL_FILE_CHANGE_MATRIX.md` | 69 | 3,669 | `a59789652af9464266b0ade13c96df5baa6b7883ded458bf6125c28da928e919` |
-| 3 | `docs/reviews/B9_CHANGE_ID_VERSION_GOVERNANCE_PROPOSAL.md` | 129 | 4,083 | `9d0e2cf008fee1c39eff03982e89c4e6bff38a8eff1470c74a8a749496cec3a9` |
-| 4 | `docs/reviews/B9_DEPENDENCY_GRAPH_AND_SEQUENCE.md` | 130 | 4,187 | `f8fff3d6958894da344dd5e2c3b087ceff62b62483474ce96b1b1d99e1dbe524` |
-| 5 | `docs/reviews/B9_FORMAL_LANDING_EXECUTION_PLAN.md` | 110 | 3,906 | `035704e8005fe43f73510981e81fae461c5fed23419c82a63b81a5b1888da11b` |
-| 6 | `docs/reviews/B9_RESIDUAL_RISK_AND_SPEC_GAP_REGISTER.md` | 50 | 2,728 | `cc3f2fac7534f8903ab82b22aec127fa68cf8078236beb0e685edc9ece8ab56a` |
-| 7 | `docs/reviews/B9_HUMAN_DECISION_AND_AUTHORIZATION_LIST.md` | 48 | 1,929 | `7810387c5709e8d7905a2b883a5f145c8f4e1afb2d6c01acd50be3a874cda847` |
-| 8 | `docs/reviews/B9_FINAL_INTEGRATION_REPORT.md` | 138 | 5,426 | `321c0586ca2f22299ef32be3fedc20bf2788aa553513c971c30c89664f39213e` |
+| 1 | `docs/reviews/B9_GOVERNANCE_RULES_VERIFICATION.md` | 72 | 3,071 | `33de9f9a486e074174e8909da2d9bdbbd085bab14d112fc940f2575da352dde5` |
+| 2 | `docs/reviews/B9_FORMAL_FILE_CHANGE_MATRIX.md` | 66 | 3,457 | `51c62c9946c869c07ec693d105f6b788db6bcc1dcb8e2905aec2f2349190a5fb` |
+| 3 | `docs/reviews/B9_CHANGE_ID_VERSION_GOVERNANCE_PROPOSAL.md` | 159 | 5,182 | `82c8b6db1c5f78e3a8404510087bcd1d82f7a3c23f59b22255481e793e55c94c` |
+| 4 | `docs/reviews/B9_DEPENDENCY_GRAPH_AND_SEQUENCE.md` | 150 | 4,039 | `988602afa06cac498b767d9da1ffa0ed71fa1609d6c72b4b3471121f9275f0ec` |
+| 5 | `docs/reviews/B9_FORMAL_LANDING_EXECUTION_PLAN.md` | 133 | 4,585 | `c8b14f7ab87ad5d0a6deb052a5617ca934b311c2173bba94613f9b8c2a89b85e` |
+| 6 | `docs/reviews/B9_RESIDUAL_RISK_AND_SPEC_GAP_REGISTER.md` | 53 | 3,008 | `268e0f708d3c08120adcd6bd5155b29dd40dc0b5ad4e9b005620059b283d96e3` |
+| 7 | `docs/reviews/B9_HUMAN_DECISION_AND_AUTHORIZATION_LIST.md` | 48 | 1,970 | `0b3ad84838e522a7221390336b54e7ecebba59fda71b14494ca1be4a747bb9d3` |
+| 8 | `docs/reviews/B9_FINAL_INTEGRATION_REPORT.md` | 117 | 4,479 | `0d07577a64b71bd7880d0214b36d64ac9ea6465270a67a5b5d41fdfe23cf1b53` |
 | 9 | `docs/reviews/B9_PREPARATION_MANIFEST.md` | — | — | self-hash reported at publication |
 
-> 自引用文件无法嵌入自身 hash；发布 hash 见最终交付记录。
+> 自引用文件不嵌入自身 hash；本 Manifest 不引用自身/Receipt hash。  
+> 八个被列文件均不引用本 Manifest hash，因此 **无 SHA-256 循环**。
 
 ---
 
-## 2. 状态
+## 2. 无环记录模型
+
+```text
+Acceptance Record → Change Record Core → ADR-064 final
+  → Manifest Overlay → Landing Receipt
+```
+
+- Manifest 不引用 Receipt、不嵌入自身 hash；
+- Receipt 单向引用 Manifest；
+- 无文件引用 Receipt；
+- 无循环。
+
+## 3. 状态
 
 | 项 | 状态 |
 | --- | --- |
@@ -49,7 +62,7 @@
 
 ---
 
-## 3. 交付判定
+## 4. 交付判定
 
 - 准备包：**SELF_REVIEW_PASS**。
 - 正式落地：**BLOCKED_BY_HUMAN_DECISION / BLOCKED_BY_AUTHORIZATION**。
