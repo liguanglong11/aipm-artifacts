@@ -3,13 +3,13 @@
 **Status**: DRAFT  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
-**Technical Review**: PENDING_CHATGPT_ROUND_13_REVIEW  
+**Technical Review**: PENDING_CHATGPT_ROUND_14_REVIEW  
 **Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION（见 §49）  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
 **Document Type**: ADR Candidate Draft（非正式 ADR、非规范变更、非实现授权）
-**Revision**: FINAL-TECH-REVIEW-13（重复检测、状态/条件语义核验、§50 纳入核验、核验器对抗注入、INSERT 顺序标注）
+**Revision**: FINAL-TECH-REVIEW-14（字段状态模型、双向状态/条件核验、表头动态映射、解析结构负测试）
 
 > 本文件是候选草案。任何“推荐”“应”“必须”均为草案中的技术决策建议，不表示已获 Human 批准或已进入正式规范。
 
@@ -1314,7 +1314,7 @@ CREATE TABLE logical_operation_registry (
 |---|---|
 | `submit` | producer_id, producer_seq, event_id, body_sha256, terminal=ACCEPTED |
 | `producer_void` | producer_id, producer_seq, event_id, body_sha256, terminal=VOID, reason_hash, evidence_hash? |
-| `grant_issue` | producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at/term, approval_id |
+| `grant_issue` | producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at/term, approval_id, evidence_hash? |
 | `grant_activate` | producer_id, grant_id, activation_id, activator_id, approval_id, grant_scope_hash, beneficiary_key_id |
 | `grant_revoke` | producer_id, grant_id, grant_scope_hash, actor, reason_hash, approval_id, evidence_hash? |
 | `recovery_complete` | producer_id, producer_seq, event_id, body_sha256, terminal, grant_id, grant_scope_hash, beneficiary_key_id, approval_id? |
@@ -1322,7 +1322,7 @@ CREATE TABLE logical_operation_registry (
 | `governance_void` | producer_id, producer_seq, event_id?, body_sha256?, approval_id, actor, reason_hash, evidence_hash |
 | `query` | producer_id, producer_seq, event_id |
 | `lease` | producer_id |
-| `rotate_key` | producer_id, target_old_key_id, target_new_key_id, new_public_key, approval_id, actor |
+| `rotate_key` | producer_id, target_old_key_id, target_new_key_id, new_public_key, approval_id, actor, evidence_hash? |
 | `revoke_key` | producer_id, target_key_id, reason_hash, approval_id, actor, evidence_hash? |
 
 注：`issuer_key_id`（grant_issue）与 `signer_key_id`（治理签名者）为签名者身份，仅进签名、不进 intent；`known_epoch`/`last_terminal_seq`（lease）为客户端声明/CAS，仅进签名；`target_key_id`/`target_old_key_id`/`target_new_key_id` 为目标对象身份，进 intent。
