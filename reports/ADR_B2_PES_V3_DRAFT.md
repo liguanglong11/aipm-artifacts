@@ -3,13 +3,13 @@
 **Status**: DRAFT  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
-**Technical Review**: PENDING_CHATGPT_ROUND_17_REVIEW  
+**Technical Review**: PENDING_CHATGPT_ROUND_18_REVIEW  
 **Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION（见 §49）  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
 **Document Type**: ADR Candidate Draft（非正式 ADR、非规范变更、非实现授权）
-**Revision**: FINAL-TECH-REVIEW-17（重复证据保留、严格枚举、统一 IR、状态冲突矩阵强化）
+**Revision**: FINAL-TECH-REVIEW-18（统一 IR 汇总三章证据、枚举格式/语义分离、条件令牌完整匹配）
 
 > 本文件是候选草案。任何“推荐”“应”“必须”均为草案中的技术决策建议，不表示已获 Human 批准或已进入正式规范。
 
@@ -1905,7 +1905,7 @@ internal decision (identity/conflict/result_ref)
 | expected_last_seq | 是 | 否 | TRANSACTION_CAS_INPUT | 条件意图；CAS |
 | registry_mode_version / producer_version / key_version / grant_version / approval_version / lease_id | 否 | 否 | REGISTRY_AUTHORITATIVE_STATE | 事务读取/CAS |
 | nonce | 是 | 否 | TRANSPORT_ONLY | 防重放 |
-| attempt_id | 是（可） | 否 | TRANSPORT_ONLY | 仅追踪 |
+| attempt_id | 是（可选） | 否 | TRANSPORT_ONLY | 仅追踪 |
 
 **规则**：`logical intent message ⊂ 签名消息`；`logical_intent_hash = SHA-256(JCS(intent message))`；intent 仅含上表“进 intent/hash=是”的字段；attempt-specific/签名者标识/CAS/权威状态字段一律不进 intent。
 
