@@ -2,11 +2,11 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PROPOSAL / NOT APPROVED** |
+| 性质 | **PROPOSAL / NOT APPROVED — R1** |
 | 日期 | 2026-12-13 |
 | 状态 | **不分配任何正式 ID/版本** |
-| 依据 | B9 原始定义；当前 ADR-064/065/A1/Manifest/ISOLATION 版本 |
-| 结论 | 提出格式、递增、原子性建议；待 Human 批准 |
+| 依据 | B9 原始定义；当前版本；R1 无环记录模型 |
+| 结论 | 提出格式、递增、事务/状态机；待 Human 批准 |
 
 ---
 
@@ -14,116 +14,146 @@
 
 | 项 | 当前 |
 | --- | --- |
-| ADR-064 | 0.1.0 Candidate / hash `71c6199e…` |
+| ADR-064 | 0.1.0 Candidate / `71c6199e…` |
 | ADR-064 最终候选 | unversioned / `22d680e9…` |
-| ADR-065 | 0.2.1 Candidate |
-| ISOLATION | 1.0.2 |
-| A1 计划 | 0.4.4 |
-| Manifest | 1.2.5 |
+| ADR-065 | 0.2.1 Candidate / `2d6de66e…` |
+| ISOLATION | 1.0.2 / `8fa2f36d…` |
+| A1 计划 | 0.4.4 / `115a5452…` |
+| Manifest | 1.2.5 / `b62c6c1c…` |
 | 冻结记录 | `13a4b19e…` |
 
 ---
 
-## 2. Change ID 提案（模板，不赋实例）
-
-建议结构：
+## 2. Change ID 模板（不赋实例）
 
 ```text
 M2.1-CHG-<YYYYMMDD>-<NN>-<SCOPE>
 ```
 
-字段：
-
 - `M2.1`：治理基线；
 - `CHG`：正式变更；
-- 日期：UTC/Asia-Shanghai 统一；
+- 日期：Asia/Shanghai；
 - `NN`：当日序号；
-- `SCOPE`：`ADR064-ACCEPT` / `ADR065-DOCTOR` / `ISO-DOCTOR` 等。
-- 不使用 `ERRATA` 代替所有变更；errata 仅用于纯元数据/引用同步。
+- `SCOPE`：`ADR064-ACCEPT` 等。
+- 示例 `M2.1-CHG-2026-12-13-01-ADR064-ACCEPT` **只是示例，不是已分配 ID**。
 
-**本提案不生成实际 ID**；例如 `M2.1-CHG-2026-12-13-01-ADR064-ACCEPT` 只是示例，不是已分配 ID。
+## 3. 版本提案
+
+| 项 | 选项 | 建议 |
+| --- | --- | --- |
+| ADR-064 | 1.0.0 / 0.2.0 | **1.0.0**（接受决策） |
+| Manifest | 1.2.6 overlay / 1.3.0 | **1.2.6**（仅 ADR 接受，18 文件不变） |
+| A1 计划 | 0.4.4 保持 / 0.4.5 | 保持；同步另批 |
+| Change ID | 模板 | 待 Human 分配 |
+
+**均未分配。** 18 冻结不变；若改 ISOLATION，另立 1.3.0/freeze 变更。
 
 ---
 
-## 3. ADR 版本
+## 4. 无环哈希依赖模型
 
-| 选项 | 含义 | 风险 | 建议 |
+### 4.1 五层
+
+```text
+L0 Acceptance Record
+  → L1 Change Record Core
+  → L2 ADR-064 final
+  → L3 Manifest Overlay
+  → L4 Landing Receipt
+```
+
+### 4.2 每层内容/引用
+
+| 层 | 内容 | 引用 | 不引用 |
 | --- | --- | --- | --- |
-| A. 1.0.0 | 正式接受决策 | 与历史 Candidate 跳跃；需记录 | **推荐候选** |
-| B. 0.2.0 | 接受但仍低版本 | 与“Accepted”语义不符 | 不推荐 |
-| C. 0.1.1 | 仅修订 | 不足以表达接受 | 不推荐 |
+| L0 Acceptance | Human decision、candidate hash、条件、计划版本 | candidate `22d680e9…`（外部输入） | final ADR/Manifest/Receipt |
+| L1 Core | Change ID、文件清单、计划版本、执行契约 | L0 hash | final Manifest/Receipt |
+| L2 ADR final | Accepted ADR 内容/版本 | L0/L1 hash（可选） | Manifest/Receipt |
+| L3 Manifest Overlay | 版本、ADR/Acceptance/Core hash | L2 hash + L0/L1 hash | Receipt hash、自身 hash |
+| L4 Receipt | 最终收据 | L2/L3/L0/L1 hash | 无（终点） |
 
-- 本提案建议 **接受后 ADR 版本为 1.0.0**，但**不分配**。
-- 原 0.1.0 保留为历史 Candidate；接受记录引用 `22d680e9…` 候选 hash。
-- 版本历史写明：Human ACCEPT WITH CONDITIONS；原始 MISSING；D01–D20/HDC。
+### 4.3 无环证明
+
+- L0 只引用外部 candidate hash，不引用任何后层；
+- L1 只引用 L0；
+- L2 只引用 L0/L1；
+- L3 只引用 L2/L0/L1；
+- L4 只引用 L3/L2/L0/L1；
+- **没有任何文件引用 L4**；
+- Manifest 不嵌入自身 hash；Receipt 记录 Manifest 外部 hash。
+- 因此依赖图是 DAG，无 SHA-256 循环。
+
+### 4.4 禁止
+
+- Manifest 引用 Receipt hash；
+- Receipt 被 Manifest/ADR 引用；
+- Change Record Core 引用最终 Manifest hash；
+- 将 Manifest 自身 hash 嵌入 Manifest；
+- 用“忽略 Manifest 最终 hash”掩盖不一致。
 
 ---
 
-## 4. Manifest 版本
+## 5. 写入顺序
 
-| 场景 | 建议 |
+1. 生成 L0 Acceptance（固定 hash）；
+2. 生成 L1 Core（引用 L0 hash）；
+3. 生成 L2 ADR final（引用 L0/L1，可选）；
+4. 生成 L3 Manifest overlay（引用 L2/L0/L1）；
+5. 生成 L4 Receipt（引用 L3/L2/L0/L1）。
+- **Manifest 在 ADR/Record 之后**；Receipt 最后。
+- 不得先写 Manifest 或 Receipt。
+
+## 6. 事务/状态机
+
+文件系统**不是**单一原子事务；使用 staging + journal + backup。
+
+### 6.1 状态
+
+| 状态 | 含义 |
 | --- | --- |
-| 仅 ADR-064 接受记录/overlay，18 文件不变 | **1.2.6**（next patch overlay） |
-| 同时修改 18 冻结文件（如 ISOLATION） | **1.3.0**（独立 freeze/overlay） |
-| 仅元数据/引用 | 1.2.x patch |
+| `DRAFT` | 仅准备，无正式写入 |
+| `PREPARED` | 所有文件已 staging，pre/post 计划 hash 记录；未写入正式位置 |
+| `APPLYING` | 正在按序写入 |
+| `PARTIAL` | 已写部分文件，hash/顺序不一致 |
+| `LANDED` | ADR/Core/Acceptance/Manifest/Receipt 全部写入并校验 |
+| `ROLLED_BACK` | 已恢复 pre-hash |
+| `ABORTED` | 未写入；安全退出 |
+| `BLOCKED` | 无法安全恢复/校验 |
 
-- 本提案建议 ADR-064 接受使用 **1.2.6**，但**不分配**。
-- Manifest 1.2.5 继续为历史 overlay；新版本必须记录变更前后 hashes。
-- 18 份冻结文件当前不变。
+### 6.2 状态转移
 
----
+```text
+DRAFT → PREPARED → APPLYING → LANDED
+                    ↘ PARTIAL → ROLLED_BACK
+                    ↘ PARTIAL → BLOCKED
+PREPARED → ABORTED
+```
 
-## 5. A1 计划版本
+### 6.3 规则
 
-- ADR-064 接受不强制修改 A1 计划；A1 0.4.4 可保持。
-- 若同步“ADR-064 accepted / 065 提前 / A1.0a/0b”，建议 0.4.5；但属于独立 A1 计划变更。
-- **本提案不分配**。
+- 每写一文件：journal `applied:<layer>:hash`；下一文件前复核前一 hash。
+- 任一 hash 不一致/外部写入：进入 `PARTIAL`，停止；不得继续。
+- 恢复：逆序恢复，校验 pre-hash；成功 `ROLLED_BACK`，失败 `BLOCKED`。
+- `LANDED` 仅在 Receipt 写入并校验后；Receipt 未完成不得称 `LANDED`。
+- 不将多文件写入描述为原子事务。
 
----
+## 7. 单写者/外部写者
 
-## 6. 原子性与一致性
+- 使用应用层 `flock` 锁文件（建议路径待批准，例如 `docs/reviews/.b9-landing.lock`；不修改正式规范）。
+- 进入前获取；失败 `ABORTED`。
+- 写入前/每步后比对 pre-hash；发现外部变化 → 停止/回滚。
+- 禁止多进程/多人并行正式落地。
+- 锁文件路径/实现属提案，未批准。
 
-### 6.1 文件系统原子性
+## 8. 一致性
 
-- 多文件无法原生原子替换；使用 **staging + journal + backup**。
-- 变更前：记录 pre-hashes；复制原文件到受控备份。
-- 应用顺序：ADR-064 → Acceptance Record → Manifest overlay → Change Record。
-- 每步写 journal（`prepared/applied/verified` + hash）。
-- 任一步失败：停止，按逆序恢复备份；验证 pre-hash；不得留下部分接受状态。
-- 不接受“先改 Manifest、后改 ADR”的顺序；Manifest 最后记录实际 hash。
+- 一个 Change ID 绑定 L0/L1/L2/L3/L4；
+- L3 记录 L2/L0/L1 hash；
+- L4 记录 L3 hash；
+- 任何 hash 不一致 → `PARTIAL/BLOCKED`，不得宣布完成；
+- 版本以 L0/L1 的计划为准；实际以 L2/L3 记录为准；L4 是最终收据。
 
-### 6.2 一致性
+## 9. 结论
 
-- 一个 Change ID 绑定：ADR-064 版本/hash、Acceptance Record、Manifest overlay、A1 计划版本（若改）。
-- Change Record 列出所有文件 pre/post hash。
-- Manifest 记录 Change ID/Record hash。
-- 任何 hash 不一致：`PARTIAL/BLOCKED`，不得宣布完成。
-
-### 6.3 部分落地识别
-
-- journal 状态 + 文件 hash；
-- 若 ADR 已改、Manifest 未改：`PARTIAL`；
-- 若 Manifest 已改、Record 未改：`PARTIAL`；
-- 一律回滚，不继续。
-
----
-
-## 7. Acceptance Record 建议字段
-
-- Change ID（待分配）
-- Human decision（ACCEPT WITH CONDITIONS）
-- Candidate URL/hash `22d680e9…`
-- D01–D20/HDC-1…6 状态
-- Residual risks (D04/D19, D13/D15)
-- D16 external dependency
-- D17 spec gap
-- ADR version/hash（待分配）
-- Manifest version/hash（待分配）
-- Approver/date
-- Rollback reference
-
-## 8. 结论
-
-- 本提案提供规则候选，**不产生正式 ID/版本**。
-- B9 未批准前，任何 `M2.1-CHG-...`/1.0.0/1.2.6 都不是正式值。
-- Human 需先批准规则，再授权具体 ID/版本。
+- 本提案提供无环模型、顺序、状态机。
+- **不产生正式 ID/版本**；B9 未批准前，所有 `M2.1-CHG-...`/1.0.0/1.2.6 都不是正式值。
