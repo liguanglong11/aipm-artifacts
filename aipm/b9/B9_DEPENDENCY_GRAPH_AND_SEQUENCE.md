@@ -59,13 +59,29 @@ flowchart TD
 
 ---
 
+## 2.1 正式路径（PROPOSED，未创建）
+
+| 层 | 路径 | 当前 |
+| --- | --- | --- |
+| L0 | `docs/ADR_M2_064_ACCEPTANCE_RECORD.md` | ABSENT |
+| L1 | `docs/ADR_M2_064_CHANGE_RECORD_CORE.md` | ABSENT |
+| L2 | `docs/adr/ADR-M2-064.md` | Candidate |
+| L3 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | 1.2.5 |
+| L4 | `docs/ADR_M2_064_LANDING_RECEIPT.md` | ABSENT |
+
+- L0/L1 必须实际写入正式路径，不能只 staging；
+- L1 写入前 L0 必须已正式存在并 hash 校验；
+- L2 **强制**引用 L0/L1 final hash；
+- L4 Receipt 必须验证 L0–L3 的正式存在和 hash；
+- `LANDED` 需 L0–L4 五份正式文件全部存在。
+
 ## 3. 依赖语义
 
 | 边 | 类型 | 含义 |
 | --- | --- | --- |
 | Human→L0 | Decision | Human ACCEPT WITH CONDITIONS |
-| L0→L1 | Hash | Core 引用 Acceptance |
-| L1→L2 | Hash | ADR 可引用 Core |
+| L0→L1 | Hash | Core 引用 Acceptance 的 final hash |
+| L1→L2 | Hash | ADR **强制引用** L0/L1 final hash |
 | L2→L3 | Hash | Manifest 引用 ADR |
 | L3→L4 | Hash | Receipt 引用 Manifest |
 | L2→A1.1 | Phase | ADR-064 accepted 是 A1.1 前置；仍需授权 |
