@@ -4,7 +4,7 @@
 | --- | --- |
 | 性质 | **PREP ONLY — risk register** |
 | 日期 | 2026-12-13 |
-| 版本 | R3 |
+| 版本 | R4 |
 | ADR-064 | Human ACCEPT WITH CONDITIONS |
 | 结论 | 残余/缺口保留；不得改 PASS |
 
@@ -34,7 +34,8 @@
 | R-18 | 多文件原子性 | **NOT ATOMIC** | 文件系统无法原子多文件；journal/backup | B9 | 原子事务 |
 | R-19 | 外部写者/flock 竞态 | **IRREDUCIBLE RESIDUAL** | flock 协作式；hash 与 os.replace 间竞态；可能覆盖/丢失外部修改 | B9 | flock/hash 完全防止 |
 | R-20 | D17 参数相关实现 | **DEFERRED/BLOCKED** | 参数值/顺序未定；A1.1 只能做参数无关部分 | A1.1/A1.2 | 完整 runtime contract |
-| R-21 | staging 误判为正式落地 | **CONTROLLED IN R3** | L0/L1 staging 未写正式路径；LANDED 需五份正式文件 | B9 | staging 等于 LANDED |
+| R-21 | staging 误判为正式落地 | **CONTROLLED (R3/R4)** | L0/L1 staging 未写正式路径；LANDED 需五份正式文件 | B9 | staging 等于 LANDED |
+| R-22 | 实际正式文件引用未验证 | **DEFERRED / PREP ONLY** | L0–L4 正式文件 ABSENT；当前仅验证候选引用契约 | 正式落地 | 已对实际文件验证 |
 
 ---
 
