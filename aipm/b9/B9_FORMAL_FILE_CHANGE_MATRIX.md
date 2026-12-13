@@ -2,8 +2,9 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — R2 file-level matrix** |
+| 性质 | **PREP ONLY — R4 file-level matrix** |
 | 日期 | 2026-12-13 |
+| 版本 | R4 |
 | 结论 | ADR-064 接受可独立记录；不得打包 ADR-065/ISOLATION/A1 计划 |
 | 记录模型 | Acceptance → Core → ADR → Manifest → Receipt（单向） |
 
@@ -26,6 +27,12 @@
 | 产品源码/测试 | 未改 | **NO** | 本任务仅治理 | — | 禁止 |
 
 ---
+
+## 1.2 DAG 计数
+
+- Primary：5 节点 / 4 边（L0→L1→L2→L3→L4）。
+- Complete Hash DAG：5 节点 / 10 边（L0→L1/L2/L3/L4；L1→L2/L3/L4；L2→L3/L4；L3→L4）。
+- 两图分离；矩阵/执行顺序使用 Primary，hash 验证使用 Complete。
 
 ## 2. 五层记录结构
 
