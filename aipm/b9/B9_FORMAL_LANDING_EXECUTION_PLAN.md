@@ -12,7 +12,31 @@
 
 ---
 
-## 1. 正式路径（PROPOSED，未创建）
+> **HISTORICAL R4 DOCUMENT / CURRENT APPROVAL SNAPSHOT**
+>
+> 本文件保留 2026-12-13 R4 执行计划的历史语义。文件内出现的 **PROPOSAL / NOT APPROVED** 是 **R4 当时的历史快照**，不代表当前 Human 审批状态。
+>
+> 当前审批状态以本页下方 **Human Approval Snapshot** 为准。该历史执行计划本身不得单独构成正式写入授权。
+
+## Human Approval Snapshot（2026-12-14）
+
+| 项目 | 当前状态 |
+| --- | --- |
+| B9 Change ID / Version Governance Rules | **APPROVED** |
+| Change ID `M2.1-CHG-20261214-01-ADR064` | **APPROVED** |
+| ADR-064 version 1.0.0 | **APPROVED** |
+| Manifest version 1.2.6 | **APPROVED** |
+| L0–L4 五层正式文件路径 | **APPROVED** |
+| ADR Index #16 历史索引保留方案 | **APPROVED** |
+| R-19 residual risk acceptance | **NOT ACCEPTED** |
+| B9 formal landing write authorization | **NOT AUTHORIZED** |
+| A1.1 implementation authorization | **NOT AUTHORIZED** |
+
+> 上述 APPROVED 仅表示规则、身份、版本或路径已获 Human 决策批准；**不代表正式文件已经写入，也不代表正式落地已获授权**。R-19 仍未接受，正式写入必须 STOP。
+
+---
+
+## 1. 正式路径（R4 historical: PROPOSED；current: APPROVED paths，files ABSENT）
 
 | 层 | 角色 | 建议正式路径 | 当前状态 |
 | --- | --- | --- | --- |
@@ -22,7 +46,8 @@
 | L3 | Manifest Overlay | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | 存在（1.2.5） |
 | L4 | Landing Receipt | `docs/ADR_M2_064_LANDING_RECEIPT.md` | **ABSENT** |
 
-> 路径是 **PROPOSAL / NOT APPROVED**；本阶段不创建任何正式文件。Human 批准路径后才能使用。
+> **R4 historical statement (2026-12-13)**：路径当时为 **PROPOSAL / NOT APPROVED**；本阶段未创建任何正式文件。
+> **Current (2026-12-14)**：五个路径已获 Human **APPROVED**，但 L0/L1/L4 仍 ABSENT；路径批准不等于写入授权。
 
 ## 2. 阶段 0 — 授权/冻结
 
@@ -187,5 +212,6 @@ L0 (ABSENT -> post)
 ## 15. 结论
 
 - L0/L1 的 staging→formal 步骤、hash、journal、PARTIAL/恢复、Receipt 验收已明确。
-- 所有正式路径仍是 **PROPOSAL / NOT APPROVED**；未创建任何正式记录。
+- **R4 historical conclusion (2026-12-13)**：路径当时为 PROPOSAL / NOT APPROVED，未创建正式记录。
+- **Current**：路径已 APPROVED，但正式写入仍 NOT AUTHORIZED；R-19 NOT ACCEPTED。
 - `LANDED` 要求 L0–L4 五份正式文件全部存在，staging 不算。
