@@ -2,9 +2,9 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — NOT A FORMAL MANIFEST — R4** |
+| 性质 | **PREP ONLY — NOT A FORMAL MANIFEST — R4.1** |
 | 日期 | 2026-12-13 |
-| 版本 | R4 |
+| 版本 | R4.1 |
 | 正式 Manifest | 1.2.5，**未修改** |
 | 正式 Change ID/版本 | **未分配** |
 | ADR-064 | Human ACCEPT WITH CONDITIONS；正式文件仍 Candidate |
@@ -19,7 +19,7 @@
 | 1 | `docs/reviews/B9_GOVERNANCE_RULES_VERIFICATION.md` | 111 | 5,144 | `2edba3698eaa0b0fb589d7d4ee39cd00af9e38fa80518b17537b10552a529a0b` |
 | 2 | `docs/reviews/B9_FORMAL_FILE_CHANGE_MATRIX.md` | 106 | 5,270 | `66f70e53e076a50d41b2c5281433c2099e2e8d924913cf127e1c0e8b0e430b39` |
 | 3 | `docs/reviews/B9_CHANGE_ID_VERSION_GOVERNANCE_PROPOSAL.md` | 188 | 6,814 | `f7c3781f2b46ad0c4e27fa172cf1059a28bd798e53496599ba5955f8bc8a1455` |
-| 4 | `docs/reviews/B9_DEPENDENCY_GRAPH_AND_SEQUENCE.md` | 210 | 6,166 | `0db950cde1c276dc79b435246db661a2876e8837d1f8aa1b6960446dd9485a19` |
+| 4 | `docs/reviews/B9_DEPENDENCY_GRAPH_AND_SEQUENCE.md` | 234 | 6,992 | `b36abd700eaea60fc4bb5ff9b60355808d293a6e33e3c226e95cae7114e11a62` |
 | 5 | `docs/reviews/B9_FORMAL_LANDING_EXECUTION_PLAN.md` | 183 | 7,864 | `66b333fb7a5bd3236c77bf8bff13df1d3b225989a5773ce2cced79d42f1217ee` |
 | 6 | `docs/reviews/B9_RESIDUAL_RISK_AND_SPEC_GAP_REGISTER.md` | 57 | 3,685 | `2e94e99d851804d33a608b42b52593a3ecdcfa8e5833bd759b2b674b52a138ba` |
 | 7 | `docs/reviews/B9_HUMAN_DECISION_AND_AUTHORIZATION_LIST.md` | 49 | 2,039 | `4863aedbe8f9ea8f0bd8ff49747f669647db564cc82fddd4a6e5fc28661cc4c4` |
@@ -45,6 +45,14 @@
 - L2 **MANDATORY** 引用 L0/L1 final hash；
 - `LANDED` 必须 L0–L4 五份正式文件存在且 hash 链通过；
 - staging ≠ formal landing。
+
+## 2.1 R4.1 微修订
+
+- 仅修改 `B9_DEPENDENCY_GRAPH_AND_SEQUENCE.md`：
+  - Primary Mermaid 严格为 4 条顺序边；
+  - Complete Hash DAG 单独绘制 10 条引用边；
+  - Candidate 标记为 L0 外部输入，不在图内、不计节点/边。
+- 其余七份文件的 R4 hash 不变；本 Manifest 更新依赖图 hash。
 
 ## 3. R4 两套图
 
