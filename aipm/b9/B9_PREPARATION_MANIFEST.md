@@ -23,7 +23,7 @@
 | 5 | `docs/reviews/B9_FORMAL_LANDING_EXECUTION_PLAN.md` | 140 | 5,367 | `7c31bad4cb724367372719cfc09fa814ae0526d236709918d5859f4d4ac9903f` |
 | 6 | `docs/reviews/B9_RESIDUAL_RISK_AND_SPEC_GAP_REGISTER.md` | 55 | 3,342 | `9387209f85f0b745dbd562a8554f37be705eeb3a8c532cfc67193da047037e4e` |
 | 7 | `docs/reviews/B9_HUMAN_DECISION_AND_AUTHORIZATION_LIST.md` | 48 | 2,017 | `1c0579d91080fe5375cc32b18bdad0231668cc5fbcdb686ffec18df7d20f173b` |
-| 8 | `docs/reviews/B9_FINAL_INTEGRATION_REPORT.md` | 127 | 5,385 | `c657293526e907b89760580445ead8834c9eaf403fe762d1ae8071788975973c` |
+| 8 | `docs/reviews/B9_FINAL_INTEGRATION_REPORT.md` | 135 | 6,106 | `3a15eb36046dda73128567287220bca1161be19bf4112edf4300b7a4ebfd9d5e` |
 | 9 | `docs/reviews/B9_PREPARATION_MANIFEST.md` | — | — | self-hash reported at publication |
 
 > 自引用文件不嵌入自身 hash；本 Manifest 不引用自身/Receipt hash。  
