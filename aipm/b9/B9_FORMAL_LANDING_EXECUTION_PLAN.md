@@ -2,9 +2,9 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — R3 execution plan；不执行** |
+| 性质 | **PREP ONLY — R4 execution plan；不执行** |
 | 日期 | 2026-12-13 |
-| 版本 | R3 |
+| 版本 | R4 |
 | 前置 | B9 规则/ID/版本/路径批准 + 正式写入授权 |
 | 范围 | ADR-064 接受落地（不含 065/ISO/A1 计划） |
 | 状态 | **NOT AUTHORIZED / BLOCKED_BY_HUMAN_DECISION** |
@@ -128,6 +128,14 @@
 | `ROLLED_BACK` | 恢复 pre-hash 成功 | 结束 |
 | `BLOCKED` | 无法安全恢复/校验 | Human |
 | `ABORTED` | 未写正式文件 | 结束 |
+
+## 10.1 两套图
+
+- **Primary Execution Sequence**：5 节点、4 边；只用于写入顺序。
+- **Complete Hash Reference DAG**：5 节点、10 边；用于 hash 验证。
+- 完整边：L0→L1/L2/L3/L4；L1→L2/L3/L4；L2→L3/L4；L3→L4。
+- 不得用 Primary 四边代替 Complete 十边。
+- 正式 L0–L4 文件当前 ABSENT；本次验证候选引用契约。
 
 ## 11. 写入顺序/hash
 
