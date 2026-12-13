@@ -2,7 +2,7 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — B9 rule verification / R1** |
+| 性质 | **PREP ONLY — B9 rule verification / R2** |
 | 日期 | 2026-12-13 |
 | B9 原始定义 | 正式变更 ID / Manifest 版本治理 |
 | B9 状态 | **方向有确认；正式规则未批准** |
@@ -38,9 +38,9 @@
 | 正式 ADR 版本 | **未分配** |
 | Manifest 新版本 | **未分配** |
 
-## 3. R1 目标：消除哈希循环
+## 3. R2 目标：无环记录与身份收敛
 
-B9 落地不能使用“Manifest 引用 Record、Record 又引用 Manifest”的循环结构。R1 采用五层单向依赖：
+B9 落地不能使用“Manifest 引用 Record、Record 又引用 Manifest”的循环结构。R2 采用五层单向依赖：
 
 ```text
 Acceptance Record
@@ -51,14 +51,33 @@ Acceptance Record
 ```
 
 - **Acceptance Record**：Human 决策、候选 hash、条件；不引用最终 ADR/Manifest/Receipt hash。
-- **Change Record Core**：执行契约、文件/版本计划；引用 Acceptance Record hash；不引用最终 Manifest/Receipt hash。
+- **Change Record Core（即唯一 Formal Change Record）**：执行契约、文件/版本计划；引用 Acceptance Record hash；不引用最终 Manifest/Receipt hash。不存在第二个 Formal Change Record 文件。
 - **ADR-064 final**：接受版本；引用 Acceptance/Core；不引用 Manifest/Receipt hash。
 - **Manifest Overlay**：引用 ADR-064 hash、Acceptance hash、Core hash；**不引用 Receipt hash**。
 - **Landing Receipt**：唯一最终收据；引用 ADR/Record/Manifest hash；没有文件反向引用它。
 
 **任何 SHA-256 循环均禁止。** Manifest 不包含自身 hash；Receipt 记录 Manifest 的外部 hash。详见 `B9_CHANGE_ID_VERSION_GOVERNANCE_PROPOSAL.md`。
 
-## 4. 解释边界
+## 4. D17 阶段边界
+
+| 范围 | 是否依赖 runtime 参数值 | 处理 |
+| --- | --- | --- |
+| URI/Resolver/路径/锁路径 | 否 | A1.1 可实现 |
+| Manifest/fingerprint/Tokenizer | 否 | A1.1 可实现 |
+| LL8 规则/锁原语 | 否（不依赖 WAL/sync/isolation 值） | A1.1 规则可做 |
+| 连接初始化/PRAGMA/WAL/sync/isolation 具体值 | **是** | **DEFERRED**；不得实现/宣称闭合 |
+| A1.2 runtime DB 操作/运营 Gate | **是（完整 contract）** | **阻断**直到规范补齐 |
+
+D17 的**边界**已批准；只有具体参数值/顺序是 SPEC GAP。**不得把整个 A1.1 无条件标为阻断**，也不得放行参数相关实现。
+
+## 5. 锁/外部写者残余
+
+- `flock` 仅协作式；不遵守协议的外部写者不会被阻止。
+- hash 检查与 `os.replace` 之间存在不可消除竞态；外部写者可能被覆盖或改变目标。
+- 协议只能：单写者锁、写前 hash、写后 hash、temp+fsync+replace、保留 evidence、失败进入 `PARTIAL/BLOCKED`；**不能彻底防止外部并发写入**。
+- 该残余登记为 **R-19**，不得声称 flock/hash 完全消除竞态。
+
+## 6. 解释边界
 
 - ADR-064 Human 接受 ≠ B9 已批准 / 正式 ADR 已落地 / A1.1 已授权。
 - B9 方向确认 ≠ B9 规则细节批准。
