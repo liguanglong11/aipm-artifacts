@@ -4,6 +4,7 @@
 | --- | --- |
 | 性质 | **PREP ONLY — risk register** |
 | 日期 | 2026-12-13 |
+| 版本 | R1 |
 | ADR-064 | Human ACCEPT WITH CONDITIONS |
 | 结论 | 残余/缺口保留；不得改 PASS |
 
@@ -29,6 +30,8 @@
 | R-14 | B9 规则/ID/版本 | **NOT APPROVED** | 无正式 Change ID/版本 | Human | 已分配 |
 | R-15 | A1.1 | **NOT AUTHORIZED** | 不得产品实施 | Human | 已授权 |
 | R-16 | A1.0 Gate | **NOT PASSED** | 已知失败基线；非 PASS | A1.0a | Gate PASS |
+| R-17 | Hash 循环/部分落地 | **CONTROLLED IN R1** | 五层单向模型；Manifest 不引用 Receipt；状态机 | B9 | 已消除循环 |
+| R-18 | 多文件原子性 | **NOT ATOMIC** | 文件系统无法原子多文件；journal/backup | B9 | 原子事务 |
 
 ---
 
