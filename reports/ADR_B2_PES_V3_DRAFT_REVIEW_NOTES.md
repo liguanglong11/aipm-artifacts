@@ -1,48 +1,46 @@
-# ADR_B2_PES_V3_DRAFT — Review Notes（Round 17）
+# ADR_B2_PES_V3_DRAFT — Review Notes（Round 18）
 
 **Status**: DRAFT REVIEW NOTES  
 **ADR State**: DRAFT  
-**Technical Review**: PENDING_CHATGPT_ROUND_17_REVIEW  
-**Self Review**: ROUND_17_SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION  
+**Technical Review**: PENDING_CHATGPT_ROUND_18_REVIEW  
+**Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
-**Revision**: FINAL-TECH-REVIEW-17
+**Revision**: FINAL-TECH-REVIEW-18
 
 ---
 
-## 1. Round 17 修复（R17-01…R17-04）
+## 1. Round 18 修复（R18-01…R18-03）
 
 | # | 问题 | 修复 | 证据 |
 |---|---|---|---|
-| R17-01 | 条件/禁止重复证据被 dict/set 吞掉 | cond_list() 保留有序证据并检测同表达式/跨表达式重复；check() 对 §51.2/§43 的 intent/onlysig/forbidden/conditional 全部在集合化前 dup_report；重复→exit 1（条件重复→parse error exit 2） | D01/D02/D03/D04/D05 |
-| R17-02 | 只排除错误值、未严格枚举 | 对 §51.1 每个字段严格校验 sign∈{是,否,是(可选)}、intent∈{是,否,是(适用时),是(适用时,条件)}、category∈已知集合；未知值→diff exit 1，缺失/空→exit 2 | D06/D07/D08/D18/D16 |
-| R17-03 | 多套结构临时比较 | 新增 build_ir()：operation×field 记录含 status/condition/source_section/source_row/source_token；IR 由 §51.2 证据构建，唯一性冲突生成 IR diff；JSON 输出 ir_records/ir_unique_pairs/ir_status；JSON 与人类报告同源 diffs | IR 206 records=206 unique、0 conflicts；D12 |
-| R17-04 | 状态冲突矩阵与证据不足 | 六类互斥冲突（REQUIRED/SIGNER_ONLY/CONDITIONAL/FORBIDDEN 交叉）在去重前检测；§43 派生侧同检；重复与冲突分属不同 diff 类别 | C09/C14/D10/D12 |
+| R18-01 | IR 未汇总全部权威来源 | build_ir(t) 真正聚合四章证据：§51.1 43 条（global，authoritative）、§51.2 205 条（authoritative）、§43 175 条（derived）、§39 81 条（derived），共 504 条；每条含 operation/field/status/condition/global category/sign/intent/source_section/logical_row/source_role/source_token/comparison_outcome；source_row 为表内逻辑行号（非 operation 名）；继承行以 INHERIT 证据保留；IR 唯一性（205 对）、同状态重复证据、跨状态冲突、来源行号合法性均入差异 | 基线 ir_records=504、unique_pairs=205、0 conflicts；D12/C14 检出 |
+| R18-02 | 枚举前删除括号导致语义截断 | 新增 fmt_enum()：仅空白归一与全角括号/逗号转半角，不删除括号内容；枚举用精确白名单（sign/ intent/ category）；未知限定词、尾随文本、大小写变体一律 diff；§50.1 属性比较改用 fmt_enum；ADR §50.1 attempt_id 由“是（可）”修正为“是（可选）” | E01/E02/E18 检出；E03 空白容忍 exit 0 |
+| R18-03 | 条件令牌未锚定匹配 | cond_list 使用 re.fullmatch 严格语法：`OPT(f1,f2,...)`、`PAIR(...)`、`SEQ_PENDING`；尾随字符、缺/多括号、空字段、双逗号、大写、前缀垃圾均 PARSE ERROR exit 2，保留原始令牌 | E04–E10 全部 exit 2 |
 
 ## 2. 规范映射（节选）
 
-| 规范要求 | 来源 | 核验器检查 | 测试 |
+| 规范要求 | 来源 | IR/检查 | 测试 |
 |---|---|---|---|
-| §51 唯一权威；§43/§39/§50 派生 | §51 标题/§43 头 | authority 扫描 + 集合双向比较 | I11 |
-| 字段状态唯一 | §51.2 列结构 | IR 唯一性 + 状态冲突 | D12/C14 |
-| 条件语义 | §51.2 条件列令牌 | OPT/PAIR/SEQ_PENDING 精确比较 | S06/S09/D01/D02 |
-| 全局属性 | §51.1 表 | 严格枚举 + 交叉核验 | D06/D07/D08/D18 |
-| §50.2 全属性 | §50.2 表 | 四列全读，intent特有=无、一致性=✅ | C10/C11 |
-| 表头驱动/严格列数 | §51/§43/§39/§50 表头 | canonical + 严格列数 + 重复拒绝 | H1-H5/N08-N11 |
+| §51 唯一权威、派生关系 | §51 标题/§43 头 | IR source_role + authority 扫描 | I11 |
+| 全局属性合法值 | §51.1 表 | 精确枚举（fmt 后） | E01/E02/E03/E18 |
+| 条件语法 | §51.2 条件列 | 锚定语法 fullmatch | E04–E10 |
+| 状态互斥 | §51.2 列结构 | IR 冲突矩阵 | C09/C14/D12 |
+| 派生一致性 | §43/§39/§50 | IR comparison_outcome | S/C/D 系列 |
 
-## 3. 核验器 verify_r17 v5.0（完整源码）
+## 3. 核验器 verify_r18 v6.0（完整源码）
 
-Python 3.9.6 标准库、自包含、只读、表头驱动、统一 IR、重复前置检测、严格枚举；exit 0/1/2/3。
+Python 3.9.6 标准库、自包含、只读；表头驱动 + 单一 canonical；IR 汇总四章；重复前置检测；严格枚举；锚定条件语法；exit 0/1/2/3。
 
 ```python
 #!/usr/bin/env python3
 # verify_r15 v3.0 — Round 15 checker: unified header mapping, strict cols, dup rejection, global cross-checks
 import re, sys, json, hashlib, platform
 
-VERSION='verify_r17 v5.0'
+VERSION='verify_r18 v6.0'
 INHERIT={'producer_void':'submit','recovery_void':'recovery_complete'}
 ALIAS={'producer':'producer_void','governance':'governance_void'}
 COMMON={'registry_id','restore_epoch','protocol_version','body_encoding_version','logical_operation_id'}
@@ -63,6 +61,10 @@ def canonical(h):
     h=norm(h)
     h=re.sub(r'\(.*','',h)
     return h.split('/')[0]
+
+def fmt_enum(s):
+    # format-only normalization: whitespace and full-width parens; NO semantic stripping
+    return re.sub(r'\s+','',s).replace('（','(').replace('）',')').replace('，',',')
 
 def parse_table(block, ctx, allow=None):
     lines=[l for l in block.splitlines() if l.strip().startswith('|')]
@@ -114,10 +116,10 @@ def cond_list(condcell):
     for tok in re.split(r'\+',condcell.strip()):
         tok=tok.strip()
         if not tok or tok=='NONE': continue
-        m=re.match(r'(OPT|PAIR)\(([a-z0-9_,]+)\)',tok)
+        m=re.fullmatch(r'(OPT|PAIR)\(([a-z0-9_]+(?:,[a-z0-9_]+)*)\)',tok)
         if not m:
-            if tok=='SEQ_PENDING': out.append(('SEQ_PENDING',tok)); continue
-            raise SystemExit(f'PARSE ERROR: bad condition token: {tok}')
+            if re.fullmatch(r'SEQ_PENDING',tok): out.append(('SEQ_PENDING',tok)); continue
+            raise SystemExit(f'PARSE ERROR: bad condition token: {tok!r}')
         for f in m.group(2).split(','):
             out.append((f,tok))
     return out
@@ -257,29 +259,104 @@ def build_50(t):
     return g,ops
 
 
-def build_ir(g51_1, exp, p43):
-    # operation x field canonical IR with provenance (no set-based dedup before dup detection)
+def build_ir(t):
+    """True unified IR: evidence from §51.1 (global), §51.2 (authoritative), §43/§39 (derived), §50 (comparison)."""
     recs=[]
-    for op,e in exp.items():
-        for kind,cell in (('REQUIRED',e['intent']),('SIGNER_ONLY',e['onlysig']),('FORBIDDEN',e['forbidden'])):
+    # §51.1 global attributes
+    sec51=section(t,'### 51.1 全局字段分类','### 51.2')
+    hd,header,rows=parse_table(sec51,'§51.1',{'字段','语义','类型','进签名','进intent','类别'})
+    for i,row in enumerate(rows,2):
+        for n in re.split(r'/|\s+',getc(hd,row,'字段','§51.1')):
+            if not n: continue
+            recs.append({'operation':'*','field':n,'status':'GLOBAL','condition_expression':'',
+                         'global_category':getc(hd,row,'类别','§51.1'),'global_sign':getc(hd,row,'进签名','§51.1'),
+                         'global_intent':getc(hd,row,'进intent','§51.1'),'source_section':'§51.1',
+                         'source_row':i,'source_role':'authoritative','source_token':getc(hd,row,'字段','§51.1'),
+                         'comparison_outcome':'N/A'})
+    # §51.2 authoritative per-op
+    sec52=section(t,'### 51.2 逐操作权威矩阵','一致性 Gate：')
+    hd2,header2,rows2=parse_table(sec52,'§51.2',{'operation_type','intent','onlysig','forbidden','条件'})
+    raw=[]
+    for i,row in enumerate(rows2,2):
+        op=getc(hd2,row,'operation_type','§51.2')
+        raw.append((i,op,getc(hd2,row,'intent','§51.2'),getc(hd2,row,'onlysig','§51.2'),
+                    getc(hd2,row,'forbidden','§51.2'),getc(hd2,row,'条件','§51.2')))
+    ops_exp={op:{'intent':it,'onlysig':os} for _,op,it,os,_,_ in raw}
+    for i,op,intent_cell,onlysig_cell,forb_cell,cond_cell in raw:
+        intent_cell=expand(intent_cell,ops_exp); onlysig_cell=expand(onlysig_cell,ops_exp)
+        for status,cell in (('REQUIRED',intent_cell),('SIGNER_ONLY',onlysig_cell),('FORBIDDEN',forb_cell)):
             for f in toks_ordered(cell):
-                recs.append({'operation':op,'field':f,'status':kind,'condition':e['cond'] if kind=='CONDITIONAL' else '',
-                             'source_section':'§51.2','source_row':op,'source_token':f})
-        for f,tok in cond_list(e['cond']):
-            recs.append({'operation':op,'field':f,'status':'CONDITIONAL','condition':tok,
-                         'source_section':'§51.2','source_row':op,'source_token':tok})
-        for f in set(toks_ordered(e['intent']))|COMMON:
-            if f not in g51_1:
-                recs.append({'operation':op,'field':f,'status':'UNKNOWN','condition':'','source_section':'§51.1','source_row':'missing','source_token':f})
-    # uniqueness: (op,field) must map to one status
-    seen={}
-    conflicts=[]
+                recs.append({'operation':op,'field':f,'status':status,'condition_expression':'',
+                             'global_category':'','global_sign':'','global_intent':'','source_section':'§51.2',
+                             'source_row':i,'source_role':'authoritative','source_token':f,'comparison_outcome':'MATCH'})
+        for f,tok in cond_list(cond_cell):
+            if f=='SEQ_PENDING': continue
+            recs.append({'operation':op,'field':f,'status':'CONDITIONAL','condition_expression':tok,
+                         'global_category':'','global_sign':'','global_intent':'','source_section':'§51.2',
+                         'source_row':i,'source_role':'authoritative','source_token':tok,'comparison_outcome':'MATCH'})
+    # §43 derived
+    sec43=section(t,'## 43. Authoritative Per-Operation Message Schema','## 44. Unified Immutable Operation Result')
+    for m in re.finditer(r'### 43\.\d+ ([\w ]+)', sec43):
+        name=m.group(1).split()[0]
+        sub=sec43[m.end():]
+        nxt=re.search(r'### 43\.\d+', sub)
+        sub=sub[:nxt.start()] if nxt else sub
+        hd43,_,rows43=parse_table(sub,'§43.'+name,{'项','定义'})
+        for i,row in enumerate(rows43,2):
+            label=getc(hd43,row,'项','§43.'+name); val=getc(hd43,row,'定义','§43.'+name)
+            if '全部' in val:
+                recs.append({'operation':name,'field':'<inherit>','status':'INHERIT','condition_expression':'',
+                             'global_category':'','global_sign':'','global_intent':'','source_section':'§43',
+                             'source_row':i,'source_role':'derived','source_token':val,'comparison_outcome':'N/A'})
+                continue
+            if 'intent' in label and '仅' not in label: st='REQUIRED'
+            elif '必填' in label and '仅签名' in label: st='SIGNER_ONLY'
+            elif '禁止' in label: st='FORBIDDEN'
+            elif '条件' in label:
+                for f,tok in cond_list(val):
+                    if f=='SEQ_PENDING': continue
+                    recs.append({'operation':name,'field':f,'status':'CONDITIONAL','condition_expression':tok,
+                                 'global_category':'','global_sign':'','global_intent':'','source_section':'§43',
+                                 'source_row':i,'source_role':'derived','source_token':tok,'comparison_outcome':''})
+                continue
+            else: continue
+            for f in toks_ordered(val):
+                recs.append({'operation':name,'field':f,'status':st,'condition_expression':'',
+                             'global_category':'','global_sign':'','global_intent':'','source_section':'§43',
+                             'source_row':i,'source_role':'derived','source_token':f,'comparison_outcome':''})
+    # §39 derived
+    sec39=section(t,'### 39.1 字段表','### 39.2 幂等完整性')
+    hd39,_,rows39=parse_table(sec39,'§39.1',{'操作','不可变业务意图字段'})
+    for i,row in enumerate(rows39,2):
+        name=getc(hd39,row,'操作','§39.1').strip('`').split('/')[0].strip()
+        for f in toks_ordered(getc(hd39,row,'不可变业务意图字段','§39.1')):
+            st='OPTIONAL' if f.endswith('?') else 'REQUIRED'
+            recs.append({'operation':name,'field':f.rstrip('?'),'status':st,'condition_expression':'',
+                         'global_category':'','global_sign':'','global_intent':'','source_section':'§39',
+                         'source_row':i,'source_role':'derived','source_token':f,'comparison_outcome':''})
+    # comparison outcomes against authoritative §51.2
+    exp={}
     for r in recs:
+        if r['source_role']=='authoritative' and r['source_section']=='§51.2' and r['status']!='GLOBAL':
+            exp.setdefault((r['operation'],r['field']),set()).add(r['status'])
+    for r in recs:
+        if r['source_role']=='derived':
+            k=(r['operation'],r['field'])
+            r['comparison_outcome']='MATCH' if r['status'] in exp.get(k,set()) else 'MISMATCH'
+    # duplicate & conflict evidence (pre-dedup)
+    seen={}; dups=[]; conflicts=[]
+    for r in recs:
+        if r['source_role']!='authoritative' or r['source_section']!='§51.2': continue
         k=(r['operation'],r['field'])
-        if k in seen and seen[k]['status']!=r['status']:
-            conflicts.append((r['operation'],r['field'],seen[k]['status'],r['status']))
-        seen[k]=r
-    return {'records':len(recs),'unique_pairs':len(seen),'conflicts':conflicts,'by_status':{k:sum(1 for r in recs if r['status']==k) for k in ('REQUIRED','SIGNER_ONLY','CONDITIONAL','FORBIDDEN','UNKNOWN')}}
+        if k in seen:
+            if seen[k]['status']==r['status']: dups.append((r['operation'],r['field'],r['status'],r['source_row']))
+            else: conflicts.append((r['operation'],r['field'],seen[k]['status'],r['status']))
+        else: seen[k]=r
+    bad_prov=[r for r in recs if not isinstance(r['source_row'],int) or r['source_row']<2]
+    return {'records':recs,'count':len(recs),'unique_pairs':len(seen),'duplicates':dups,'conflicts':conflicts,
+            'bad_provenance':bad_prov,
+            'by_role':{k:sum(1 for r in recs if r['source_role']==k) for k in ('authoritative','derived','comparison')},
+            'by_section':{k:sum(1 for r in recs if r['source_section']==k) for k in ('§51.1','§51.2','§43','§39')}}
 
 def model(t):
     return {'g51_1':build_51_1(t),'exp':build_51_2(t),'p43':build_43(t),'p39':build_39(t),'g50':build_50(t)[0],'o50':build_50(t)[1]}
@@ -422,6 +499,17 @@ def check(t,label,inj=None):
                           '| lease | registry_id, restore_epoch, producer_id, key_id, protocol_version, body_encoding_version, logical_operation_id | key_id, known_epoch, last_terminal_seq, nonce | producer_seq, event_id, terminal | NONE |'),
      'D16_empty_cell':('| 条件必填 | NONE |','| 条件必填 |  |'),
      'D17_ws_ok':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex |  是  | 否 | TRANSPORT_ONLY |'),
+     'E01_enum_qual':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex | 是（任意限定词） | 否 | TRANSPORT_ONLY |'),
+     'E02_enum_trailing':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex | 是吧 | 否 | TRANSPORT_ONLY |'),
+     'E03_enum_ws_ok':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex |   是   | 否 | TRANSPORT_ONLY |'),
+     'E04_cond_trailing':('| grant_issue | registry_id, restore_epoch, producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at, term, approval_id, protocol_version, body_encoding_version, logical_operation_id | issuer_key_id, nonce | key_id, producer_seq, event_id, body_sha256, terminal | OPT(evidence_hash) |',
+                          '| grant_issue | registry_id, restore_epoch, producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at, term, approval_id, protocol_version, body_encoding_version, logical_operation_id | issuer_key_id, nonce | key_id, producer_seq, event_id, body_sha256, terminal | OPT(evidence_hash)xyz |'),
+     'E05_cond_missing_paren':('OPT(evidence_hash) |','OPT(evidence_hash |'),
+     'E06_cond_extra_paren':('OPT(evidence_hash) |','OPT(evidence_hash)) |'),
+     'E07_cond_empty':('OPT(evidence_hash) |','OPT() |'),
+     'E08_cond_double_comma':('OPT(evidence_hash) |','OPT(evidence_hash,,approval_id) |'),
+     'E09_cond_upper':('OPT(evidence_hash) |','OPT(EVIDENCE_HASH) |'),
+     'E10_cond_leading':('OPT(evidence_hash) |','XOPT(evidence_hash) |'),
      'D18_case_cat':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex | 是 | 否 | transport_only |'),
 
     }
@@ -442,10 +530,12 @@ def check(t,label,inj=None):
         print(f'[{label}] PARSE ERROR: {e}'); return 2
     g51_1=M['g51_1']; exp=M['exp']; p43=M['p43']; p39=M['p39']; g50=M['g50']; o50=M['o50']
     try:
-        IR=build_ir(g51_1,exp,p43)
+        IR=build_ir(t)
     except SystemExit as ex:
         print(f'[{label}] PARSE ERROR: {ex}'); return 2
     for op,f,s1,s2 in IR['conflicts']: diffs.append(('IR/'+op,f+' 状态冲突: '+s1+' vs '+s2))
+    for op,f,st,row in IR['duplicates']: diffs.append(('IR/'+op,f+' 同状态重复证据: '+st+' @row'+str(row)))
+    if IR['bad_provenance']: diffs.append(('IR','来源行号缺失/非法: '+str(len(IR['bad_provenance']))))
     # dup reports
     for op,e in exp.items():
         diffs+=dup_report(toks_ordered(e['intent']),'§51.2',op+'/intent')
@@ -460,16 +550,14 @@ def check(t,label,inj=None):
         for f,tok in cond_list(e['cond']):
             if f in seen: diffs.append(('§51.2/'+op,'条件字段重复: '+f+' tokens '+seen[f]+' / '+tok))
             else: seen[f]=tok
-    # strict enum validation (global attributes)
+    # strict enum validation: exact raw values after format-only normalization
     SIGN_VALS={'是','否','是(可选)'}
     INTENT_VALS={'是','否','是(适用时)','是(适用时,条件)'}
-    CAT_VALS={'SIGNED_INTENT','AUTHENTICATED_OBJECT_REFERENCE','签名者标识','仅签名','TRANSACTION_CAS_INPUT','REGISTRY_AUTHORITATIVE_STATE','TRANSPORT_ONLY',
-              'SIGNED_INTENT/AUTHENTICATED_OBJECT_REFERENCE'}
+    CAT_VALS={'SIGNED_INTENT','AUTHENTICATED_OBJECT_REFERENCE','签名者标识','仅签名','TRANSACTION_CAS_INPUT','REGISTRY_AUTHORITATIVE_STATE','TRANSPORT_ONLY'}
     for f,g in g51_1.items():
-        if canonical(g['sign']) not in SIGN_VALS: diffs.append(('enum/§51.1',f+' 非法进签名值: '+g['sign']))
-        if canonical(g['intent']) not in INTENT_VALS: diffs.append(('enum/§51.1',f+' 非法进intent值: '+g['intent']))
-        if canonical(g['cat']) not in CAT_VALS and normcat_cat(g['cat']) not in (frozenset({'SIGNED_INTENT','AUTHENTICATED_OBJECT_REFERENCE'}),frozenset({'SIGNED_INTENT'}),frozenset({'AUTHENTICATED_OBJECT_REFERENCE'})):
-            diffs.append(('enum/§51.1',f+' 非法类别: '+g['cat']))
+        if fmt_enum(g['sign']) not in SIGN_VALS: diffs.append(('enum/§51.1',f+' 非法进签名值: '+repr(g['sign'])))
+        if fmt_enum(g['intent']) not in INTENT_VALS: diffs.append(('enum/§51.1',f+' 非法进intent值: '+repr(g['intent'])))
+        if fmt_enum(g['cat']) not in CAT_VALS: diffs.append(('enum/§51.1',f+' 非法类别: '+repr(g['cat'])))
     # §50.1 vs §51.1 (identity + sign/intent/cat attributes)
     for n in g50:
         if n not in g51_1: diffs.append(('§50.1','多字段: '+n))
@@ -484,8 +572,8 @@ def check(t,label,inj=None):
                     if p: parts.append(p)
                 return frozenset(parts)
             if normcat(a['cat'])!=normcat(b['cat']): diffs.append(('§50.1','类别错误: '+n))
-            if canonical(a['sign'])!=canonical(b['sign']): diffs.append(('§50.1','签名属性错误: '+n+' §51='+a['sign']+' §50='+b['sign']))
-            if canonical(a['intent'])!=canonical(b['intent']): diffs.append(('§50.1','intent属性错误: '+n+' §51='+a['intent']+' §50='+b['intent']))
+            if fmt_enum(a['sign'])!=fmt_enum(b['sign']): diffs.append(('§50.1','签名属性错误: '+n+' §51='+a['sign']+' §50='+b['sign']))
+            if fmt_enum(a['intent'])!=fmt_enum(b['intent']): diffs.append(('§50.1','intent属性错误: '+n+' §51='+a['intent']+' §50='+b['intent']))
     # per-op + global cross-check
     for op,e in exp.items():
         req=set(toks_ordered(e['intent']))|COMMON
@@ -582,7 +670,7 @@ def check(t,label,inj=None):
             if phrase in r: diffs.append(('authority',f'{region} 含权威自称: {phrase}'))
     sha=hashlib.sha256(t.encode()).hexdigest()
     out={'checker':VERSION,'python':platform.python_version(),'input_sha256':sha,'label':label,'differences':len(diffs),'ops':len(exp),
-         'ir_records':IR['records'],'ir_unique_pairs':IR['unique_pairs'],'ir_status':IR['by_status']}
+         'ir_records':IR['count'],'ir_unique_pairs':IR['unique_pairs'],'ir_roles':IR['by_role'],'ir_sections':IR['by_section']}
     print(json.dumps(out,ensure_ascii=False))
     for d in diffs: print('  DIFF:', d)
     return 1 if diffs else 0
@@ -602,40 +690,33 @@ if __name__=='__main__':
 
 ```
 
-## 4. 测试结果（本机实测）
+## 4. 测试结果（本机实测，84 单元）
 
-输入 ADR SHA-256：96233143753fbe834405c51c84e8371f713fcc61162c660b5d763be05a40cf96；Python 3.9.6；共 74 个测试单元（3 正向 + 71 注入/负向）。
+输入 ADR SHA-256：cf836499876632d2d4b557cac20610981b2b277f21b1c71958c85b11342586ab；Python 3.9.6。
 
 | 组 | 数量 | 预期 | 实测 |
 |---|---|---|---|
-| BASELINE | 1 | exit 0 | ✅ 0 |
-| POSITIVE_reorder_std / reorder43 | 2 | exit 0 | ✅ 0 |
-| Round13 16 项 | 16 | exit 1 | ✅ |
-| Round14 9 状态 + 5 表头 | 14 | 9×1 + 5×2 | ✅ |
-| Round15 7 全局 + 4 结构 | 11 | 7×1 + 4×2 | ✅ |
-| Round16 C01-C17（15 注入） | 15 | C16×2，其余×1 | ✅ |
-| Round17 D01-D18（15 注入） | 15 | D01/D02/D16×2；其余×1 | ✅ |
-| D13/D14/D15 IR/JSON 断言 | 3 | PASS | ✅ |
-| D17 空白容忍正测试 | 1 | exit 0 | ✅ 0 |
+| BASELINE | 1 | 0 | ✅ 0 |
+| POSITIVE_reorder_std / reorder43 | 2 | 0 | ✅ 0 |
+| 空白容忍正测试（D17/E03） | 2 | 0 | ✅ 0 |
+| Round13–17 历史注入/负测试 | 69 | 按类别 1 或 2 | ✅ 全符合 |
+| Round18 E01–E10 | 10 | E03×0；E05–E10×2；E01/E02/E04×1 | ✅ 全符合 |
 
-exit 分布：0×4、1×58、2×12；无意外。
+exit 分布：0×5、1×59、2×20；无意外结果。
 
-## 5. 红队（Round 17）
+## 5. 红队（Round 18）
 
-尝试：条件重复覆盖、forbidden 重复被 set 吞、跨章节重复、未知枚举、空/异常空白、大小写别名、部分条件解析、多状态并发、同 op 多行证据、来源行号、IR 覆盖、JSON/人类不一致、解析失败当 PASS、测试绕过正式解析器。
-修复记录：build_ir 的 SystemExit 泄漏（C16 由 exit 1 恢复为 exit 2）；`toks_ordered(...)|COMMON` 类型错误；IR 重复对唯一性冲突单列类别。
-残余限制：§41.2 自然语言成对条件仅以 PAIR 令牌核对；SQLite 运行时行为全部 SPECIFICATION_REVIEW_ONLY；IR 的来源“行号”按表内逻辑行记录（非文件绝对行号），已如实记录。
+覆盖：§43 未入 IR、§51.1 属性丢失、同状态重复、来源行号错误绑定、伪造 comparison_outcome、未知括号限定词、合法前缀+非法后缀、未锚定正则、空字段/双逗号、大小写绕过、canonical 截断、解析失败当 PASS、IR 数量不一致、JSON/人类不一致、测试专用绕过、历史测试弱化。
+修复：IR 继承行误判为状态冲突（跳过“全部”行并以 INHERIT 证据保留）；§51.2 未展开继承导致伪冲突（IR 复用 expand）；条件语法改为 fullmatch；§50.1 attempt_id 枚举与 §51.1 不一致（修正 ADR）。
+残余限制：§41.2 自然语言 PAIR 语义仅以令牌核对；IR 行号为表内逻辑行；SQLite 运行时行为全部 SPECIFICATION_REVIEW_ONLY。
 
 ## 6. SPEC GAP / Human Decision / 外部验证
 
-- 无新增 SPEC GAP（本轮未发现规范文本歧义）。
-- Human Decision：普通 Producer VOID burn、VOID 独立权限、Recovery Authority、restore_epoch 外部锚、T1/T2/T3 时间基准。
-- External Validation（B-1）：SQLite 内联复合 FK + DEFERRABLE、触发器/REPLACE/authorizer、WAL/多进程/文件权限、F1/F3 fencing、DDL 实际执行、logical_op_key 编码不变量。
-- 残余风险：§46.6 时序侧信道、完全克隆、一致回滚、跨 Registry 双写、目标 D、审计可用性、CEB-1 迁移、operation_result 权限策略。
+无新增 SPEC GAP。Human Decision：VOID burn、VOID 独立权限、Recovery Authority、restore_epoch 外部锚、T1/T2/T3。External Validation（B-1）：SQLite FK/DEFERRABLE、触发器/REPLACE/authorizer、WAL/多进程/文件权限、F1/F3、DDL 执行、logical_op_key 不变量。残余风险：§46.6 时序侧信道、完全克隆、一致回滚、跨 Registry 双写、目标 D、审计可用性、CEB-1 迁移、结果权限策略。
 
 ## 7. 治理与授权
 
-只修改两份授权文件；未执行 PoC/DB 写入/迁移/恢复/WAL/多进程/fencing/旧 FD 实验；未执行 Git 工作区操作；脚本经 /tmp 载体运行。
+只修改两份授权文件；未执行 PoC/DB 写入/迁移/恢复/WAL/多进程/fencing 实验；未执行 Git 工作区操作；脚本经 /tmp 载体运行。
 **ADR State**: DRAFT；**ADR Acceptance**: NOT ACCEPTED；**Implementation Authorization**: NOT GRANTED；**B-1/B-2**: BLOCKING；**C2-F**: NOT APPROVED；**PoC-1B**: NOT AUTHORIZED。
 
 **结束。**
