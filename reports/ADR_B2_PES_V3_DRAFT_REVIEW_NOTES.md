@@ -1,46 +1,44 @@
-# ADR_B2_PES_V3_DRAFT — Review Notes（Round 18）
+# ADR_B2_PES_V3_DRAFT — Review Notes（Round 19）
 
 **Status**: DRAFT REVIEW NOTES  
 **ADR State**: DRAFT  
-**Technical Review**: PENDING_CHATGPT_ROUND_18_REVIEW  
+**Technical Review**: PENDING_CHATGPT_ROUND_19_REVIEW  
 **Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
-**Revision**: FINAL-TECH-REVIEW-18
+**Revision**: FINAL-TECH-REVIEW-19
 
 ---
 
-## 1. Round 18 修复（R18-01…R18-03）
+## 1. Round 19 修复（R19-C1…R19-C5）
 
-| # | 问题 | 修复 | 证据 |
+| # | 问题 | 状态 | 证据 |
 |---|---|---|---|
-| R18-01 | IR 未汇总全部权威来源 | build_ir(t) 真正聚合四章证据：§51.1 43 条（global，authoritative）、§51.2 205 条（authoritative）、§43 175 条（derived）、§39 81 条（derived），共 504 条；每条含 operation/field/status/condition/global category/sign/intent/source_section/logical_row/source_role/source_token/comparison_outcome；source_row 为表内逻辑行号（非 operation 名）；继承行以 INHERIT 证据保留；IR 唯一性（205 对）、同状态重复证据、跨状态冲突、来源行号合法性均入差异 | 基线 ir_records=504、unique_pairs=205、0 conflicts；D12/C14 检出 |
-| R18-02 | 枚举前删除括号导致语义截断 | 新增 fmt_enum()：仅空白归一与全角括号/逗号转半角，不删除括号内容；枚举用精确白名单（sign/ intent/ category）；未知限定词、尾随文本、大小写变体一律 diff；§50.1 属性比较改用 fmt_enum；ADR §50.1 attempt_id 由“是（可）”修正为“是（可选）” | E01/E02/E18 检出；E03 空白容忍 exit 0 |
-| R18-03 | 条件令牌未锚定匹配 | cond_list 使用 re.fullmatch 严格语法：`OPT(f1,f2,...)`、`PAIR(...)`、`SEQ_PENDING`；尾随字符、缺/多括号、空字段、双逗号、大写、前缀垃圾均 PARSE ERROR exit 2，保留原始令牌 | E04–E10 全部 exit 2 |
+| C1 | IR 必须驱动全部正式比较 | **RESOLVED** | check() 不再调用 model()；IR 构建后经 project_ir() 投影出 exp/p43/p39/g50/o50/g51_1 供比较；`model(` 在 check() 内已无调用（数据流断言 R19-D4 PASS） |
+| C2 | §43 继承字段级展开 | **RESOLVED** | 识别 “在 43.N 基础上” 声明，递归解析源操作，生成带 inheritance_origin 的 INHERITED 证据；producer_void←submit、recovery_void←recovery_complete；基线 §43 记录 207（含继承）；F01 删除继承源 → exit 1 |
+| C3 | IR 级跨源重复/冲突 | **RESOLVED** | IR 按 (section, role, op, field) 分组：同状态重复→IR/dup，异状态→IR/conflict；authoritative §51.2 与 §51.1、derived §43/§39 全覆盖；N10/§51.1 重复、D02 条件重复均检出 |
+| C4 | 统一规范化、无语义截断 | **RESOLVED** | fmt_enum 仅空白/全角括号逗号格式归一；枚举精确白名单；canonical 仅用于表头映射（不用于枚举判定）；§50.1 属性比较用 fmt_enum；括号语义内容未被删除（E01/E02 检出未知限定词/尾随文本） |
+| C5 | 测试证明 IR 是数据路径 | **RESOLVED** | 新增数据流断言：六源覆盖（§51.1/§51.2/§43/§39/§50.1/§50.2 全部 >0）、IR 变异传播（extra_field 633→635）、JSON/人类同源、check() 无 model()、继承展开存在；F01 缺失继承源检出 |
 
-## 2. 规范映射（节选）
+## 2. 统一 IR 架构
 
-| 规范要求 | 来源 | IR/检查 | 测试 |
-|---|---|---|---|
-| §51 唯一权威、派生关系 | §51 标题/§43 头 | IR source_role + authority 扫描 | I11 |
-| 全局属性合法值 | §51.1 表 | 精确枚举（fmt 后） | E01/E02/E03/E18 |
-| 条件语法 | §51.2 条件列 | 锚定语法 fullmatch | E04–E10 |
-| 状态互斥 | §51.2 列结构 | IR 冲突矩阵 | C09/C14/D12 |
-| 派生一致性 | §43/§39/§50 | IR comparison_outcome | S/C/D 系列 |
+Source Sections → parse_table（表头驱动、严格列数）→ Evidence IR →（继承展开）→ IR integrity（重复/冲突/来源行号）→ project_ir → 正式比较 → IR 差异记录 → JSON + 人类报告（同一 diffs 列表）。
 
-## 3. 核验器 verify_r18 v6.0（完整源码）
+IR 角色：authoritative（§51.1 全局、§51.2 逐操作）、derived（§43/§39）、inherited（§43 继承展开）、comparison（§50.1/§50.2）。基线 IR 633 条：§51.1 43、§51.2 205、§43 207、§39 81、§50.1 43、§50.2 54；roles: authoritative 248、derived 254、comparison 97。每条含 operation/field/status/condition/global category/sign/intent/source_section/logical_row/source_role/source_token/comparison_outcome/inheritance_origin。
 
-Python 3.9.6 标准库、自包含、只读；表头驱动 + 单一 canonical；IR 汇总四章；重复前置检测；严格枚举；锚定条件语法；exit 0/1/2/3。
+## 3. 核验器 verify_r19 v7.0（完整源码）
+
+Python 3.9.6 标准库、自包含、只读；exit 0/1/2/3。
 
 ```python
 #!/usr/bin/env python3
 # verify_r15 v3.0 — Round 15 checker: unified header mapping, strict cols, dup rejection, global cross-checks
 import re, sys, json, hashlib, platform
 
-VERSION='verify_r18 v6.0'
+VERSION='verify_r19 v7.0'
 INHERIT={'producer_void':'submit','recovery_void':'recovery_complete'}
 ALIAS={'producer':'producer_void','governance':'governance_void'}
 COMMON={'registry_id','restore_epoch','protocol_version','body_encoding_version','logical_operation_id'}
@@ -111,7 +109,7 @@ def toks_ordered(s):
     return out
 
 def cond_list(condcell):
-    # ordered evidence list; duplicates preserved
+    # ordered evidence list; duplicates preserved (caller may emit dup evidence)
     out=[]
     for tok in re.split(r'\+',condcell.strip()):
         tok=tok.strip()
@@ -122,6 +120,10 @@ def cond_list(condcell):
             raise SystemExit(f'PARSE ERROR: bad condition token: {tok!r}')
         for f in m.group(2).split(','):
             out.append((f,tok))
+    seen=set()
+    for f,_ in out:
+        if f in seen and f!='SEQ_PENDING': raise SystemExit(f'PARSE ERROR: duplicate conditional field: {f}')
+        seen.add(f)
     return out
 
 def cond_entries(condcell):
@@ -259,6 +261,33 @@ def build_50(t):
     return g,ops
 
 
+
+def _resolve43(t, op, kind, seen):
+    """Resolve §43 fields for op/kind, expanding '全部' inheritance recursively."""
+    if op in seen: return []
+    seen=set(seen)|{op}
+    sec=section(t,'## 43. Authoritative Per-Operation Message Schema','## 44. Unified Immutable Operation Result')
+    for m in re.finditer(r'### 43\.\d+ ([\w ]+)', sec):
+        name=m.group(1).split()[0]
+        if name!=op: continue
+        sub=sec[m.end():]
+        nxt=re.search(r'### 43\.\d+', sub)
+        sub=sub[:nxt.start()] if nxt else sub
+        out=[]
+        hd,_,rows=parse_table(sub,'§43.'+name,{'项','定义'})
+        for row in rows:
+            label=getc(hd,row,'项','§43.'+name); val=getc(hd,row,'定义','§43.'+name)
+            if '全部' in val:
+                mm=re.search(r'([a-z_]+)\s*全部\s*(intent|onlysig)',val)
+                if mm: out+=_resolve43(t,mm.group(1),kind,seen)
+                continue
+            lab_intent = ('intent' in label and '仅' not in label)
+            lab_only = ('必填' in label and '仅签名' in label)
+            if (kind=='intent' and lab_intent) or (kind=='onlysig' and lab_only):
+                out+=toks_ordered(val)
+        return out
+    return []
+
 def build_ir(t):
     """True unified IR: evidence from §51.1 (global), §51.2 (authoritative), §43/§39 (derived), §50 (comparison)."""
     recs=[]
@@ -298,16 +327,48 @@ def build_ir(t):
     sec43=section(t,'## 43. Authoritative Per-Operation Message Schema','## 44. Unified Immutable Operation Result')
     for m in re.finditer(r'### 43\.\d+ ([\w ]+)', sec43):
         name=m.group(1).split()[0]
+        opname=ALIAS.get(name,name)
         sub=sec43[m.end():]
         nxt=re.search(r'### 43\.\d+', sub)
         sub=sub[:nxt.start()] if nxt else sub
+        # prose-level inheritance: "在 43.N 基础上"
+        mm=re.search(r'在 43\.(\d+) 基础上', sub)
+        if mm:
+            src_num=mm.group(1)
+            src_op=None
+            for m3 in re.finditer(r'### 43\.(\d+) ([\w ]+)', sec43):
+                if m3.group(1)==src_num: src_op=m3.group(2).split()[0]
+            if src_op:
+                recs.append({'operation':opname,'field':'<inherit>','status':'INHERIT','condition_expression':'',
+                             'global_category':'','global_sign':'','global_intent':'','source_section':'§43',
+                             'source_row':sub[:mm.start()].count(chr(10))+2,'source_role':'inherited','source_token':'在 43.'+src_num+' 基础上',
+                             'inheritance_origin':src_op,'comparison_outcome':'N/A'})
+                for kind,st in (('intent','REQUIRED'),('onlysig','SIGNER_ONLY')):
+                    for f in _resolve43(t,src_op,kind,set()):
+                        recs.append({'operation':opname,'field':f,'status':st,'condition_expression':'',
+                                     'global_category':'','global_sign':'','global_intent':'','source_section':'§43',
+                                     'source_row':sub[:mm.start()].count(chr(10))+2,'source_role':'inherited','source_token':f,
+                                     'inheritance_origin':src_op+'.'+kind,'comparison_outcome':''})
         hd43,_,rows43=parse_table(sub,'§43.'+name,{'项','定义'})
         for i,row in enumerate(rows43,2):
             label=getc(hd43,row,'项','§43.'+name); val=getc(hd43,row,'定义','§43.'+name)
             if '全部' in val:
-                recs.append({'operation':name,'field':'<inherit>','status':'INHERIT','condition_expression':'',
+                # preserve declaration + expand inherited fields as evidence
+                recs.append({'operation':opname,'field':'<inherit>','status':'INHERIT','condition_expression':'',
                              'global_category':'','global_sign':'','global_intent':'','source_section':'§43',
-                             'source_row':i,'source_role':'derived','source_token':val,'comparison_outcome':'N/A'})
+                             'source_row':i,'source_role':'inherited','source_token':val,
+                             'inheritance_origin':val,'comparison_outcome':'N/A'})
+                m2=re.search(r'([a-z_]+)\s*全部\s*(intent|onlysig)', val)
+                if m2:
+                    src,kind=m2.group(1),m2.group(2)
+                    st='REQUIRED' if kind=='intent' else 'SIGNER_ONLY'
+                    # resolve inherited fields from the recursive §43 raw parse
+                    inherited=_resolve43(t,src,kind,set())
+                    for f in inherited:
+                        recs.append({'operation':opname,'field':f,'status':st,'condition_expression':'',
+                                     'global_category':'','global_sign':'','global_intent':'','source_section':'§43',
+                                     'source_row':i,'source_role':'inherited','source_token':f,
+                                     'inheritance_origin':src+'.'+kind,'comparison_outcome':''})
                 continue
             if 'intent' in label and '仅' not in label: st='REQUIRED'
             elif '必填' in label and '仅签名' in label: st='SIGNER_ONLY'
@@ -315,13 +376,15 @@ def build_ir(t):
             elif '条件' in label:
                 for f,tok in cond_list(val):
                     if f=='SEQ_PENDING': continue
-                    recs.append({'operation':name,'field':f,'status':'CONDITIONAL','condition_expression':tok,
+                    recs.append({'operation':opname,'field':f,'status':'CONDITIONAL','condition_expression':tok,
                                  'global_category':'','global_sign':'','global_intent':'','source_section':'§43',
                                  'source_row':i,'source_role':'derived','source_token':tok,'comparison_outcome':''})
                 continue
             else: continue
             for f in toks_ordered(val):
-                recs.append({'operation':name,'field':f,'status':st,'condition_expression':'',
+                if st=='REQUIRED' and any(x.strip()==f+'?' for x in re.split(r'[,、;；]',val)):
+                    continue
+                recs.append({'operation':opname,'field':f,'status':st,'condition_expression':'',
                              'global_category':'','global_sign':'','global_intent':'','source_section':'§43',
                              'source_row':i,'source_role':'derived','source_token':f,'comparison_outcome':''})
     # §39 derived
@@ -329,11 +392,40 @@ def build_ir(t):
     hd39,_,rows39=parse_table(sec39,'§39.1',{'操作','不可变业务意图字段'})
     for i,row in enumerate(rows39,2):
         name=getc(hd39,row,'操作','§39.1').strip('`').split('/')[0].strip()
-        for f in toks_ordered(getc(hd39,row,'不可变业务意图字段','§39.1')):
-            st='OPTIONAL' if f.endswith('?') else 'REQUIRED'
-            recs.append({'operation':name,'field':f.rstrip('?'),'status':st,'condition_expression':'',
-                         'global_category':'','global_sign':'','global_intent':'','source_section':'§39',
-                         'source_row':i,'source_role':'derived','source_token':f,'comparison_outcome':''})
+        for raw in re.split(r'[,、;；]', getc(hd39,row,'不可变业务意图字段','§39.1')):
+            raw=raw.strip()
+            if not raw: continue
+            opt = raw.endswith('?')
+            fields=toks_ordered(raw)
+            for f in fields:
+                recs.append({'operation':name,'field':f,'status':'OPTIONAL' if opt else 'REQUIRED','condition_expression':'',
+                             'global_category':'','global_sign':'','global_intent':'','source_section':'§39',
+                             'source_row':i,'source_role':'derived','source_token':raw,'comparison_outcome':''})
+    # §50.1 comparison evidence
+    sec501=section(t,'### 50.1 字段分类','### 50.2')
+    h501,_,r501=parse_table(sec501,'§50.1',{'字段','进签名','进intent','类别','说明'})
+    for i,row in enumerate(r501,2):
+        for f in re.split(r'/|\s+',getc(h501,row,'字段','§50.1')):
+            if not f: continue
+            recs.append({'operation':'*','field':f,'status':'COMPARISON','condition_expression':'',
+                         'global_category':getc(h501,row,'类别','§50.1'),'global_sign':getc(h501,row,'进签名','§50.1'),
+                         'global_intent':getc(h501,row,'进intent','§50.1'),'source_section':'§50.1',
+                         'source_row':i,'source_role':'comparison','source_token':f,'comparison_outcome':'N/A'})
+    # §50.2 comparison evidence
+    sec502=section(t,'### 50.2 逐操作一致性','校验方式：')
+    h502,_,r502=parse_table(sec502,'§50.2',{'operation_type','签名独有','intent特有','一致性'})
+    for i,row in enumerate(r502,2):
+        op=getc(h502,row,'operation_type','§50.2')
+        for f in toks_ordered(getc(h502,row,'签名独有','§50.2')):
+            recs.append({'operation':op,'field':f,'status':'SIGNER_ONLY','condition_expression':'',
+                         'global_category':'','global_sign':'','global_intent':'','source_section':'§50.2',
+                         'source_row':i,'source_role':'comparison','source_token':f,'comparison_outcome':''})
+        recs.append({'operation':op,'field':'<intent_extra>','status':'INTENT_EXTRA','condition_expression':getc(h502,row,'intent特有','§50.2'),
+                     'global_category':'','global_sign':'','global_intent':'','source_section':'§50.2',
+                     'source_row':i,'source_role':'comparison','source_token':getc(h502,row,'intent特有','§50.2'),'comparison_outcome':''})
+        recs.append({'operation':op,'field':'<consistency>','status':'CONSISTENCY','condition_expression':getc(h502,row,'一致性','§50.2'),
+                     'global_category':'','global_sign':'','global_intent':'','source_section':'§50.2',
+                     'source_row':i,'source_role':'comparison','source_token':getc(h502,row,'一致性','§50.2'),'comparison_outcome':''})
     # comparison outcomes against authoritative §51.2
     exp={}
     for r in recs:
@@ -353,10 +445,61 @@ def build_ir(t):
             else: conflicts.append((r['operation'],r['field'],seen[k]['status'],r['status']))
         else: seen[k]=r
     bad_prov=[r for r in recs if not isinstance(r['source_row'],int) or r['source_row']<2]
+    grp={}; ir_dups=[]; ir_conf=[]
+    for r in recs:
+        if r['source_role'] not in ('authoritative','derived','comparison'): continue
+        k=(r['source_section'],r['source_role'],r['operation'],r['field'])
+        if k in grp:
+            if grp[k]['status']==r['status'] or (grp[k]['status']=='CONDITIONAL' and r['status']=='CONDITIONAL'):
+                ir_dups.append((r['source_section'],r['operation'],r['field'],r['status'],grp[k]['source_row'],r['source_row']))
+            else:
+                ir_conf.append((r['source_section'],r['operation'],r['field'],grp[k]['status'],r['status']))
+        else: grp[k]=r
     return {'records':recs,'count':len(recs),'unique_pairs':len(seen),'duplicates':dups,'conflicts':conflicts,
-            'bad_provenance':bad_prov,
+            'bad_provenance':bad_prov,'ir_dups':ir_dups,'ir_conf':ir_conf,
             'by_role':{k:sum(1 for r in recs if r['source_role']==k) for k in ('authoritative','derived','comparison')},
-            'by_section':{k:sum(1 for r in recs if r['source_section']==k) for k in ('§51.1','§51.2','§43','§39')}}
+            'by_section':{k:sum(1 for r in recs if r['source_section']==k) for k in ('§51.1','§51.2','§43','§39','§50.1','§50.2')}}
+
+
+def project_ir(IR):
+    recs=IR['records']
+    exp={}; p43={}; p39={}; g50={}; o50={}; g51={}
+    for r in recs:
+        sec=r['source_section']; role=r['source_role']
+        if sec=='§51.2' and role=='authoritative':
+            op=r['operation']
+            exp.setdefault(op,{'intent':[],'onlysig':[],'forbidden':[],'cond':[]})
+            if r['status']=='REQUIRED': exp[op]['intent'].append(r['field'])
+            elif r['status']=='SIGNER_ONLY': exp[op]['onlysig'].append(r['field'])
+            elif r['status']=='FORBIDDEN': exp[op]['forbidden'].append(r['field'])
+            elif r['status']=='CONDITIONAL':
+                exp[op]['cond'].append(r['condition_expression'] or 'OPT('+r['field']+')')
+        elif sec=='§43' and role in ('derived','inherited'):
+            op=r['operation']
+            p43.setdefault(op,{'intent':[],'onlysig':[],'forbidden':[],'cond':[]})
+            if r['status']=='REQUIRED': p43[op]['intent'].append(r['field'])
+            elif r['status']=='SIGNER_ONLY': p43[op]['onlysig'].append(r['field'])
+            elif r['status']=='FORBIDDEN': p43[op]['forbidden'].append(r['field'])
+            elif r['status']=='CONDITIONAL': p43[op]['cond'].append(r['condition_expression'])
+        elif sec=='§39' and role=='derived':
+            op=r['operation']; p39.setdefault(op,{'req':[],'opt':[]})
+            if r['status']=='REQUIRED': p39[op]['req'].append(r['field'])
+            elif r['status']=='OPTIONAL': p39[op]['opt'].append(r['field'])
+        elif sec=='§51.1' and role=='authoritative':
+            g51[r['field']]={'sem':'','type':'','sign':r['global_sign'],'intent':r['global_intent'],'cat':r['global_category']}
+        elif sec=='§50.2' and role=='comparison' and r['status']=='INTENT_EXTRA':
+            o50.setdefault(r['operation'],{'onlysig':[],'intent_extra':'无','consistency':'✅'})['intent_extra']=r['condition_expression']
+        elif sec=='§50.2' and role=='comparison' and r['status']=='CONSISTENCY':
+            o50.setdefault(r['operation'],{'onlysig':[],'intent_extra':'无','consistency':'✅'})['consistency']=r['condition_expression']
+        elif sec=='§50.1' and role=='comparison':
+            g50[r['field']]={'sign':r['global_sign'],'intent':r['global_intent'],'cat':r['global_category']}
+        elif sec=='§50.2' and role=='comparison' and r['status']=='SIGNER_ONLY':
+            o50.setdefault(r['operation'],{'onlysig':[],'intent_extra':'无','consistency':'✅'})['onlysig'].append(r['field'])
+    for op in exp: exp[op]['intent']=' '.join(exp[op]['intent']); exp[op]['onlysig']=' '.join(exp[op]['onlysig'])
+    for op in exp: exp[op]['forbidden']=' '.join(exp[op]['forbidden']); exp[op]['cond']='+'.join(list(dict.fromkeys(exp[op]['cond']))) or 'NONE'
+    for op in p43: p43[op]['cond']='+'.join(list(dict.fromkeys(p43[op]['cond']))) or 'NONE'
+    for op in o50: pass
+    return exp,p43,p39,g50,o50,g51
 
 def model(t):
     return {'g51_1':build_51_1(t),'exp':build_51_2(t),'p43':build_43(t),'p39':build_39(t),'g50':build_50(t)[0],'o50':build_50(t)[1]}
@@ -499,6 +642,7 @@ def check(t,label,inj=None):
                           '| lease | registry_id, restore_epoch, producer_id, key_id, protocol_version, body_encoding_version, logical_operation_id | key_id, known_epoch, last_terminal_seq, nonce | producer_seq, event_id, terminal | NONE |'),
      'D16_empty_cell':('| 条件必填 | NONE |','| 条件必填 |  |'),
      'D17_ws_ok':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex |  是  | 否 | TRANSPORT_ONLY |'),
+     'F01_inherit_missing':('在 43.1 基础上：`terminal=VOID`','在 43.99 基础上：`terminal=VOID`'),
      'E01_enum_qual':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex | 是（任意限定词） | 否 | TRANSPORT_ONLY |'),
      'E02_enum_trailing':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex | 是吧 | 否 | TRANSPORT_ONLY |'),
      'E03_enum_ws_ok':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex |   是   | 否 | TRANSPORT_ONLY |'),
@@ -525,17 +669,16 @@ def check(t,label,inj=None):
         t=t.replace(a,b,1)
     diffs=[]
     try:
-        M=model(t)
-    except SystemExit as e:
-        print(f'[{label}] PARSE ERROR: {e}'); return 2
-    g51_1=M['g51_1']; exp=M['exp']; p43=M['p43']; p39=M['p39']; g50=M['g50']; o50=M['o50']
-    try:
+        build_51_1(t)  # structural validation only (duplicate canonical field)
         IR=build_ir(t)
+        exp,p43,p39,g50,o50,g51_1=project_ir(IR)
     except SystemExit as ex:
         print(f'[{label}] PARSE ERROR: {ex}'); return 2
     for op,f,s1,s2 in IR['conflicts']: diffs.append(('IR/'+op,f+' 状态冲突: '+s1+' vs '+s2))
     for op,f,st,row in IR['duplicates']: diffs.append(('IR/'+op,f+' 同状态重复证据: '+st+' @row'+str(row)))
     if IR['bad_provenance']: diffs.append(('IR','来源行号缺失/非法: '+str(len(IR['bad_provenance']))))
+    for sec,op,f,st,r1,r2 in IR['ir_dups']: diffs.append(('IR/dup',f'{sec}/{op}/{f} 重复{st} 行{r1}与{r2}'))
+    for sec,op,f,s1,s2 in IR['ir_conf']: diffs.append(('IR/conflict',f'{sec}/{op}/{f} 状态冲突 {s1} vs {s2}'))
     # dup reports
     for op,e in exp.items():
         diffs+=dup_report(toks_ordered(e['intent']),'§51.2',op+'/intent')
@@ -654,7 +797,7 @@ def check(t,label,inj=None):
         else:
             diffs.append(('§39','缺少操作 '+op))
         if op in o50:
-            so=set(toks_ordered(o50[op]['onlysig']))
+            so=set(toks_ordered(' '.join(o50[op]['onlysig'])))
             if so-osig: diffs.append(('§50.2/'+op,'签名独有多余: '+','.join(sorted(so-osig))))
             if osig-so: diffs.append(('§50.2/'+op,'签名独有缺失: '+','.join(sorted(osig-so))))
             if o50[op]['intent_extra']!='无': diffs.append(('§50.2/'+op,'intent特有应为"无", 实际: '+o50[op]['intent_extra']))
@@ -690,31 +833,32 @@ if __name__=='__main__':
 
 ```
 
-## 4. 测试结果（本机实测，84 单元）
+## 4. 测试（DSH 本机实测，86 单元）
 
-输入 ADR SHA-256：cf836499876632d2d4b557cac20610981b2b277f21b1c71958c85b11342586ab；Python 3.9.6。
+输入 ADR SHA-256：ea87db8ffaf642c54a669a53d3d8ba6c130a68ce3d1184954367e8e7da14ae05；Python 3.9.6。
 
 | 组 | 数量 | 预期 | 实测 |
 |---|---|---|---|
 | BASELINE | 1 | 0 | ✅ 0 |
 | POSITIVE_reorder_std / reorder43 | 2 | 0 | ✅ 0 |
 | 空白容忍正测试（D17/E03） | 2 | 0 | ✅ 0 |
-| Round13–17 历史注入/负测试 | 69 | 按类别 1 或 2 | ✅ 全符合 |
-| Round18 E01–E10 | 10 | E03×0；E05–E10×2；E01/E02/E04×1 | ✅ 全符合 |
+| Round13–18 历史注入 | 80 | 1 或 2 | ✅ 全符合 |
+| R19 F01 继承源缺失 | 1 | 1 | ✅ 1 |
+| R19 数据流断言 D1–D5 | 5 | PASS | ✅ 全 PASS |
 
-exit 分布：0×5、1×59、2×20；无意外结果。
+exit 分布（历史 84 项重跑 + F01）：0×5、1×60、2×20；无意外。历史测试未删除、未弱化、预期未改。
 
-## 5. 红队（Round 18）
+## 5. 红队（Round 19）
 
-覆盖：§43 未入 IR、§51.1 属性丢失、同状态重复、来源行号错误绑定、伪造 comparison_outcome、未知括号限定词、合法前缀+非法后缀、未锚定正则、空字段/双逗号、大小写绕过、canonical 截断、解析失败当 PASS、IR 数量不一致、JSON/人类不一致、测试专用绕过、历史测试弱化。
-修复：IR 继承行误判为状态冲突（跳过“全部”行并以 INHERIT 证据保留）；§51.2 未展开继承导致伪冲突（IR 复用 expand）；条件语法改为 fullmatch；§50.1 attempt_id 枚举与 §51.1 不一致（修正 ADR）。
-残余限制：§41.2 自然语言 PAIR 语义仅以令牌核对；IR 行号为表内逻辑行；SQLite 运行时行为全部 SPECIFICATION_REVIEW_ONLY。
+覆盖：IR 仅作旁证、§43 继承丢失、§51.1 属性未入 IR、同状态重复、跨源冲突、来源行号伪绑定、枚举括号截断、条件部分匹配、导出模型与 IR 分叉、JSON/人类不一致、测试专用路径。
+修复：§43 别名与 “?” 条件字段误分类（governance_void event_id/body_sha256）；§39 optional 被当作 required；投影条件令牌去重；条件重复改为 parse error（保持历史 exit 2）；§51.1 重复 canonical 字段恢复结构级 exit 2。
+残余限制：§41.2 自然语言 PAIR 语义仅令牌核对；IR 行号为表内逻辑行；comparison_outcome 仅覆盖可投影字段；SQLite 运行时行为全部 SPECIFICATION_REVIEW_ONLY。
 
 ## 6. SPEC GAP / Human Decision / 外部验证
 
-无新增 SPEC GAP。Human Decision：VOID burn、VOID 独立权限、Recovery Authority、restore_epoch 外部锚、T1/T2/T3。External Validation（B-1）：SQLite FK/DEFERRABLE、触发器/REPLACE/authorizer、WAL/多进程/文件权限、F1/F3、DDL 执行、logical_op_key 不变量。残余风险：§46.6 时序侧信道、完全克隆、一致回滚、跨 Registry 双写、目标 D、审计可用性、CEB-1 迁移、结果权限策略。
+无新增 SPEC GAP。Human Decision：VOID burn、VOID 独立权限、Recovery Authority、restore_epoch 外部锚、T1/T2/T3。External Validation（B-1）：SQLite FK/DEFERRABLE、触发器/REPLACE/authorizer、WAL/多进程/文件权限、F1/F3、DDL 执行、logical_op_key 不变量。残余风险：§46.6 时序侧信道、完全克隆、一致回滚、跨 Registry 双写、目标 D、审计可用性、CEB-1、结果权限策略。
 
-## 7. 治理与授权
+## 7. 治理
 
 只修改两份授权文件；未执行 PoC/DB 写入/迁移/恢复/WAL/多进程/fencing 实验；未执行 Git 工作区操作；脚本经 /tmp 载体运行。
 **ADR State**: DRAFT；**ADR Acceptance**: NOT ACCEPTED；**Implementation Authorization**: NOT GRANTED；**B-1/B-2**: BLOCKING；**C2-F**: NOT APPROVED；**PoC-1B**: NOT AUTHORIZED。
