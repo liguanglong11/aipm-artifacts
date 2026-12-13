@@ -2,7 +2,7 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — R1 dependency/order** |
+| 性质 | **PREP ONLY — R2 dependency/order** |
 | 日期 | 2026-12-13 |
 | 结论 | 记录五层单向依赖；无 SHA-256 环 |
 | 不修改 | 任何正式文件 |
@@ -14,7 +14,7 @@
 ```mermaid
 flowchart TD
   CAND[Candidate 22d680e9] --> ACC[L0 Acceptance Record]
-  ACC --> CORE[L1 Change Record Core]
+  ACC --> CORE[L1 Change Record Core / Formal Change Record]
   CORE --> ADR[L2 ADR-064 final]
   ACC --> ADR
   ADR --> MAN[L3 Manifest Overlay]
@@ -72,7 +72,9 @@ flowchart TD
 | ADR-065→A1.1 | Phase | 065 未接受；LL8 规则不能完成 |
 | ADR-065→ISO | Formal change | doctor 条款需独立 errata |
 | ISO→A1.2 | Gate | D16 运营前必须生效 |
-| D17→A1.1/A1.2 | Spec gap | 边界可接受；完整 runtime 参数未闭合 |
+| D17→A1.1（参数无关） | 不阻断 | Resolver/Manifest/Tokenizer/LL8 规则 |
+| D17→A1.1（参数相关） | Defers | 连接初始化/PRAGMA/WAL/sync/isolation 值 |
+| D17→A1.2 | Block | 完整 runtime contract |
 
 ---
 
@@ -130,6 +132,17 @@ flowchart TD
 **ADR-064 接受 ≠ ADR-065 接受。**
 
 ---
+
+## 5.1 D17 子范围
+
+| 工作 | 依赖 D17 值 | 状态 |
+| --- | --- | --- |
+| R10/LL8 规则/TK12 | 否 | A1.1 可做 |
+| Resolver/URI/路径/锁 | 否 | A1.1 可做 |
+| 连接初始化/PRAGMA/WAL/sync/isolation 具体值 | 是 | **DEFERRED；不得实现** |
+| A1.2 runtime/运营 | 是（完整） | **阻断** |
+
+**不得把整个 A1.1 标为阻断；也不得放行参数相关实现。**
 
 ## 6. 推荐顺序
 
