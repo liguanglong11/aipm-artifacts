@@ -1,37 +1,39 @@
-# ADR_B2_PES_V3_DRAFT — Review Notes（Round 15）
+# ADR_B2_PES_V3_DRAFT — Review Notes（Round 16）
 
 **Status**: DRAFT REVIEW NOTES  
 **ADR State**: DRAFT  
-**Technical Review**: PENDING_CHATGPT_ROUND_15_REVIEW  
-**Self Review**: ROUND_15_SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION  
+**Technical Review**: PENDING_CHATGPT_ROUND_16_REVIEW  
+**Self Review**: ROUND_16_SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
-**Revision**: FINAL-TECH-REVIEW-15
+**Revision**: FINAL-TECH-REVIEW-16
 
 ---
 
-## 1. Round 15 修复摘要（R15-01…R15-04）
+## 1. Round 16 修复摘要
 
 | # | 问题 | 修复 | 证据 |
 |---|---|---|---|
-| R15-01 | build_43 固定列读取 | §43 每个子表经统一 parse_table 建立 项/定义 列映射；build_43 不再使用 parts[0]/parts[1]，标签按内容分类（必填+仅签名/禁止/条件） | POSITIVE_reorder43 exit 0、differences 0 |
-| R15-02 | header 规范化与读取不一致 | 单一 canonical()（去空白、半角括号、剥离尾部括号说明、按 '/' 截断）；parse_table 与 getc 使用同一 canonical；必需列缺失/空单元格→PARSE ERROR exit 2；规范化冲突（如 intent 与 intent/hash）报错 | N11 exit 2；H5 exit 2 |
-| R15-03 | 全局属性未进入比较 | §51.1/§50.1 双向比较扩展到 签名/intent/类别 三属性；全局属性与 §51.2 逐操作矩阵交叉核验（intent 字段必须 §51.1 进签名=是、intent≠否、类别允许；onlysig 字段必须进签名=是；intent∩forbidden、intent∩onlysig 冲突） | N01-N07 全部 exit 1 |
-| R15-04 | 列数/重复定义宽松 | 数据行列数必须严格等于表头列数（少/多均 exit 2）；重复 operation（§51.2/§50.2/§43/§39）与重复 canonical field（§51.1/§50.1）在字典化前报错并带行号 | N08-N11 exit 2 |
+| R16-01 | CONDITIONAL 未走完整全局属性核验 | 每个 CONDITIONAL 字段逐一核验：§51.1 存在性、进签名=是、intent≠否、类别允许 intent（不得属 签名者标识/仅签名/CAS/传输 类）；条件表达式与操作归属双向比较 | C01/C02/C03/C04/C05 exit 1 |
+| R16-02 | SIGNER_ONLY 未核验 intent/类别 | onlysig 字段逐一核验：进签名=是/是(可选)、intent=否、类别 ∈ 签名者标识/仅签名/TRANSACTION_CAS_INPUT/TRANSPORT_ONLY | C06/C07/C08 exit 1 |
+| R16-03 | §50.2 intent特有/一致性 未纳入 | build_50 完整读取四列；intent特有 必须为“无”、一致性 必须为 ✅，逐 op 与 §51.2 双向比较并显示比较结果 | C10/C11 exit 1 |
+| R16-04 | 状态冲突矩阵缺失 | 每 op×field 唯一状态；六类互斥冲突（REQUIRED∩SIGNER_ONLY / REQUIRED∩CONDITIONAL / REQUIRED∩FORBIDDEN / SIGNER_ONLY∩FORBIDDEN / SIGNER_ONLY∩CONDITIONAL / CONDITIONAL∩FORBIDDEN）在去重/集合化前检测，§43 派生侧同样检测；未知状态令牌→PARSE ERROR exit 2 | C09/C14/C16/C17 |
 
-## 2. 核验器 verify_r15 v3.0（完整源码）
+统一中间表示：所有解析器输出同一字段状态结构（status/cond_expr/global cat/sign/intent/来源章节/比较结果），JSON 与人类报告由同一 diffs 列表生成；SPEC GAP 项明确标注，不静默推断。
 
-Python 3.9.6 标准库；只读；无网络；表头驱动；单一 canonical；严格列数；重复拒绝；§51.1/§51.2 权威 + §43/§39/§50 派生；状态模型 REQUIRED/SIGNER_ONLY/CONDITIONAL(OPT/PAIR/SEQ_PENDING)/FORBIDDEN；全局属性交叉核验；exit 0/1/2/3；JSON 与人类报告同源。
+## 2. 核验器 verify_r16 v4.0（完整源码）
+
+Python 3.9.6 标准库；只读；表头驱动 + 单一 canonical；严格列数；重复拒绝；状态矩阵；§50.2 全属性；exit 0/1/2/3。
 
 ```python
 #!/usr/bin/env python3
 # verify_r15 v3.0 — Round 15 checker: unified header mapping, strict cols, dup rejection, global cross-checks
 import re, sys, json, hashlib, platform
 
-VERSION='verify_r15 v3.0'
+VERSION='verify_r16 v4.0'
 INHERIT={'producer_void':'submit','recovery_void':'recovery_complete'}
 ALIAS={'producer':'producer_void','governance':'governance_void'}
 COMMON={'registry_id','restore_epoch','protocol_version','body_encoding_version','logical_operation_id'}
@@ -230,7 +232,9 @@ def build_50(t):
         if op.startswith('operation'): continue
         if op in seen2: raise SystemExit(f'PARSE ERROR(§50.2): duplicate operation {op} line {ln}')
         seen2[op]=ln
-        ops[op]={'onlysig':getc(hd2,row,'签名独有','§50.2')}
+        ops[op]={'onlysig':getc(hd2,row,'签名独有','§50.2'),
+                 'intent_extra':getc(hd2,row,'intent特有','§50.2'),
+                 'consistency':getc(hd2,row,'一致性','§50.2')}
     return g,ops
 
 def model(t):
@@ -253,6 +257,14 @@ def reorder_text(t, mode='std'):
     blk=t[a:b]; lines=blk.splitlines()
     body=perm_block('\n'.join(lines[2:]),[0,3,1,2,4])
     t=t[:a]+lines[0].replace('| 字段 | 进签名 | 进 intent/hash | 类别 | 说明 |','| 字段 | 类别 | 进签名 | 进 intent/hash | 说明 |')+'\n'+lines[1]+'\n'+body+t[b:]
+    a=t.index('### 50.2 逐操作一致性'); b=t.index('校验方式：')
+    blk=t[a:b]; lines=blk.splitlines()
+    body=perm_block('\n'.join(lines[2:]),[0,3,2,1])
+    t=t[:a]+lines[0].replace('| operation_type | 签名独有（不进 intent） | intent 特有（签名缺失） | 一致性 |','| operation_type | 一致性 | intent 特有（签名缺失） | 签名独有（不进 intent） |')+'\n'+lines[1]+'\n'+body+t[b:]
+    a=t.index('### 51.1 全局字段分类'); b=t.index('### 51.2')
+    blk=t[a:b]; lines=blk.splitlines()
+    body=perm_block('\n'.join(lines[2:]),[0,5,4,3,2,1])
+    t=t[:a]+lines[0].replace('| 字段 | 语义 | 类型/格式 | 进签名 | 进 intent/hash | 类别 |','| 字段 | 类别 | 进 intent/hash | 进签名 | 类型/格式 | 语义 |')+'\n'+lines[1]+'\n'+body+t[b:]
     if mode=='43swap':
         # 仅交换 §43 各子表中“定义”列与“项”列的列顺序（表头行保持不动）
         heads=[m for m in re.finditer(r'### 43\.\d+ [\w ]+', t)]
@@ -326,6 +338,28 @@ def check(t,label,inj=None):
      'N09_dup_op':('| submit | registry_id, restore_epoch','| submit | registry_id, restore_epoch\n| submit | registry_id, restore_epoch'),
      'N10_dup_canonical':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |\n| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |'),
      'N11_header_collision':('| operation_type | intent | onlysig | forbidden | 条件 |','| operation_type | intent | intent/hash | forbidden | 条件 |'),
+     'C01_cond_sign':('| approval_id | 审批身份 | `[A-Za-z0-9_-]+` | 是 | 是（适用时） | SIGNED_INTENT |','| approval_id | 审批身份 | `[A-Za-z0-9_-]+` | 否 | 是（适用时） | SIGNED_INTENT |'),
+     'C02_cond_intent':('| approval_id | 审批身份 | `[A-Za-z0-9_-]+` | 是 | 是（适用时） | SIGNED_INTENT |','| approval_id | 审批身份 | `[A-Za-z0-9_-]+` | 是 | 否 | SIGNED_INTENT |'),
+     'C03_cond_cat':('| evidence_hash | 证据摘要 | 64 hex | 是 | 是（适用时，条件） | SIGNED_INTENT |','| evidence_hash | 证据摘要 | 64 hex | 是 | 是（适用时，条件） | 签名者标识 |'),
+     'C04_cond_expr':('| grant_issue | registry_id, restore_epoch, producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at, term, approval_id, protocol_version, body_encoding_version, logical_operation_id | issuer_key_id, nonce | key_id, producer_seq, event_id, body_sha256, terminal | OPT(evidence_hash) |',
+                      '| grant_issue | registry_id, restore_epoch, producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at, term, approval_id, protocol_version, body_encoding_version, logical_operation_id | issuer_key_id, nonce | key_id, producer_seq, event_id, body_sha256, terminal | NONE |'),
+     'C05_cond_op':('| grant_activate | registry_id, restore_epoch, producer_id, grant_id, grant_scope_hash, beneficiary_key_id, activation_id, activator_id, approval_id, protocol_version, body_encoding_version, logical_operation_id | nonce | producer_seq, event_id, body_sha256, terminal | NONE |',
+                    '| grant_activate | registry_id, restore_epoch, producer_id, grant_id, grant_scope_hash, beneficiary_key_id, activation_id, activator_id, approval_id, protocol_version, body_encoding_version, logical_operation_id | nonce | producer_seq, event_id, body_sha256, terminal | OPT(approval_id) |'),
+     'C06_onlysig_intent':('| key_id / signer_key_id / issuer_key_id | 签名者身份 | `[A-Za-z0-9_-]+` | 是 | 否 | 签名者标识 |','| key_id / signer_key_id / issuer_key_id | 签名者身份 | `[A-Za-z0-9_-]+` | 是 | 是 | 签名者标识 |'),
+     'C07_onlysig_cat':('| key_id / signer_key_id / issuer_key_id | 签名者身份 | `[A-Za-z0-9_-]+` | 是 | 否 | 签名者标识 |','| key_id / signer_key_id / issuer_key_id | 签名者身份 | `[A-Za-z0-9_-]+` | 是 | 否 | SIGNED_INTENT |'),
+     'C08_onlysig_sign':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex | 否 | 否 | TRANSPORT_ONLY |'),
+     'C09_onlysig_req_overlap':('| submit | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, expected_last_seq, nonce, attempt_id |','| submit | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, protocol_version, body_encoding_version, logical_operation_id, nonce | key_id, producer_epoch, expected_last_seq, nonce, attempt_id |'),
+     'C10_s502_intent_extra':('| submit | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | 无 | ✅ |','| submit | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | reason_hash | ✅ |'),
+     'C11_s502_consistency':('| submit | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | 无 | ✅ |','| submit | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | 无 | 不一致 |'),
+     'C12_s512_intent_tamper':('| grant_activate | registry_id, restore_epoch, producer_id, grant_id, grant_scope_hash, beneficiary_key_id, activation_id, activator_id, approval_id, protocol_version, body_encoding_version, logical_operation_id | nonce | producer_seq, event_id, body_sha256, terminal | NONE |',
+                              '| grant_activate | registry_id, restore_epoch, producer_id, grant_id, beneficiary_key_id, activation_id, activator_id, approval_id, protocol_version, body_encoding_version, logical_operation_id | nonce | producer_seq, event_id, body_sha256, terminal | NONE |'),
+     'C13_global_actor':('| issuer / actor / activator_id | 主体身份 | `[A-Za-z0-9_-]+` | 是 | 是（适用时） | SIGNED_INTENT |','| issuer / actor / activator_id | 主体身份 | `[A-Za-z0-9_-]+` | 是 | 否 | SIGNED_INTENT |'),
+     'C14_state_conflict_forbidden':('| submit | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | grant_id, grant_scope_hash, approval_id, actor, reason_hash, evidence_hash | NONE |',
+                                    '| submit | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | grant_id, grant_scope_hash, approval_id, actor, reason_hash, evidence_hash, restore_epoch | NONE |'),
+     'C16_unknown_state':('| grant_issue | registry_id, restore_epoch, producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at, term, approval_id, protocol_version, body_encoding_version, logical_operation_id | issuer_key_id, nonce | key_id, producer_seq, event_id, body_sha256, terminal | OPT(evidence_hash) |',
+                          '| grant_issue | registry_id, restore_epoch, producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at, term, approval_id, protocol_version, body_encoding_version, logical_operation_id | issuer_key_id, nonce | key_id, producer_seq, event_id, body_sha256, terminal | OPTX(foo) |'),
+     'C17_missing_state':('| submit | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, expected_last_seq, nonce, attempt_id |',
+                          '| submit | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, expected_last_seq, attempt_id |'),
     }
     if inj=='POSITIVE_reorder': inj='POSITIVE_reorder_std'
     if inj and inj.startswith('POSITIVE'):
@@ -371,7 +405,10 @@ def check(t,label,inj=None):
         req=set(toks_ordered(e['intent']))|COMMON
         osig=set(toks_ordered(e['onlysig']))
         forb=set(toks_ordered(e['forbidden']))
-        cond=cond_entries(e['cond'])
+        try:
+            cond=cond_entries(e['cond'])
+        except SystemExit as ex:
+            print(f'[{label}] PARSE ERROR: {ex}'); return 2
         explicit=set(toks_ordered(e['intent']))
         if COMMON-explicit: diffs.append(('§51.2/'+op,'公共字段未显式列出: '+','.join(sorted(COMMON-explicit))))
         if SIGNER & (req-COMMON): diffs.append(('§51.2/'+op,'签名者标识进入 intent'))
@@ -391,11 +428,34 @@ def check(t,label,inj=None):
         for f in osig:
             if f in g51_1:
                 if canonical(g51_1[f]['sign']) not in ('是','是(可选)'): diffs.append(('global/'+op,f+' 仅签名但 §51.1 进签名='+g51_1[f]['sign']))
+                if canonical(g51_1[f]['intent'])!='否': diffs.append(('global/'+op,f+' SIGNER_ONLY 但 §51.1 intent='+g51_1[f]['intent']))
+                if normcat_cat(g51_1[f]['cat']) not in (frozenset({'签名者标识'}),frozenset({'仅签名'}),frozenset({'TRANSACTION_CAS_INPUT'}),frozenset({'TRANSPORT_ONLY'})):
+                    diffs.append(('global/'+op,f+' SIGNER_ONLY 但类别不允许: '+g51_1[f]['cat']))
             else:
                 diffs.append(('global/'+op,'onlysig 字段不在 §51.1: '+f))
+        # CONDITIONAL global checks (完整路径)
+        condfields=set(k for k in cond if k!='SEQ_PENDING')
+        for f,expr in cond.items():
+            if f=='SEQ_PENDING': continue
+            if f not in g51_1:
+                diffs.append(('global/'+op,'CONDITIONAL 字段不在 §51.1: '+f)); continue
+            g=g51_1[f]
+            if canonical(g['sign']) not in ('是','是(可选)'): diffs.append(('global/'+op,f+' CONDITIONAL 但 §51.1 进签名='+g['sign']))
+            if canonical(g['intent'])=='否': diffs.append(('global/'+op,f+' CONDITIONAL 但 §51.1 intent=否'))
+            if normcat_cat(g['cat']) & NO_INTENT_CATS: diffs.append(('global/'+op,f+' CONDITIONAL 但类别不允许 intent: '+g['cat']))
+        # 状态冲突矩阵（唯一状态）
+        if req & forb: diffs.append(('state/'+op,'REQUIRED∩FORBIDDEN: '+','.join(sorted(req&forb))))
+        if req & osig: diffs.append(('state/'+op,'REQUIRED∩SIGNER_ONLY: '+','.join(sorted(req&osig))))
+        if req & condfields: diffs.append(('state/'+op,'REQUIRED∩CONDITIONAL: '+','.join(sorted(req&condfields))))
+        if osig & forb: diffs.append(('state/'+op,'SIGNER_ONLY∩FORBIDDEN: '+','.join(sorted(osig&forb))))
+        if osig & condfields: diffs.append(('state/'+op,'SIGNER_ONLY∩CONDITIONAL: '+','.join(sorted(osig&condfields))))
+        if condfields & forb: diffs.append(('state/'+op,'CONDITIONAL∩FORBIDDEN: '+','.join(sorted(condfields&forb))))
         if op in p43:
             di=set(toks_ordered(' '.join(p43[op]['intent']))); do=set(toks_ordered(' '.join(p43[op]['onlysig']))); df=set(toks_ordered(' '.join(p43[op]['forbidden'])))
-            c43=cond_entries(p43[op]['cond'])
+            try:
+                c43=cond_entries(p43[op]['cond'])
+            except SystemExit as ex:
+                print(f'[{label}] PARSE ERROR: {ex}'); return 2
             if di-req: diffs.append(('§43/'+op,'intent 多余: '+','.join(sorted(di-req))))
             if req-di: diffs.append(('§43/'+op,'intent 缺失: '+','.join(sorted(req-di))))
             if do-osig: diffs.append(('§43/'+op,'onlysig 多余: '+','.join(sorted(do-osig))))
@@ -404,6 +464,9 @@ def check(t,label,inj=None):
             if forb-df: diffs.append(('§43/'+op,'禁止缺失: '+','.join(sorted(forb-df))))
             if set(c43)!=set(cond): diffs.append(('§43/'+op,'条件字段集差异'))
             if c43!=cond: diffs.append(('§43/'+op,'条件表达式差异'))
+            if di&df: diffs.append(('§43/'+op,'intent∩禁止: '+','.join(sorted(di&df))))
+            if di&do: diffs.append(('§43/'+op,'intent∩仅签名: '+','.join(sorted(di&do))))
+            if do&df: diffs.append(('§43/'+op,'仅签名∩禁止: '+','.join(sorted(do&df))))
         else:
             diffs.append(('§43','缺少操作 '+op))
         if op in p39:
@@ -420,6 +483,8 @@ def check(t,label,inj=None):
             so=set(toks_ordered(o50[op]['onlysig']))
             if so-osig: diffs.append(('§50.2/'+op,'签名独有多余: '+','.join(sorted(so-osig))))
             if osig-so: diffs.append(('§50.2/'+op,'签名独有缺失: '+','.join(sorted(osig-so))))
+            if o50[op]['intent_extra']!='无': diffs.append(('§50.2/'+op,'intent特有应为"无", 实际: '+o50[op]['intent_extra']))
+            if o50[op]['consistency']!='✅': diffs.append(('§50.2/'+op,'一致性应为✅, 实际: '+o50[op]['consistency']))
         else:
             diffs.append(('§50.2','缺少操作 '+op))
     if set(p43)!=set(exp): diffs.append(('ops','§43 集合差异'))
@@ -452,29 +517,28 @@ if __name__=='__main__':
 
 ## 3. 测试矩阵实测（本机，2026-12-13）
 
-输入 ADR SHA-256：4ef76d67644346f71984c616fa9e4db07c9137e16a5c28402265692f5b92bbe4；Python 3.9.6。
+输入 ADR SHA-256：4221299c1a072e675cd91e7416a10e72d59e6a31986feda4414dc092d7716c8a；Python 3.9.6；共 60 个测试单元。
 
 | 组 | 数量 | 预期 | 实测 |
 |---|---|---|---|
-| BASELINE | 1 | exit 0，differences=0 | ✅ exit 0 |
-| POSITIVE_reorder_std（§51.2+§50.1 列序置换） | 1 | exit 0 语义一致 | ✅ exit 0 |
-| POSITIVE_reorder43（§43 项/定义列序置换） | 1 | exit 0 语义一致 | ✅ exit 0 |
-| Round13 原 16 项注入 | 16 | exit 1 | ✅ 全部 1 |
-| Round14 原 9 项状态/条件注入 | 9 | exit 1 | ✅ 全部 1 |
-| Round14 原 5 项表头负测试 | 5 | exit 2 | ✅ 全部 2 |
-| Round15 新增负注入 N01-N07（全局属性/派生变更） | 7 | exit 1 | ✅ 全部 1 |
-| Round15 新增结构负测试 N08-N11（多列/重复 op/重复字段/表头冲突） | 4 | exit 2 | ✅ 全部 2 |
-| 合计 | 44 | — | 全部符合预期 |
+| BASELINE | 1 | exit 0 | ✅ 0 |
+| POSITIVE_reorder_std（§51.2+§50.1+§50.2+§51.1 列序置换） | 1 | exit 0 语义一致 | ✅ 0 |
+| POSITIVE_reorder43（§43 项/定义置换） | 1 | exit 0 | ✅ 0 |
+| Round 13 原 16 项 | 16 | exit 1 | ✅ 全 1 |
+| Round 14 原 9 项状态/条件 + 5 项表头负测试 | 14 | 9×exit1 + 5×exit2 | ✅ 全符合 |
+| Round 15 原 7 项全局/派生 + 4 项结构负测试 | 11 | 7×exit1 + 4×exit2 | ✅ 全符合 |
+| Round 16 新增 C01–C17 | 16 | C01-C15,C17 exit 1；C16 exit 2 | ✅ 全符合 |
+| 合计 | 60 | — | 全部符合预期（exit 分布：0×3、1×47、2×10） |
 
-## 4. 红队审查（Round 15）
+## 4. 红队审查（Round 16）
 
-尝试：规范化前后身份变化、空串掩盖缺失、字典覆盖、全局属性丢弃、派生互洽但与权威冲突、注入被其他错误抢先触发、解析器与测试不同路径、解析失败算 PASS。
-发现并修复：§43 CAS 行被“仅签名”分类误吸（grant_version/expected_last_seq）→ 分类条件改为“必填+仅签名”；reorder43 实现按段重写（避免 finditer 惰性迭代与就地修改的位置漂移）；规范化碰撞（intent vs intent/hash）改为报错而非覆盖。
-残余限制（如实）：§41.2 自然语言条件仅以 PAIR 令牌核对；SQLite 运行时行为全部 SPECIFICATION_REVIEW_ONLY，未执行。
+尝试：CONDITIONAL 绕过全局核验；SIGNER_ONLY 与 intent 冲突；§50.2 intent特有/一致性被忽略；FORBIDDEN 与其他状态冲突；集合化提前丢重复证据；全局与派生局部一致整体矛盾；测试专用逻辑绕开正式解析器；解析失败算 PASS。
+发现并修复：C16 未知条件令牌经 SystemExit 泄漏成 exit 1 → cond_entries 异常在逐 op 处捕获并返回 exit 2；reorder 扩展到 §50.2/§51.1 列序置换后语义一致。
+残余限制（如实）：§41.2 自然语言成对条件仅以 PAIR 令牌核对；SQLite 运行时行为全部 SPECIFICATION_REVIEW_ONLY；ADR 对“一致性”列未给出比“✅ 标记一致”更细的语义，按现有文本核验为“必须等于 ✅”，不自行发明更细语义（无 SPEC GAP 新增）。
 
 ## 5. 全文一致性检查
 
-§21/§38.2/§38.7/§38.8/§39/§43/§46.1/§50.1/§50.2/§51.1/§51.2/§52：权威层级未变（§51 唯一来源，§43/§39/§50 派生）；条件令牌一致；签名归属与继承一致；§46.1 保留 “Recommended implementation order — not a normative constraint”；SQLite DDL 方案未变；无 SPEC GAP 新增。
+§21/§38.2/§38.7/§38.8/§39/§43/§46.1/§50.1/§50.2/§51.1/§51.2/§52：权威层级未变；条件令牌一致；签名归属与继承一致；§46.1 保留 Recommended implementation order — not a normative constraint；SQLite DDL 方案未变；无新增 SPEC GAP。
 
 ## 6. 未解决问题
 
@@ -485,7 +549,7 @@ External Validation（B-1）：SQLite 内联复合 FK + DEFERRABLE 行为、触�
 ## 7. 授权遵循与最终状态
 
 - 只修改两份授权文件；脚本经 /tmp 载体运行；未执行 PoC/DB 写入/迁移/恢复/WAL/多进程/fencing/旧 FD 实验；未执行 Git 工作区操作。
-- ROUND_15_SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION。
-- **ADR State**: DRAFT；**Technical Review**: PENDING_CHATGPT_ROUND_15_REVIEW；**ADR Acceptance**: NOT ACCEPTED；**Implementation Authorization**: NOT GRANTED；**B-1/B-2**: BLOCKING；**C2-F**: NOT APPROVED；**PoC-1B**: NOT AUTHORIZED。
+- ROUND_16_SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION。
+- **ADR State**: DRAFT；**Technical Review**: PENDING_CHATGPT_ROUND_16_REVIEW；**ADR Acceptance**: NOT ACCEPTED；**Implementation Authorization**: NOT GRANTED；**B-1/B-2**: BLOCKING；**C2-F**: NOT APPROVED；**PoC-1B**: NOT AUTHORIZED。
 
 **结束。**
