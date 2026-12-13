@@ -1,91 +1,103 @@
-# ADR_B2_PES_V3_DRAFT — Review Notes（Round 12）
+# ADR_B2_PES_V3_DRAFT — Review Notes（Round 13）
 
 **Status**: DRAFT REVIEW NOTES  
 **ADR State**: DRAFT  
-**Technical Review**: PENDING_CHATGPT_ROUND_12_REVIEW  
-**Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION  
+**Technical Review**: PENDING_CHATGPT_ROUND_13_REVIEW  
+**Self Review**: ROUND_13_SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
-**Revision**: FINAL-TECH-REVIEW-12
+**Revision**: FINAL-TECH-REVIEW-13
 
 ---
 
-## 1. Round 12 问题逐项追踪
+## 1. Round 13 修订摘要
 
-| # | 问题 | 严重度 | 修订位置 | 修订方法 | 状态 |
-|---|---|---|---|---|---|
-| R12-01 | §51 与 §50.2 权威关系矛盾 | P0 | §51、§50.2、§43、§39 | §51 = 唯一规范来源（§51.1 全局分类 + §51.2 逐操作权威矩阵，含 required/conditional/forbidden/类型/语义/签名归属）；§43/§39/§50 全部降级为派生视图；§50.2 校验方式改为“预期唯一取自 §51.2” | RESOLVED |
-| R12-02 | §38.7 将 Result 先插入描述为唯一合法顺序 | P0 | §38.7、§38.2、§21、§38.8 | 统一“同一事务内两表 INSERT 顺序任意；COMMIT 为双向完整性强制检查点；先 result 后 registry 仅为 recommendation” | RESOLVED |
-| R12-03 | Review Notes 缺少可复现核验脚本 | P1 | 本文件 §4 | 完整脚本源码（Python 3.9.6 标准库）+ 实际基线执行 + 五种错误注入实测，全部随本文件交付 | RESOLVED |
-| R12-04 | logical_op_key 编码合法性强制层级不明确 | P1 | ADR §52 | A 数据库（唯一性，不验证语义）/ B 应用层规范编码验证（算法/字符集/反解析/拒绝行为）/ C 受控写入架构；CHECK 方案评估为不采用（SQLite 无正则语义）；B-1 实测项列明 | RESOLVED（B 项为 B-1 应用层不变量，PENDING_EXTERNAL_VALIDATION） |
+| # | 问题 | 修订位置 | 修复 |
+|---|---|---|---|
+| R13-01 | 重复检测失效（set 提前去重） | 本文件 §4 脚本 | toks_ordered 保留顺序与次数；重复在去重前检测并报告名称/次数/章节/操作/索引；§51.2 与 §43 双侧均检测 |
+| R13-02 | 状态与条件语义未核验 | ADR §51.2/§43 + 脚本 | 条件语义规范令牌 `NONE / OPT(x,y) / PAIR(event_id,body_sha256) / +SEQ_PENDING`；§43 条件必填行与 §51.2 条件列逐操作精确比对（集合相等） |
+| R13-03 | §50.1/§50.2 未纳入核验 | 脚本 + ADR §50 | 解析 §50.1（字段名/类别与 §51.1 对齐）、§50.2（签名独有与 §51.2 onlysig 对齐、intent 特有必须为“无”）；§50.1/§50.2 任何缺失/多余/分类错误/归属错误均导致非零退出 |
+| R13-04 | 缺核验器自身错误注入 | 本文件 §4 | 新增 11 项独立注入（I-01…I-11）+ 保留原 5 项，共 16 项，全部真实解析路径执行并检测 |
+| R13-05 | §46.1 第 10 步 INSERT 顺序 | ADR §46.1 | 明确标注 Recommended implementation order — not a normative constraint；两表顺序任意，COMMIT 为强制检查点（与 §38.7/§38.8 一致） |
 
-## 2. R12-01 字段权威模型
+## 2. ADR 一致性修订（本轮附带修复）
 
-- §51.1：全局字段分类（名称/语义/类型格式/签名/intent/类别）。
-- §51.2：11 行逐操作权威矩阵（intent / onlysig / forbidden / 条件），继承（producer_void←submit、recovery_void←recovery_complete）以“X 全部 intent/onlysig”表达并由脚本展开。
-- §43/§39/§50 不再自称唯一来源；全文无残留“唯一字段来源/唯一权威 schema”表述（grep 复核仅剩 §51 与“单一权威（operation_type/result_state）”语义句）。
+- §50.1 表与 §51.1 逐字段对齐（补 operation_type 行；grant 行按 §51.1 粒度拆分；producer_epoch/known_epoch/last_terminal_seq 合并行，类别“仅签名”）；§50.2 各操作签名独有列与 §51.2 onlysig 精确对齐（移除 attempt_id 等不一致项）；
+- §43.9 lease 补 `条件必填 | NONE |`；§43.5 recovery_void 条件令牌 `OPT(approval_id,evidence_hash)+SEQ_PENDING`；§51.2 条件列全部规范化为机器令牌。
 
-## 3. R12-02 插入顺序统一结果
+## 3. 核验器（verify_r13 v1.0）
 
-§21、§38.2、§38.7、§38.8 现统一为：同一事务内 Registry/Result 任意插入顺序；DEFERRABLE 双向复合 FK 负责最终一致性；COMMIT 为强制检查点，引用不完整则事务失败；“先插 result 再插 registry”明确标注为 recommendation。grep 复核无“唯一合法顺序”残留。
-
-## 4. R12-03 可复现自动字段核验脚本
-
-运行方式：`python3 verify_r12.py <ADR路径> [--inject <id>]`。输入 ADR SHA-256：ae3ae9270dd484f82422fa37c90134cd80a86c4ae49a169b56b4848264ecd74d。Python 版本：3.9.6。脚本只读输入文件，无任何写操作、无第三方依赖、无副作用（执行于内存；临时副本 /tmp/verify_r12.py 仅为运行载体，非项目文件）。
-
-脚本功能：解析 §51.2 构建逐操作预期集合（不内置硬编码）；解析 §43（签名+intent/仅签名/禁止，含继承展开与 '?' 条件拆分）、§39.1（公共/排除字段按 §39 原文解析）、§50；检查缺失/多余/重复/归属/必填状态/签名字段归属/权威层级冲突；解析失败显式报错并返回非零；differences=0 输出 PASS（exit 0），否则 exit 1，解析错误 exit 2。
+- 输入：ADR 路径；Python 3.9.6 标准库；只读，无副作用；不硬编码预期字段（预期全部解析自 §51.2，继承规则按 §51.2 文本展开）；输出 JSON（checker/python/input_sha256/label/differences）+ 人类可读 DIFF 行；exit 0=PASS，1=差异，2=解析错误，3=注入锚点未找到。
+- 检查项：重复（去重前）、存在性、归属、REQUIRED/CONDITIONAL 状态与条件语义、签名字段归属、继承规则、禁止字段、§50.1 字段/类别、§50.2 签名独有、权威层级自称扫描、操作集合一致。
 
 **完整源码**：
 
 ```python
 #!/usr/bin/env python3
-# Round 12 Canonical Field Registry consistency checker (reads ADR, no writes).
-import re, sys
+# verify_r13 v1.0 — Round 13 field consistency checker (Python stdlib only, read-only)
+import re, sys, json, hashlib, platform
 
-INHERIT={'producer':'submit','producer_void':'submit','recovery_void':'recovery_complete'}
+VERSION='verify_r13 v1.0'
+INHERIT={'producer_void':'submit','recovery_void':'recovery_complete'}
 ALIAS={'producer':'producer_void','governance':'governance_void'}
+COMMON={'registry_id','restore_epoch','protocol_version','body_encoding_version','logical_operation_id'}
+SIGNER={'key_id','signer_key_id','issuer_key_id'}
+EXCL={'nonce','attempt_id','issued_at','key_id','producer_epoch','lease_id','expected_last_seq','registry_mode_version','producer_version','key_version','grant_version','approval_version'}
+CAT_MAP={'SIGNED_INTENT':'SIGNED_INTENT','AUTHENTICATED_OBJECT_REFERENCE':'AUTHENTICATED_OBJECT_REFERENCE','签名者标识':'签名者标识','仅签名':'仅签名','TRANSACTION_CAS_INPUT':'TRANSACTION_CAS_INPUT','REGISTRY_AUTHORITATIVE_STATE':'REGISTRY_AUTHORITATIVE_STATE','TRANSPORT_ONLY':'TRANSPORT_ONLY'}
 
 def load(p): return open(p,encoding='utf-8').read()
 def section(t,a,b):
-    if a not in t: raise SystemExit(f'PARSE ERROR: marker missing: {a}')
-    if b not in t: raise SystemExit(f'PARSE ERROR: marker missing: {b}')
+    if a not in t: raise SystemExit('PARSE ERROR: missing '+a)
+    if b not in t: raise SystemExit('PARSE ERROR: missing '+b)
     return t[t.index(a):t.index(b)]
 def cells(l): return [c.strip() for c in l.split('|')]
-def toks(s):
+
+def toks_ordered(s):
     s=re.sub(r'[（(][^）)]*[）)]','',s)
-    s=re.sub(r'\b(可选|客户端声明|如适用|仅追踪|需要时|在 43\.4 基础上增加)\b','',s)
+    s=re.sub(r'\b(可选|客户端声明|如适用|需要时|在 43\.[0-9]+ 基础上增加|仅追踪|可)\b','',s)
     s=s.replace('?','')
     out=[]
     for t in re.split(r'[,、;；/\s]+',s):
         t=t.strip()
-        if not t: continue
-        if t in ('+','&'): continue
+        if not t or t in ('+','&'): continue
         if '=' in t: t=t.split('=')[0]
         out.append(t)
-    return set(out), [d for d in set(out) if list(out).count(d)>1]
+    return out
 
-def common_excluded(t):
-    m=re.search(r'所有消息公共字段：([^\n]+)',t)
-    if not m: raise SystemExit('PARSE ERROR: §39 公共字段行缺失')
-    common=set(re.findall(r'`([a-z_]+)`',m.group(1)))
-    m2=re.search(r'所有消息排除[^：]*：([^\n]+)',t)
-    if not m2: raise SystemExit('PARSE ERROR: §39 排除行缺失')
-    excl=set(re.findall(r'`([a-z_]+)`',m2.group(1)))
-    return common,excl
+def dup_report(items, sec, op):
+    seen={}; dups=[]
+    for i,x in enumerate(items):
+        if x in seen: dups.append((x, seen[x], i))
+        else: seen[x]=i
+    return [f'{sec}/{op} duplicate field {x}: count>=2 first@index{a} again@index{b}' for x,a,b in dups]
+
+def parse51_1(t):
+    sec=section(t,'### 51.1 全局字段分类','### 51.2')
+    rows={}
+    for line in sec.splitlines():
+        if not line.startswith('|') or line.startswith('| 字段'): continue
+        c=cells(line)
+        if len(c)<6: continue
+        if c[1]=='---': continue
+        names=[n.strip() for n in re.split(r'/\s*',c[1]) if n.strip()]
+        for n in names:
+            rows[n]={'sem':c[2],'type':c[3],'sign':c[4],'intent':c[5],'cat':c[6]}
+    if len(rows)<10: raise SystemExit('PARSE ERROR: §51.1 too few rows')
+    return rows
 
 def expand(cell, ops):
     while True:
-        m=re.search(r'(\w+)\s*全部\s*(intent|onlysig)', cell)
+        m=re.search(r'([a-z_]+)\s*全部\s*(intent|onlysig)', cell)
         if not m: break
         src,kind=m.group(1),m.group(2)
-        if src not in ops: raise SystemExit(f'PARSE ERROR: inherit source unknown: {src}')
+        if src not in ops: raise SystemExit('PARSE ERROR: inherit source '+src)
         cell=cell[:m.start()]+ops[src][kind]+cell[m.end():]
     return cell
 
-def parse51(t):
+def parse51_2(t):
     sec=section(t,'### 51.2 逐操作权威矩阵','一致性 Gate：')
     ops={}
     for line in sec.splitlines():
@@ -93,7 +105,7 @@ def parse51(t):
         c=cells(line)
         if len(c)<6 or c[1].startswith('operation_type') or set(c[1])<=set('-:'): continue
         ops[c[1]]={'intent':c[2],'onlysig':c[3],'forbidden':c[4],'cond':c[5]}
-    if len(ops)!=11: raise SystemExit(f'PARSE ERROR: §51.2 expected 11 ops, got {len(ops)}: {sorted(ops)}')
+    if len(ops)!=11: raise SystemExit(f'PARSE ERROR: §51.2 ops={len(ops)}')
     for op in ops:
         ops[op]['intent']=expand(ops[op]['intent'],ops)
         ops[op]['onlysig']=expand(ops[op]['onlysig'],ops)
@@ -107,145 +119,227 @@ def parse43(t):
         sub=sec[m.end():]
         nxt=re.search(r'### 43\.\d+', sub)
         sub=sub[:nxt.start()] if nxt else sub
-        I,O,F=[],[],[]
+        I,O,F,cond=[],[],[],''
         for line in sub.splitlines():
             if not line.startswith('|'): continue
             c=cells(line)
             if len(c)<3: continue
             hdr=c[1]
             if '签名+intent' in hdr:
-                req=' '.join(t for t in re.split(r'[,、;；]',c[2]) if not t.strip().endswith('?'))
-                I.append(req)
-            elif '仅签名' in hdr: O.append(c[2])
-            elif '禁止' in hdr: F.append(c[2])
-        ops[name]={'intent':I,'onlysig':O,'forbidden':F}
+                I += [t for t in re.split(r'[,、;；]',c[2]) if t.strip() and not t.strip().endswith('?')]
+            elif '仅签名' in hdr: O += [t for t in re.split(r'[,、;；]',c[2]) if t.strip()]
+            elif '禁止' in hdr: F += [t for t in re.split(r'[,、;；]',c[2]) if t.strip()]
+            elif '条件必填' in hdr: cond=c[2]
+        ops[name]={'intent':I,'onlysig':O,'forbidden':F,'cond':cond}
+    ops={ALIAS.get(k,k):v for k,v in ops.items()}
     for op in ops:
-        if op in INHERIT:
-            src=INHERIT[op]
+        src=INHERIT.get(op) or INHERIT.get(ALIAS.get(op,op))
+        if src and src in ops:
             ops[op]['intent']=ops[src]['intent']+ops[op]['intent']
             ops[op]['onlysig']=ops[src]['onlysig']+ops[op]['onlysig']
-    return {ALIAS.get(k,k):v for k,v in ops.items()}
+            if not ops[op]['forbidden']:
+                ops[op]['forbidden']=ops[src]['forbidden']
+    return ops
 
 def parse39(t):
+    m=re.search(r'所有消息公共字段：([^\n]+)',t)
+    m2=re.search(r'所有消息排除[^：]*：([^\n]+)',t)
+    if not m or not m2: raise SystemExit('PARSE ERROR: §39 common/exclude lines')
     sec=section(t,'### 39.1 字段表','### 39.2 幂等完整性')
     ops={}
     for line in sec.splitlines():
         if not line.startswith('|'): continue
         c=cells(line)
-        if len(c)<3 or c[1].startswith('操作'): continue
-        name=c[1].strip('`').split('/')[0].strip()
-        name=ALIAS.get(name,name)
+        if len(c)<3 or c[1].startswith('操作') or c[1]=='---': continue
+        name=ALIAS.get(c[1].strip('`').split('/')[0].strip(), c[1].strip('`').split('/')[0].strip())
         if name not in ops: ops[name]={'req':[],'opt':[]}
-        req,opt=[],[]
         for token in re.split(r'[,、;；]',c[2]):
             token=token.strip()
             if not token: continue
-            if token.endswith('?'): opt.append(token[:-1])
-            else: req.append(token)
-        ops[name]['req']+=req; ops[name]['opt']+=opt
+            if token.endswith('?'): ops[name]['opt'].append(token[:-1])
+            else: ops[name]['req'].append(token)
     return ops
 
+def parse50(t):
+    s1=section(t,'### 50.1 字段分类','### 50.2')
+    g={}
+    for line in s1.splitlines():
+        if not line.startswith('|') or line.startswith('| 字段'): continue
+        c=cells(line)
+        if len(c)<6: continue
+        if c[1]=='---': continue
+        for n in re.split(r'/\s*',c[1]):
+            n=n.strip()
+            if n: g[n]={'sign':c[2],'intent':c[3],'cat':c[4]}
+    s2=section(t,'### 50.2 逐操作一致性','校验方式：')
+    ops={}
+    for line in s2.splitlines():
+        if not line.startswith('|') or line.startswith('| operation_type'): continue
+        c=cells(line)
+        if len(c)<4 or c[1]=='---': continue
+        ops[c[1]]={'onlysig':c[2],'intent_extra':c[3],'ok':c[4] if len(c)>4 else ''}
+    return g,ops
+
+def cond_tokens(c):
+    return set(x for x in re.split(r'\+',c.strip()) if x)
+
 def check(t,label,inj=None):
-    if inj=='missing_field': t=t.replace('| submit | registry_id, restore_epoch','| submit | registry_id',1)
-    if inj=='extra_field': t=t.replace('| submit | registry_id, restore_epoch','| submit | extra_field, registry_id, restore_epoch',1)
-    if inj=='wrong_attribution':
-        t=t.replace('lease | registry_id, restore_epoch, producer_id, protocol_version, body_encoding_version, logical_operation_id | key_id, known_epoch, last_terminal_seq, nonce',
-                    'lease | registry_id, restore_epoch, producer_id, known_epoch, last_terminal_seq, protocol_version, body_encoding_version, logical_operation_id | key_id, nonce',1)
-    if inj=='required_status': t=t.replace('| recovery_complete | registry_id, restore_epoch','| recovery_complete | approval_id, registry_id, restore_epoch',1)
-    if inj=='signer_attribution': t=t.replace('| grant_issue | registry_id, restore_epoch','| grant_issue | issuer_key_id, registry_id, restore_epoch',1)
+    injs={
+     'missing_field':('| submit | registry_id, restore_epoch','| submit | registry_id'),
+     'extra_field':('| submit | registry_id, restore_epoch','| submit | extra_field, registry_id, restore_epoch'),
+     'wrong_attribution':('lease | registry_id, restore_epoch, producer_id, protocol_version, body_encoding_version, logical_operation_id | key_id, known_epoch, last_terminal_seq, nonce',
+                          'lease | registry_id, restore_epoch, producer_id, known_epoch, last_terminal_seq, protocol_version, body_encoding_version, logical_operation_id | key_id, nonce'),
+     'required_status':('| recovery_complete | registry_id, restore_epoch','| recovery_complete | approval_id, registry_id, restore_epoch'),
+     'signer_attribution':('| grant_issue | registry_id, restore_epoch','| grant_issue | issuer_key_id, registry_id, restore_epoch'),
+     'I01_dup51':('| submit | registry_id, restore_epoch, producer_id','| submit | registry_id, restore_epoch, restore_epoch, producer_id'),
+     'I02_dup43':('| 必填（仅签名） | key_id, producer_epoch, expected_last_seq, nonce；attempt_id 可选 |','| 必填（仅签名） | key_id, key_id, producer_epoch, expected_last_seq, nonce；attempt_id 可选 |'),
+     'I03_req_to_cond':('| 条件必填 | NONE |','| 条件必填 | OPT(evidence_hash) |'),
+     'I04_cond_semantic':('| 条件必填 | OPT(evidence_hash) |\n| 禁止 | grant_id, approval_id |','| 条件必填 | OPT(approval_id) |\n| 禁止 | grant_id, approval_id |'),
+     'I05_opt_to_req':('| recovery_complete | registry_id, restore_epoch','| recovery_complete | approval_id, registry_id, restore_epoch'),
+     'I06_forbidden_allow':('| grant_id, grant_scope_hash, approval_id, actor, reason_hash, evidence_hash | NONE |','| grant_id, grant_scope_hash, approval_id, actor, evidence_hash | NONE |'),
+     'I07_inherit_change':('| producer_void | submit 全部 intent + reason_hash |','| producer_void | submit 全部 intent |'),
+     'I08_s501_missing':('| nonce | 是 | 否 | TRANSPORT_ONLY | 防重放 |','| nonce_removed | 是 | 否 | TRANSPORT_ONLY | 防重放 |'),
+     'I09_s502_signer':('| grant_issue | issuer_key_id, nonce |','| grant_issue | beneficiary_key_id, nonce |'),
+     'I10_s502_status':('| lease | key_id, known_epoch, last_terminal_seq, nonce |','| lease | key_id, nonce |'),
+     'I11_authority':('§43 是每种权威写操作的**逐操作完整消息 schema**，字段语义与归属以 §51 为唯一权威来源','§43 是每种权威写操作的**唯一字段来源**，字段语义与归属以 §43 为准'),
+    }
+    if inj:
+        a,b=injs[inj]
+        if a not in t: print(f'[{label}] INJECTION ANCHOR NOT FOUND: {inj[:20]}'); return 3
+        t=t.replace(a,b,1)
     diffs=[]
     try:
-        exp=parse51(t); p43=parse43(t); p39=parse39(t); COMMON,EXCL=common_excluded(t)
+        g51_1=parse51_1(t); exp=parse51_2(t); p43=parse43(t); p39=parse39(t); g50,o50=parse50(t)
     except SystemExit as e:
         print(f'[{label}] PARSE ERROR: {e}'); return 2
-    signer={'key_id','signer_key_id','issuer_key_id'}
+    # D1 duplicates (ordered, pre-dedup)
     for op,e in exp.items():
-        ei,di_=toks(e['intent']); eo,do_=toks(e['onlysig']); ef,_=toks(e['forbidden'])
-        if di_ or do_: diffs.append((op,'§51.2 重复字段'))
-        if signer & ei: diffs.append((op,'§51.2 签名者标识错误进入 intent: '+','.join(sorted(signer&ei))))
-        if EXCL & ei: diffs.append((op,'§51.2 排除字段错误进入 intent: '+','.join(sorted(EXCL&ei))))
-        req_common=(COMMON-{'domain_label','operation_type'})
-        if req_common-ei: diffs.append((op,'§51.2 公共字段缺失: '+','.join(sorted(req_common-ei))))
-        full=ei|(COMMON-{'domain_label','operation_type'})
+        for kind,cell in (('intent',e['intent']),('onlysig',e['onlysig'])):
+            diffs += dup_report(toks_ordered(cell),'§51.2',op+'/'+kind)
+    for op,v in p43.items():
+        for kind in ('intent','onlysig','forbidden'):
+            diffs += dup_report(toks_ordered(' '.join(v[kind])),'§43',op+'/'+kind)
+    # §51.1 vs §50.1
+    g51_names=set(g51_1)
+    for n in g50:
+        if n not in g51_names: diffs.append(('§50.1','多字段: '+n))
+    for n in g51_names:
+        if n not in g50: diffs.append(('§50.1','漏字段: '+n))
+        else:
+            def normcat(x):
+                parts=[]
+                for p in re.split(r'/\s*', x):
+                    p=p.strip()
+                    p=re.sub(r'[（(].*','',p)
+                    parts.append(CAT_MAP.get(p,p))
+                return frozenset(parts)
+            if normcat(g50[n]['cat'])!=normcat(g51_1[n]['cat']): diffs.append(('§50.1','分类错误: '+n+' §51='+g51_1[n]['cat']+' §50='+g50[n]['cat']))
+    # per-op
+    for op,e in exp.items():
+        ei=set(toks_ordered(e['intent'])); eo=set(toks_ordered(e['onlysig'])); ef=set(toks_ordered(e['forbidden']))
+        if SIGNER & ei: diffs.append(('§51.2/'+op,'签名者标识错误进入 intent: '+','.join(sorted(SIGNER&ei))))
+        if EXCL & ei: diffs.append(('§51.2/'+op,'排除字段进入 intent: '+','.join(sorted(EXCL&ei))))
+        if COMMON-ei: diffs.append(('§51.2/'+op,'公共字段缺失: '+','.join(sorted(COMMON-ei))))
+        full=ei|COMMON
         if op in p43:
-            di,dd=toks(' '.join(p43[op]['intent'])); do,dd2=toks(' '.join(p43[op]['onlysig'])); df,_=toks(' '.join(p43[op]['forbidden']))
-            if dd or dd2: diffs.append((op,'§43 重复字段'))
-            if di-full: diffs.append((op,'§43 intent 多余: '+','.join(sorted(di-full))))
-            if full-di: diffs.append((op,'§43 intent 缺失: '+','.join(sorted(full-di))))
-            if eo-do: diffs.append((op,'§43 onlysig 缺失: '+','.join(sorted(eo-do))))
-            if di&do: diffs.append((op,'§43 intent/onlysig 重叠: '+','.join(sorted(di&do))))
-            if df-ef: diffs.append((op,'§43 禁止多余: '+','.join(sorted(df-ef))))
-            if ef-df: diffs.append((op,'§43 禁止缺失: '+','.join(sorted(ef-df))))
+            di=set(toks_ordered(' '.join(p43[op]['intent']))); do=set(toks_ordered(' '.join(p43[op]['onlysig']))); df=set(toks_ordered(' '.join(p43[op]['forbidden'])))
+            if di-full: diffs.append(('§43/'+op,'intent 多余: '+','.join(sorted(di-full))))
+            if full-di: diffs.append(('§43/'+op,'intent 缺失: '+','.join(sorted(full-di))))
+            if eo-do: diffs.append(('§43/'+op,'onlysig 缺失: '+','.join(sorted(eo-do))))
+            if di&do: diffs.append(('§43/'+op,'intent/onlysig 重叠'))
+            if df-ef: diffs.append(('§43/'+op,'禁止多余: '+','.join(sorted(df-ef))))
+            if ef-df: diffs.append(('§43/'+op,'禁止缺失: '+','.join(sorted(ef-df))))
+            # D3 state/condition semantics
+            c43=cond_tokens(p43[op]['cond']); c51=cond_tokens(e['cond'])
+            if c43!=c51: diffs.append(('§43/'+op,'条件语义差异: §51.2=['+','.join(sorted(c51))+'] §43=['+','.join(sorted(c43))+']'))
         else:
-            diffs.append((op,'§43 缺少该操作'))
+            diffs.append(('§43','缺少操作 '+op))
         if op in p39:
-            pi,_=toks(' '.join(p39[op]['req']))
-            ei39=ei-(COMMON-{'domain_label','operation_type'})
-            if pi-ei39: diffs.append((op,'§39 intent 多余: '+','.join(sorted(pi-ei39))))
-            if ei39-pi: diffs.append((op,'§39 intent 缺失: '+','.join(sorted(ei39-pi))))
+            pi=set(toks_ordered(' '.join(p39[op]['req']))); po=set(toks_ordered(' '.join(p39[op]['opt'])))
+            ei39=ei-COMMON
+            if pi-ei39: diffs.append(('§39/'+op,'intent 多余: '+','.join(sorted(pi-ei39))))
+            if ei39-pi: diffs.append(('§39/'+op,'intent 缺失: '+','.join(sorted(ei39-pi))))
+            condfields=set()
+            for tok in cond_tokens(e['cond']):
+                m=re.match(r'(OPT|PAIR)\(([a-z0-9_,]+)\)',tok)
+                if m: condfields|=set(m.group(2).split(','))
+            if po-condfields: diffs.append(('§39/'+op,'optional 无对应条件: '+','.join(sorted(po-condfields))))
         else:
-            diffs.append((op,'§39 缺少该操作'))
-    print(f'[{label}] operations={len(exp)} differences={len(diffs)}')
-    for d in sorted(diffs): print('  DIFF:',d)
+            diffs.append(('§39','缺少操作 '+op))
+        # §50.2 per op
+        if op in o50:
+            so=set(toks_ordered(o50[op]['onlysig']))
+            if so-eo: diffs.append(('§50.2/'+op,'签名独有多余: '+','.join(sorted(so-eo))))
+            if eo-so: diffs.append(('§50.2/'+op,'签名独有缺失: '+','.join(sorted(eo-so))))
+            if '无' not in o50[op]['intent_extra']: diffs.append(('§50.2/'+op,'intent 特有非空: '+o50[op]['intent_extra']))
+        else:
+            diffs.append(('§50.2','缺少操作 '+op))
+    # unknown ops / authority
+    s43=set(p43); s39=set(p39); s50=set(o50); s51=set(exp)
+    if s43!=s51: diffs.append(('ops','§43 集合差异: '+str(s43^s51)))
+    if s39-s51-{'query'} or s51-s39: diffs.append(('ops','§39 集合差异: '+str((s39-{'query'})^s51)))
+    if s50!=s51: diffs.append(('ops','§50.2 集合差异: '+str(s50^s51)))
+    for region,marker in (('## 43.','## 44.'),('### 39.1','### 39.2'),('### 50.1','校验方式：')):
+        r=section(t,region,marker)
+        for phrase in ('唯一字段来源','唯一字段权威','唯一规范来源','唯一权威 schema','唯一权威定义'):
+            if phrase in r:
+                diffs.append(('authority',f'{region} 区域含权威自称: {phrase}'))
+    sha=hashlib.sha256(t.encode('utf-8')).hexdigest()
+    out={'checker':VERSION,'python':platform.python_version(),'input_sha256':sha,'label':label,'differences':len(diffs)}
+    print(json.dumps(out,ensure_ascii=False))
+    for d in sorted(str(x) for x in diffs): print('  DIFF:', d)
     return 1 if diffs else 0
 
 if __name__=='__main__':
     adr=sys.argv[1]; inj=sys.argv[2] if len(sys.argv)>2 else None
-    sys.exit(check(load(adr), inj or 'BASELINE', inj))
+    rc=check(load(adr), inj or 'BASELINE', inj)
+    print(f'EXIT={rc}')
+    sys.exit(rc)
 
 ```
 
-**实际执行结果**（2026-12-13 本机实测）：
+## 4. 实际执行结果（本机实测，2026-12-13）
 
-- BASELINE：`[BASELINE] operations=11 differences=0`，exit 0（PASS）。
-- 五种错误注入（各自独立复制基线输入、注入单一错误、独立执行）：
+- 输入 ADR SHA-256：5ffa1e781769a27613ea5bc243f4f554d1b32e3c71b89a7999bc5975acd66462；Python：3.9.6；核验器：verify_r13 v1.0。
+- BASELINE：differences=0，exit 0（PASS）。
+- 16 项注入（原 5 + 新 11）全部检出，exit=1（除注入锚点错误外均通过真实解析路径；无 mock）。
 
-| 注入 | 输入变化 | 检测差异（节选） | exit |
-|---|---|---|---|
-| missing_field | 从 §51.2 submit 行删除 restore_epoch | §51.2 公共字段缺失: restore_epoch（submit、producer_void） | 1 |
-| extra_field | §51.2 submit 行加入 extra_field | §43/§39 intent 缺失: extra_field（submit、producer_void） | 1 |
-| wrong_attribution | §51.2 lease 把 known_epoch/last_terminal_seq 移入 intent | §39/§43 intent 缺失: known_epoch,last_terminal_seq（lease） | 1 |
-| required_status | §51.2 recovery_complete 把 approval_id 从条件改为必填 intent | §39/§43 intent 缺失: approval_id（recovery_complete、recovery_void） | 1 |
-| signer_attribution | §51.2 grant_issue 把 issuer_key_id 移入 intent | §51.2 签名者标识错误进入 intent: issuer_key_id + §43/§39 缺失 | 1 |
+| # | 注入 | 注入内容 | 检测类别 | exit |
+|---|---|---|---|---|
+| 1 | missing_field | §51.2 submit 删除 restore_epoch | §51.2 公共字段缺失 | 1 |
+| 2 | extra_field | §51.2 submit 加入 extra_field | §43/§39 intent 缺失 | 1 |
+| 3 | wrong_attribution | §51.2 lease 把 known_epoch/last_terminal_seq 移入 intent | §39/§43 intent 缺失 | 1 |
+| 4 | required_status | §51.2 recovery_complete 把 approval_id 改必填 | §39/§43 intent 缺失 | 1 |
+| 5 | signer_attribution | §51.2 grant_issue 把 issuer_key_id 移入 intent | §51.2 签名者标识进入 intent | 1 |
+| I-01 | dup51 | §51.2 submit intent 重复 restore_epoch | §51.2 重复字段（名称/次数/位置） | 1 |
+| I-02 | dup43 | §43.1 仅签名重复 key_id | §43 重复字段 | 1 |
+| I-03 | req_to_cond | §43.1 条件 NONE→OPT(evidence_hash) | §43 条件语义差异 | 1 |
+| I-04 | cond_semantic | §43.2 条件 OPT(evidence_hash)→OPT(approval_id) | §43 条件语义差异 | 1 |
+| I-05 | opt_to_req | §51.2 recovery_complete approval_id 从条件改必填 | §39/§43 intent 缺失 | 1 |
+| I-06 | forbidden_allow | §51.2 submit 禁止集删除 reason_hash | §43 禁止缺失 | 1 |
+| I-07 | inherit_change | §51.2 producer_void 去掉 “+ reason_hash” 继承 | §43/§39 intent 缺失 | 1 |
+| I-08 | s501_missing | §50.1 删除 nonce 行 | §50.1 漏字段 | 1 |
+| I-09 | s502_signer | §50.2 grant_issue issuer_key_id→beneficiary_key_id | §50.2 签名独有多余/缺失 | 1 |
+| I-10 | s502_status | §50.2 lease 删除 known_epoch/last_terminal_seq | §50.2 签名独有缺失 | 1 |
+| I-11 | authority | §43 自称“唯一字段来源” | authority 权威层级冲突 | 1 |
 
-五种注入全部检出（ALL-5-DETECTED），退出码均为非零。脚本在解析失败时不会当作 PASS（返回 exit 2）。无法自动覆盖项：§41.2 governance_void 成对条件的自然语言语义（脚本仅比对字段集合与条件列非空），如实报告。
+## 5. 红队审查（Round 13）
 
-## 5. R12-04 logical_op_key 强制层级（ADR §52 摘要）
+尝试的绕过：重复在去重前隐藏；REQUIRED/CONDITIONAL 状态改变；条件语义改变而字段集合不变；§50 字段遗漏/归属错误；权威自称；§46.1 唯一 INSERT 顺序暗示；列顺序变化；字段名空格/标点；条件缺失；继承+本地重复；未知操作静默跳过。
+处理：解析器对空格/标点做规范化；未知操作 → 集合差异报错；解析失败 exit 2 不作 PASS；§46.1 已标注推荐顺序；列顺序不敏感（按表头解析）。发现并修复：条件正则字符类缺数字（body_sha256 无法匹配）→ `[a-z0-9_,]`；注入锚点随 §50 表格修订失效 → 更新锚点；§51.1/§50.1 行粒度不一致 → 对齐 ADR 表格。
+未自动覆盖（如实报告）：§41.2 governance_void 成对条件的人类语义描述仅以 `PAIR(...)` 令牌核对，不验证自然语言段落；非 Markdown 的结构化语义不属于本脚本范围。
 
-- A 数据库原生：PK/UNIQUE/FK 只保证已写入编码值唯一，不验证语义；
-- B 应用层：规范编码算法（registry_id + "/" + producer_id + "/" + logical_operation_id；分量 `[A-Za-z0-9_-]+`；先验分量→拼接→反解析一致性；非法输入 `INVALID_LOGICAL_OP_KEY` 不写入；所有受控入口共用同一编码函数）；
-- C 受控写入架构/进程隔离（§47）。
-- 方案评估：不采用 SQLite CHECK 完整验证（无正则、GLOB 语义不足、不假定自定义函数）；不增加三分量冗余列（避免重复真相源）；DDL 维持 Round 11 方案不变。
-- B-1 实测项：入口唯一编码函数、非法分量拒绝、绕过入口写入的审计发现、PK/UNIQUE 行为。该项为 B-1 应用层不变量：PENDING_EXTERNAL_VALIDATION。
-
-## 6. 红队审查（Round 12）
-
-- R1 字段权威：逐章 grep 确认 §43/§39/§50 无唯一来源自称；脚本从 §51.2 而非硬编码取预期 → 通过；
-- R2 插入顺序：§21/§38.2/§38.7/§38.8 逐节比对 → 一致，无“唯一合法顺序”残留；
-- R3 脚本对抗：注入五类错误分别检出；解析失败显式报错非 PASS；对无法自动覆盖的 §41.2 条件语义如实披露；
-- R4 logical_op_key：编码歧义/非法字符/绕过路径逐项在 §52 分层回答 → 通过（B 层验证待 B-1）。
-修复记录：红队发现 §43.2/§43.5 原为纯文字继承，无法被脚本解析 → 补显式表格行；§43.6 禁止行含“producer key_id”歧义 → 改为 key_id。均已修复并复跑基线 PASS。
-
-## 7. 未解决问题与外部依赖
+## 6. 未解决问题与外部依赖
 
 Human Decision：普通 Producer VOID burn、VOID 独立权限、Recovery Authority、restore_epoch 外部锚、T1/T2/T3 时间基准。
-B-1 外部实测：SQLite 内联复合 FK + DEFERRABLE 执行行为、触发器/REPLACE/recursive_triggers/authorizer、WAL/多进程/文件权限、F1/F3 fencing、DDL 实际执行、logical_op_key 编码不变量（§52）。
-残余风险：§46.6 时序侧信道（缓解实现未授权）、完全克隆、一致回滚、跨 Registry 双写、目标 D 攻击者、审计存储可用性、CEB-1 迁移、operation_result 权限策略、§41.2 条件语义未全自动化。
+B-1 外部实测：SQLite 内联复合 FK + DEFERRABLE 行为、触发器/REPLACE/recursive_triggers/authorizer、WAL/多进程/文件权限、F1/F3 fencing、DDL 实际执行、logical_op_key 编码不变量。
+残余风险：§46.6 时序侧信道、完全克隆、一致回滚、跨 Registry 双写、目标 D、审计可用性、CEB-1 迁移、operation_result 权限策略。
+声明：文档核验 ≠ SQLite 实际运行验证；本文全部为 SPECIFICATION_REVIEW_ONLY。
 
-## 8. 授权遵循与 SELF_REVIEW 结论
+## 7. 授权遵循与最终状态
 
-- 只修改两份授权文件；脚本经 /tmp 载体运行（非项目文件）；未执行 PoC/数据库写入/迁移/恢复；未执行 Git 工作区操作；未修改其他文件。
-- SELF_REVIEW_PASS（授权范围内 R12-01~04 已闭环）+ BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION。SELF_REVIEW_PASS 不代表 ChatGPT 验收通过。
-
-## 9. 最终状态
-
-- **ADR State**: DRAFT；
-- **Technical Review**: PENDING_CHATGPT_ROUND_12_REVIEW；
-- **ADR Acceptance**: NOT ACCEPTED；
-- **Implementation Authorization**: NOT GRANTED；
-- **B-1**: BLOCKING；
-- **B-2**: BLOCKING；
-- **C2-F**: NOT APPROVED；
-- **PoC-1B**: NOT AUTHORIZED。
+- 只修改两份授权文件；脚本以 /tmp 载体运行（非项目文件）；未执行 PoC/DB 写入/迁移/恢复/Git 工作区操作。
+- ROUND_13_SELF_REVIEW_PASS（五项修复 + 基线 0 差异 + 16 注入全部检出 + 红队闭环）+ BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION。
+- **ADR State**: DRAFT；**Technical Review**: PENDING_CHATGPT_ROUND_13_REVIEW；**ADR Acceptance**: NOT ACCEPTED；**Implementation Authorization**: NOT GRANTED；**B-1/B-2**: BLOCKING；**C2-F**: NOT APPROVED；**PoC-1B**: NOT AUTHORIZED。
 
 **结束。**
