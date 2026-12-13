@@ -25,6 +25,17 @@
 
 `LANDED` 不接受 staging 作为完成依据。
 
+## 1.1 Journal/evidence 持久化顺序
+
+1. `intent` journal → fsync journal + journal dir；
+2. backup/evidence pre → fsync evidence + dir；
+3. temp fsync → `os.replace` → parent dir fsync；
+4. post_hash；
+5. post-image/evidence → fsync evidence + dir；
+6. `verified` journal → fsync journal + journal dir。
+
+任一步失败：STOP，`PARTIAL`/`BLOCKED`；不得继续下一层。
+
 ## 2. Journal
 
 每步记录：
@@ -55,17 +66,19 @@ change_id
 2. 在目标同目录写 temp 文件。
 3. `fsync(temp)`。
 4. `os.replace(temp, final)`。
-5. 读取 final 计算 post_hash。
-6. `exists=true` 且 post_hash == staging_hash。
-7. 保存 post-image/evidence；journal。
-8. 失败：`PARTIAL`；若 final 不是本次 post → `BLOCKED`，不覆盖。
+5. `fsync(final_parent_dir)`。
+6. 读取 final 计算 post_hash。
+7. `exists=true` 且 post_hash == staging_hash。
+8. 保存 post-image/evidence，fsync evidence 及父目录。
+9. journal `verified`，fsync journal 及父目录。
+10. 失败：`PARTIAL`；若 final 不是本次 post → `BLOCKED`，不覆盖。
 
 ### 3.2 更新 L2/L3
 
 1. 计算当前 pre_hash；必须匹配 `71c6199e…`（L2）/`b62c6c1c…`（L3）。
 2. 备份原文件；记录 pre_hash/backup。
-3. 同目录 temp → fsync → `os.replace`。
-4. 计算 post_hash；journal `verified`。
+3. 同目录 temp → fsync → `os.replace` → fsync parent dir。
+4. 计算 post_hash；post-image/evidence fsync；journal `verified` fsync。
 5. 失败：`PARTIAL`；不得覆盖未知 pre_hash。
 
 ### 3.3 顺序
@@ -122,8 +135,16 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 | 18 冻结/记录/索引变化 | `BLOCKED` | 停止 |
 | Manifest/ADR 引用不匹配 | `BLOCKED` | 停止 |
 | 权限/沙箱拒绝 | `ABORTED` | 停止 |
-| fsync/replace 失败 | `PARTIAL` | 恢复/ BLOCKED |
+| fsync/replace/parent fsync 失败 | `PARTIAL` | 恢复/ BLOCKED |
+| R-19 未获单独接受 | `ABORTED` | 不写入 |
 | 恢复无法确认 pre-hash | `BLOCKED` | Human |
+
+## 6.1 R-19 单独风险接受门
+
+- B9 规则批准 **不等于** 本次执行 R-19 接受。
+- Human 必须单独接受：协作式 flock、外部写者、hash/replace TOCTOU、无法彻底防止覆盖。
+- 当前：**NOT ACCEPTED**；未接受不得正式写入。
+- 外部写入/未知 hash：停止、保留 evidence、交 Human，不覆盖、不重试。
 
 ## 7. R-19 并发残余
 
