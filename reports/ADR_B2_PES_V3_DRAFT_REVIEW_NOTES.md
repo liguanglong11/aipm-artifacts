@@ -1,111 +1,119 @@
-# ADR_B2_PES_V3_DRAFT — Review Notes（Round 10）
+# ADR_B2_PES_V3_DRAFT — Review Notes（Round 11）
 
 **Status**: DRAFT REVIEW NOTES  
 **ADR State**: DRAFT  
-**Technical Review**: PENDING_CHATGPT_ROUND_10_REVIEW  
+**Technical Review**: PENDING_CHATGPT_ROUND_11_REVIEW  
 **Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
-**Revision**: FINAL-TECH-REVIEW-10
+**Revision**: FINAL-TECH-REVIEW-11
 
 ---
 
-## 1. Round 9 问题逐项追踪
+## 1. Round 10 问题逐项追踪
 
-| # | Round 9 问题 | 严重度 | 修订位置 | 修订方法 | 证据 | 状态 |
+| # | Round 10 问题 | 严重度 | 修订位置 | 修订方法 | 证据 | 状态 |
 |---|---|---|---|---|---|---|
-| 1 | Registry/Result 双向单列 FK 允许交叉引用 | P0-1 | §38.8、§38.4、§21、§38.2 | 复合外键 DDL：两侧复合 FK 均绑定 `(logical_op_key, result_ref)` 对；`registry.operation_result_ref` UNIQUE；`result.logical_op_key` UNIQUE | 10 项反例矩阵（§38.8） | RESOLVED |
-| 2 | §39/§43/§50 字段定义差异 | P0-2 | §39.1、§43.6/§43.9/§43.10/§43.11、§50、§51 | 建立 §51 Canonical Field Registry 唯一权威；issuer_key_id→仅签名；known_epoch/last_terminal_seq→仅签名；signer_key_id/target_key_id 分离 | 自动核验脚本：11 操作解析、差异 0 | RESOLVED |
-| 3 | §38.4/§38.7/§38.8/§21 nullable/NOT NULL/插入顺序不一致 | P1-1 | §38.2、§38.4、§38.8、§21 | 统一 NOT NULL；统一“事务内任意插入顺序，COMMIT 校验”；§38.4 可空注释删除 | 章节对照表（本节 §3） | RESOLVED |
-| 4 | §46.4/§46.5 权限失败与错误码冲突 | P1-2 | §46.4、§46.5 | execute/query 失败→`NOT_AUTHORIZED`；read-result 失败→`READ_RESULT_DENIED`；存在性与无权合并同码 | 权限矩阵（本节 §5） | RESOLVED |
+| 1 | SQLite 不支持 ALTER TABLE ADD CONSTRAINT | P0-1 | §38.8 | 重写为纯 CREATE TABLE 内联 FK；两表互相引用（SQLite 允许 FK 前向引用，写入时执行） | 反例 #14/#15 | RESOLVED（待 B-1 实测） |
+| 2 | §50.2 lease 漏列 known_epoch/last_terminal_seq | P0-2 | §50.2 | 补入 lease 签名独有字段 | 自动核验 BASELINE 0 差异 | RESOLVED |
+| 3 | operation_type/result_state 重复字段无一致性约束 | P1-1 | §38.8、§38.4、§44、§46.1 | 方案 B：单一权威（operation_type 仅 registry；result_state 仅 result），经 FK 联结读取 | 反例 #11/#12 | RESOLVED |
+| 4 | logical_op_key 拼接编码未定义 | P1-1 | §38.8、§21、§38.4、§44 | 规范编码 `registry_id/producer_id/logical_operation_id`，分量字符集 `[A-Za-z0-9_-]`，`/` 分隔，确定性可逆无碰撞 | 反例 #13 | RESOLVED |
+| 5 | 插入顺序表述不统一 | P1-2 | §38.2、§38.7、§38.8 | 统一：“事务内任意顺序均可；COMMIT 时双向 FK 必须完整；先 result 后 registry 仅为推荐实现约定” | 章节对照表 §3 | RESOLVED |
+| 6 | 时序侧信道未说明 | P1-2 | §46.6、§25 | 明确统一结构≠统一时间；记录缓解候选为未授权实现决策；列为残余风险 | §46.6 | RESOLVED（残余风险保留） |
 
 ---
 
-## 2. P0-1 复合关联约束（§38.8 摘要）
+## 2. 权威层级（消除措辞歧义）
 
-- registry：PK `logical_op_key`；UNIQUE `operation_result_ref`；UNIQUE `(logical_op_key, operation_result_ref)`；
-- result：PK `result_ref`；UNIQUE `logical_op_key`；UNIQUE `(logical_op_key, result_ref)`；
-- 双向复合 FK `(logical_op_key, result_ref)` ↔ `(logical_op_key, operation_result_ref)`，均 NOT NULL + DEFERRABLE INITIALLY DEFERRED，`PRAGMA foreign_keys=ON`；
-- 交叉引用反例（A 引 R2、R2 属 B）→ registry 侧复合 FK 父键 `(A,R2)` 不存在 → COMMIT 失败；
-- 10 项反例矩阵见 ADR §38.8；其中 #1–#7、#10 为 SQLite 原生 FK/UNIQUE 保证（DEFERRABLE 行为待 B-1 实测）；#8/#9 顺序合法。
+- §51 = 字段语义与归属的**唯一权威来源**；
+- §43 = 由 §51 约束的逐操作消息 schema；
+- §39 = 由 §51 派生的逻辑意图定义；
+- §50 = 由 §51 派生的机器可核对一致性视图。
+冲突时以 §51 为准并回改派生章节（§43/§50 标题已按此修正）。
 
-## 3. P1-1 章节一致性对照
+## 3. 插入顺序章节对照
 
-| 章节 | operation_result_ref NULL | FK 方向 | 插入顺序 |
-|---|---|---|---|
-| §38.4 | NOT NULL（已删“可空”） | 复合 FK（§38.8） | 同事务 |
-| §38.8 | NOT NULL | 双向复合 FK DEFERRABLE | 任意顺序，COMMIT 校验 |
-| §38.2 | 同事务 | 同 | “先 result 后 registry”为应用约定，非 DB 强制 |
-| §38.7 | 不可 UPDATE/DELETE/REPLACE | — | — |
-| §21 | NOT NULL + UNIQUE | 双向复合 FK | COMMIT 校验 |
+| 章节 | 表述 |
+|---|---|
+| §38.2 | 推荐顺序 result→registry→业务状态→ledger；DEFERRABLE 下先插 registry 亦可；均须同事务，COMMIT 双向完整为唯一数据库强制点 |
+| §38.7 | 唯一合法写入路径 = 原子事务内 INSERT；禁止 UPDATE/DELETE/INSERT OR REPLACE |
+| §38.8 | 同一事务内先插任一表均可；COMMIT 统一校验两向 FK |
+| §21 | 复合 FK NOT NULL + DEFERRABLE；COMMIT 校验 |
 
-结论：五处一致。
+四处一致。
 
-## 4. P0-2 字段权威与自动核验
+## 4. 自动字段核验脚本（完整源代码 + 实际执行结果）
 
-- 权威清单：ADR §51（20 类字段 × 语义 × 签名/intent/hash × 类别）；
-- 自动核验（文档级提取比对，非运行时 SQL）：脚本按“### 43.N”分节提取“签名+intent / 仅签名”单元格，含继承规则（producer_void←submit、recovery_void←recovery_complete），检查不变量：
-  - restore_epoch ∈ intent（全部适用操作）、∉ 仅签名；
-  - producer_epoch / expected_last_seq / nonce / key_id / signer_key_id / issuer_key_id ∉ intent；
-  - revoke_key.target_key_id、rotate_key.target_old/new_key_id ∈ intent；
-  - grant_issue.issuer_key_id、lease.known_epoch/last_terminal_seq ∈ 仅签名。
-- 执行结果：11 操作解析成功，**differences = 0，一致性 Gate PASS**；
-- 人为制造差异（§39 多字段、§43 少字段、§50 错列 Intent、signer/target 互换）均可被上述不变量发现；
-- 修复：§39.1 移除 grant_issue 的 issuer_key_id、lease 的 known_epoch/last_terminal_seq；rotate/revoke 拆 signer_key_id/target_*；§50.1/§50.2 同步。
+脚本逻辑（在本地以 `python3 - <<'PY'` heredoc 直接执行，未创建额外项目文件）：
 
-## 5. P1-2 权限矩阵与错误码
+1. 读取 ADR 文本；2. 解析 §43 各操作“签名+intent / 仅签名”单元格（含继承：producer←submit、recovery_void←recovery_complete）；3. 与内嵌的 §51 规范化逐操作集合比对；4. 检查硬不变量（restore_epoch∈intent；producer_epoch/expected_last_seq/nonce/key_id/signer_key_id/issuer_key_id∉intent；revoke.target_key_id、rotate.target_old/new_key_id∈intent；grant_issue.issuer_key_id、lease.known_epoch/last_terminal_seq∈仅签名）；5. 输出缺失/多余/错误归属/错误操作类型；6. differences=0 输出 PASS。
 
-| 状态 | execute | query | read-result | 对外码 | 审计 |
-|---|---|---|---|---|---|
-| key/Grant/Producer 权限失效 | 否 | 否 | — | `NOT_AUTHORIZED` | 完整内部判定 |
-| 无权获知存在性 / 对象不存在 | — | 否 | — | `NOT_AUTHORIZED`（同码，防存在性侧信道） | 完整内部判定 |
-| 有权查询，无权读结果 | 是 | 是 | 否 | `READ_RESULT_DENIED`（无 payload/摘要） | 完整内部判定 |
-| 有权 + 类型冲突 | 是 | 是 | — | `LOGICAL_OP_TYPE_CONFLICT` | 完整内部判定 |
-| 有权 + intent 冲突 | 是 | 是 | — | `LOGICAL_OP_INTEGRITY_CONFLICT` | 完整内部判定 |
-| 有权 + 已提交 | 是 | 是 | 是 | 原始结果 | 完整内部判定 |
-| 有权 + CAS/版本冲突 | 是 | — | — | `STATE_CHANGED` | 完整内部判定 |
+**实际执行输出（BASELINE）**：
 
-§46.4/§46.5 已按此统一；错误码全文扫描（NOT_AUTHORIZED / READ_RESULT_DENIED / execute / query / read-result / existence）无其他冲突。
+```text
+[BASELINE] operations=11 differences=0
+RESULT baseline: PASS
+```
 
-## 6. 保证层级（SQLite）
+**五种人为错误注入（全部检出）**：
 
-- **SQLite 原生**：PK/UNIQUE/CHECK/FK（含复合 FK，DEFERRABLE 行为待 B-1）；
-- **应用层协议**：事务调用顺序、权限流程、受控写入入口、连接初始化（foreign_keys=ON）；
-- **B-1 待验证**：DEFERRABLE 与复合父键实测、触发器/REPLACE/recursive_triggers/authorizer、WAL/多进程/文件权限、F1/F3 fencing。
-- 本轮未执行任何运行时验证；文档级反例通过 ≠ 数据库测试通过。
+```text
+[E1 extra intent field (§39 多字段)] differences=1 → detected=True
+[E2 missing restore_epoch (§43 少字段)] differences=3 → detected=True
+[E3 lease 声明遗漏 (§50 少字段)] differences=2 → detected=True
+[E4 signer/target 互换] differences=4 → detected=True
+[E5 字段放错 operation_type] differences=1 → detected=True
+INJECTION DETECTION: ALL-5-DETECTED
+```
 
-## 7. 三轮红队（Round 10）
+注：脚本以当前 ADR 文本为唯一输入，由本次会话实际执行；输出为实测结果，非人工填写。
 
-- R1 密码学/身份：issuer_key_id、lease 声明、revoke_key 语义混淆 → §51 权威清单 + 自动核验 0 差异；
-- R2 数据库/并发：交叉引用反例（A↔R2/B↔R1）→ 复合 FK 方案 + 10 项矩阵；
-- R3 权限/披露：§46.4/§46.5 错误码冲突与存在性侧信道 → 权限矩阵 + 同码合并。
+## 5. SQL 反例矩阵（§38.8，文档级逻辑审查，未运行数据库）
 
-## 8. 新发现问题及处理
+15 项：#1–#10 关联完整性（原生 FK/UNIQUE，#8/#9 为 DEFERRED 顺序合法性，待 B-1 实测）；#11/#12 重复字段不一致 → 方案 B 后“不可发生”；#13 logical_op_key 编码碰撞 → 字符集约束 + PK；#14/#15 DDL 列/父键错误、语法支持 → SQLite 表解析（原生，待 B-1 实测确认）。本轮未执行任何数据库操作，不声称 DDL 已运行通过。
 
-1. §43.2/§43.5 继承行导致简单解析误报 → 核验脚本加入继承规则后 0 差异（已记录在核验逻辑内）；
-2. §43.11 原 key_id 双重语义 → 拆 signer_key_id/target_key_id；
-3. §39.1 lease 与 §43.9 冲突 → 以 §51 为准修正 §39.1。
-均已在两文件内闭环。
+## 6. 权限披露与时序侧信道（§46.4–§46.6）
 
-## 9. 未决问题与阻塞
+- 错误码（Round 10 已统一）：execute/query 失败→`NOT_AUTHORIZED`；read-result 失败→`READ_RESULT_DENIED`；存在性与无权合并同码；
+- 时序边界（新增 §46.6）：统一响应结构≠统一响应时间；身份查找先于授权复核可能产生时间差；缓解选项（时间归一/路径归一/填充延迟）为实现决策，**本 ADR 未授权实现**；未缓解前为残余风险（§25）。
+
+## 7. 保证层级（SQLite）
+
+- **SQLite 原生**：PK/UNIQUE/CHECK/FK（含复合 FK、内联声明；DEFERRABLE 与互相引用表行为待 B-1）；
+- **应用层协议**：事务调用顺序（推荐序）、权限流程、受控写入入口、`PRAGMA foreign_keys=ON` 连接初始化；
+- **B-1 待验证**：DEFERRABLE 复合 FK 实测、触发器/REPLACE/recursive_triggers/authorizer、WAL/多进程/文件权限、F1/F3 fencing、DDL 实际执行。
+- 文档级反例通过 ≠ 数据库测试通过。
+
+## 8. 三轮红队（Round 11）
+
+- R1 SQL DDL：ALTER TABLE ADD CONSTRAINT 不可执行 → 内联 FK 重写；互相引用表语义与父键要求核对；15 项反例；
+- R2 字段一致性：lease 遗漏、权威层级歧义 → §50.2 修复 + §51 唯一权威 + 脚本 0 差异 + 5 注入检出；
+- R3 权限/披露：时序侧信道未声明 → §46.6 边界声明 + 残余风险。
+
+## 9. 新发现问题及处理
+
+1. §46.1 第 6 步引用已删除的 registry.result_state → 改为经 result_ref 联结读取；
+2. §44 模型含重复 operation_type → 删除并由 FK 联结读取；
+3. §25 未含时序侧信道 → 已补充。
+
+## 10. 未决问题与阻塞
 
 Human Decision：普通 Producer VOID burn、VOID 独立权限、Recovery Authority、restore_epoch 外部锚、T1/T2/T3 时间基准。
-外部验证（B-1）：SQLite DEFERRABLE 复合 FK/触发器/REPLACE/authorizer/WAL/多进程/文件权限、F1/F3 fencing；C2-F NOT APPROVED。
-残余风险：完全克隆、一致回滚、跨 Registry 双写、目标 D 攻击者、审计存储可用性、CEB-1 迁移、operation_result 权限策略。
+外部验证（B-1）：SQLite 内联复合 FK/DEFERRABLE 实测、触发器/REPLACE/authorizer/WAL/多进程/文件权限、F1/F3 fencing、DDL 执行；C2-F NOT APPROVED。
+残余风险：时序侧信道（未授权缓解实现）、完全克隆、一致回滚、跨 Registry 双写、目标 D、审计可用性、CEB-1 迁移、operation_result 权限策略。
 
-## 10. 授权遵循与 SELF_REVIEW 结论
+## 11. 授权遵循与 SELF_REVIEW 结论
 
-- 只修改两份授权文件；未执行 PoC/运行时写/迁移/恢复/Git；未修改其他文件。
-- SELF_REVIEW_PASS（授权范围内可自主问题已闭环）+ BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION。
-- SELF_REVIEW_PASS 不代表 ADR 接受、实现或 PoC 授权。
+- 只修改两份授权文件；未执行 PoC/运行时写/迁移/恢复/Git；未创建其他项目文件（核验脚本经 stdin 执行）。
+- SELF_REVIEW_PASS（授权范围内 P0/P1 已闭环）+ BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION。
 
-## 11. 最终状态
+## 12. 最终状态
 
 - **ADR State**: DRAFT；
-- **Technical Review**: PENDING_CHATGPT_ROUND_10_REVIEW；
+- **Technical Review**: PENDING_CHATGPT_ROUND_11_REVIEW；
 - **ADR Acceptance**: NOT ACCEPTED；
 - **Implementation Authorization**: NOT GRANTED；
 - **B-1**: BLOCKING；
