@@ -2,12 +2,13 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — NOT A FORMAL MANIFEST — R1** |
+| 性质 | **PREP ONLY — NOT A FORMAL MANIFEST — R2** |
 | 日期 | 2026-12-13 |
+| 版本 | R2 |
 | 正式 Manifest | 1.2.5，**未修改** |
 | 正式 Change ID/版本 | **未分配** |
 | ADR-064 | Human ACCEPT WITH CONDITIONS；正式文件仍 Candidate |
-| B9 | 规则未批准；无环模型已定义 |
+| B9 | 规则未批准；无环模型/D17/锁边界已收敛 |
 
 ---
 
@@ -15,14 +16,14 @@
 
 | # | 文件 | 行数 | 字节 | SHA-256 |
 | ---: | --- | ---: | ---: | --- |
-| 1 | `docs/reviews/B9_GOVERNANCE_RULES_VERIFICATION.md` | 72 | 3,071 | `33de9f9a486e074174e8909da2d9bdbbd085bab14d112fc940f2575da352dde5` |
-| 2 | `docs/reviews/B9_FORMAL_FILE_CHANGE_MATRIX.md` | 66 | 3,457 | `51c62c9946c869c07ec693d105f6b788db6bcc1dcb8e2905aec2f2349190a5fb` |
-| 3 | `docs/reviews/B9_CHANGE_ID_VERSION_GOVERNANCE_PROPOSAL.md` | 159 | 5,182 | `82c8b6db1c5f78e3a8404510087bcd1d82f7a3c23f59b22255481e793e55c94c` |
-| 4 | `docs/reviews/B9_DEPENDENCY_GRAPH_AND_SEQUENCE.md` | 150 | 4,039 | `988602afa06cac498b767d9da1ffa0ed71fa1609d6c72b4b3471121f9275f0ec` |
-| 5 | `docs/reviews/B9_FORMAL_LANDING_EXECUTION_PLAN.md` | 133 | 4,585 | `c8b14f7ab87ad5d0a6deb052a5617ca934b311c2173bba94613f9b8c2a89b85e` |
-| 6 | `docs/reviews/B9_RESIDUAL_RISK_AND_SPEC_GAP_REGISTER.md` | 53 | 3,008 | `268e0f708d3c08120adcd6bd5155b29dd40dc0b5ad4e9b005620059b283d96e3` |
-| 7 | `docs/reviews/B9_HUMAN_DECISION_AND_AUTHORIZATION_LIST.md` | 48 | 1,970 | `0b3ad84838e522a7221390336b54e7ecebba59fda71b14494ca1be4a747bb9d3` |
-| 8 | `docs/reviews/B9_FINAL_INTEGRATION_REPORT.md` | 117 | 4,479 | `0d07577a64b71bd7880d0214b36d64ac9ea6465270a67a5b5d41fdfe23cf1b53` |
+| 1 | `docs/reviews/B9_GOVERNANCE_RULES_VERIFICATION.md` | 91 | 4,304 | `613566f2da3a2361c238188f3bd09dff1aa9d43361783c140402f5ff85f0a151` |
+| 2 | `docs/reviews/B9_FORMAL_FILE_CHANGE_MATRIX.md` | 79 | 4,074 | `9d53c1f4033e8330fb92b73d066949f39e8e1917e93baa23dc2f88cd2c975336` |
+| 3 | `docs/reviews/B9_CHANGE_ID_VERSION_GOVERNANCE_PROPOSAL.md` | 168 | 6,117 | `33ced41a93a41068d010162797f1466677522a80891f12e783a4bf2900ecc6b7` |
+| 4 | `docs/reviews/B9_DEPENDENCY_GRAPH_AND_SEQUENCE.md` | 163 | 4,602 | `75d5e50163755cb1596f1c471a28f381f1aca1e2b33d484567210facf6962cb0` |
+| 5 | `docs/reviews/B9_FORMAL_LANDING_EXECUTION_PLAN.md` | 140 | 5,367 | `7c31bad4cb724367372719cfc09fa814ae0526d236709918d5859f4d4ac9903f` |
+| 6 | `docs/reviews/B9_RESIDUAL_RISK_AND_SPEC_GAP_REGISTER.md` | 55 | 3,342 | `9387209f85f0b745dbd562a8554f37be705eeb3a8c532cfc67193da047037e4e` |
+| 7 | `docs/reviews/B9_HUMAN_DECISION_AND_AUTHORIZATION_LIST.md` | 48 | 2,017 | `1c0579d91080fe5375cc32b18bdad0231668cc5fbcdb686ffec18df7d20f173b` |
+| 8 | `docs/reviews/B9_FINAL_INTEGRATION_REPORT.md` | 127 | 5,385 | `c657293526e907b89760580445ead8834c9eaf403fe762d1ae8071788975973c` |
 | 9 | `docs/reviews/B9_PREPARATION_MANIFEST.md` | — | — | self-hash reported at publication |
 
 > 自引用文件不嵌入自身 hash；本 Manifest 不引用自身/Receipt hash。  
@@ -30,11 +31,38 @@
 
 ---
 
-## 2. 无环记录模型
+## 2. R2 收敛结论
+
+### 2.1 记录身份
+
+**Change Record Core = Formal Change Record，同一文件。**  
+不创建第二个 Formal Change Record；L1 是唯一正式记录，纳入矩阵/依赖/写入/回滚。
+
+### 2.2 D17
+
+- 边界已批准；
+- 参数无关的 A1.1 工作可做；
+- 参数相关实现 **DEFERRED**；
+- A1.2 完整 runtime contract **阻断**；
+- 未补参数值；A1.1 仍 NOT AUTHORIZED。
+
+### 2.3 并发
+
+- `flock` 协作式，不能阻止外部写者；
+- hash 检查与 `os.replace` 之间存在不可消除竞态；
+- 失败进入 `PARTIAL/BLOCKED`，保留 evidence；
+- 残余登记 **R-19**；不声称彻底防止。
+
+---
+
+## 3. 无环记录模型
 
 ```text
-Acceptance Record → Change Record Core → ADR-064 final
-  → Manifest Overlay → Landing Receipt
+L0 Acceptance Record
+  → L1 Change Record Core（唯一 Formal Change Record）
+  → L2 ADR-064 final
+  → L3 Manifest Overlay
+  → L4 Landing Receipt
 ```
 
 - Manifest 不引用 Receipt、不嵌入自身 hash；
@@ -42,7 +70,16 @@ Acceptance Record → Change Record Core → ADR-064 final
 - 无文件引用 Receipt；
 - 无循环。
 
-## 3. 状态
+## 4. 状态机
+
+```text
+DRAFT → PREPARED → APPLYING → LANDED
+                    ↘ PARTIAL → ROLLED_BACK
+                    ↘ PARTIAL → BLOCKED
+PREPARED → ABORTED
+```
+
+## 5. 状态
 
 | 项 | 状态 |
 | --- | --- |
@@ -62,10 +99,10 @@ Acceptance Record → Change Record Core → ADR-064 final
 
 ---
 
-## 4. 交付判定
+## 6. 交付判定
 
 - 准备包：**SELF_REVIEW_PASS**。
 - 正式落地：**BLOCKED_BY_HUMAN_DECISION / BLOCKED_BY_AUTHORIZATION**。
-- 外部：**BLOCKED_BY_EXTERNAL_DEPENDENCY**（065/ISO；D17 gap）。
+- 外部：**BLOCKED_BY_EXTERNAL_DEPENDENCY**（065/ISO；D17 参数 gap）。
 - 不是 PARTIALLY_COMPLETED：执行未开始。
 - 不得把准备完成写成正式变更完成。
