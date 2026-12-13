@@ -3,13 +3,13 @@
 **Status**: DRAFT  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
-**Technical Review**: PENDING_CHATGPT_ROUND_16_REVIEW  
+**Technical Review**: PENDING_CHATGPT_ROUND_17_REVIEW  
 **Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION（见 §49）  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
 **Document Type**: ADR Candidate Draft（非正式 ADR、非规范变更、非实现授权）
-**Revision**: FINAL-TECH-REVIEW-16（CONDITIONAL/SIGNER_ONLY 完整全局核验、状态冲突矩阵、§50.2 全属性核验）
+**Revision**: FINAL-TECH-REVIEW-17（重复证据保留、严格枚举、统一 IR、状态冲突矩阵强化）
 
 > 本文件是候选草案。任何“推荐”“应”“必须”均为草案中的技术决策建议，不表示已获 Human 批准或已进入正式规范。
 
