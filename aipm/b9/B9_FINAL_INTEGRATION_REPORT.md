@@ -2,8 +2,9 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — R1；NOT AUTHORIZED TO LAND** |
+| 性质 | **PREP ONLY — R2；NOT AUTHORIZED TO LAND** |
 | 日期 | 2026-12-13 |
+| 版本 | R2 |
 | 目标 | ADR-064 正式接受落地准备 |
 | ADR-064 | Human **ACCEPT WITH CONDITIONS**；正式文件仍 Candidate / NOT ACCEPTED |
 | B9 | **方向有确认；正式规则未批准** |
@@ -17,6 +18,7 @@
 
 - ADR-064 已获 Human 有条件接受，但正式 ADR 文件尚未落地（仍 0.1.0 Candidate）；仓库中没有正式 Acceptance Record。
 - B9 只有“版本治理方向”确认；没有正式规则、Change ID、版本递增/事务文本。
+- R2 明确 **Change Record Core = Formal Change Record，同一文件**；无第二份正式记录。
 - R1 将落地记录改为**五层单向**：
   `Acceptance Record → Change Record Core → ADR-064 final → Manifest Overlay → Landing Receipt`。
 - Manifest 不引用 Receipt、不嵌入自身 hash；Receipt 单向引用 Manifest；无 SHA-256 循环。
@@ -28,7 +30,7 @@
 | 层 | 文件 | 引用 |
 | --- | --- | --- |
 | L0 | Acceptance Record | candidate `22d680e9…` |
-| L1 | Change Record Core | L0 hash |
+| L1 | Change Record Core（唯一 Formal Change Record） | L0 hash |
 | L2 | ADR-064 final | L0/L1 hash（可选） |
 | L3 | Manifest Overlay | L2/L0/L1 hash；**不引用 L4/自身** |
 | L4 | Landing Receipt | L3/L2/L0/L1 hash；终点 |
@@ -60,7 +62,7 @@ PREPARED → ABORTED
 | --- | --- |
 | `ADR-M2-064.md` | YES（授权后） |
 | Acceptance Record | YES（提议） |
-| Change Record Core | YES（提议） |
+| Change Record Core（唯一 Formal Change Record） | YES（提议） |
 | Manifest overlay | YES（授权后） |
 | Landing Receipt | YES（执行后） |
 | ADR-065/ISOLATION/A1 计划 | NO（独立/不捆绑） |
@@ -87,14 +89,22 @@ D17 runtime spec gap → full runtime contract
 
 - ADR-064 接受可独立于 065/ISO/A1 计划落地；
 - A1.1 LL8 需 065；A1.2 D16 需 065+ISO；
-- D17 gap 不阻断边界接受，阻断完整参数契约。
+- D17 精确拆分：
+  - A1.1 参数无关工作（Resolver/URI/Manifest/Tokenizer/LL8 规则）可做；
+  - A1.1 参数相关实现（连接初始化/PRAGMA/WAL/sync/isolation 值）**DEFERRED**；
+  - A1.2 runtime/运营需完整 contract，**阻断**。
+- 不把整个 A1.1 标为阻断；也不放行参数相关实现。
 
 ## 7. 自审/红队
 
 - 检查无环：**PASS**（无文件引用 Receipt；Manifest 无自身/Receipt hash）。
 - 检查版本：**未分配**；无越权。
 - 检查文件：未修改正式文件；18/18。
-- 检查状态机：PREPARED/PARTIAL/LANDED/ROLLED_BACK/BLOCKED 均可区分。
+- 检查身份：Change Record Core = Formal Change Record，同一文件；无未管理的正式记录。
+- 检查 D17：参数无关/相关/A1.2 分层；未补参数值。
+- 检查锁：flock 协作式；hash-replace 竞态登记 R-19；恢复不覆盖外部/未知 hash；不声称彻底防止。
+- 检查 DAG：五层无环；manifest 不引用 receipt/自身；receipt 为终点。
+- 检查状态机：DRAFT/PREPARED/APPLYING/PARTIAL/LANDED/ROLLED_BACK/BLOCKED/ABORTED 转移闭合。
 - 检查外部依赖：065/ISO/D17 保留。
 - 红队未发现授权越界；发现并修正了 R1 之前的 Manifest↔Record 循环。
 
@@ -105,7 +115,7 @@ D17 runtime spec gap → full runtime contract
 3. 未批准版本/Change ID？ **无分配**；仅 PROPOSAL。
 4. ADR-064/065 依赖清晰？ **YES**；065 独立。
 5. D16/D17 正确？ **YES**；D16 外部 065/ISO；D17 DEFERRED GAP。
-6. 未解决治理冲突？ **YES**：B9 规则、065/ISO doctor、ADR 索引 #16 冻结、D17 gap。
+6. 未解决治理冲突？ **YES**：B9 规则、065/ISO doctor、ADR 索引 #16 冻结、D17 参数 gap、外部写者竞态 R-19。
 7. 可提交 Human 审批？ **YES（准备审批）**；不具执行授权。
 8. PREP ONLY/冻结基线？ **YES**。
 
@@ -114,4 +124,4 @@ D17 runtime spec gap → full runtime contract
 - 准备包：**SELF_REVIEW_PASS**
 - 正式落地：**BLOCKED_BY_HUMAN_DECISION / BLOCKED_BY_AUTHORIZATION**
 - 外部：**BLOCKED_BY_EXTERNAL_DEPENDENCY**（065/ISO；D17）
-- 发布：由 CLI 发布到 GitHub；不以本报告内 hash 自引用。
+- 发布：GitHub；R2 以 Contents API 更新；不以本报告内 hash 自引用。
