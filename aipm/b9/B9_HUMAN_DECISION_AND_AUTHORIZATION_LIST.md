@@ -4,7 +4,7 @@
 | --- | --- |
 | 性质 | **PREP ONLY — Human decisions/authorizations** |
 | 日期 | 2026-12-13 |
-| 当前 | B9 规则未批准；正式落地未授权；R1 无环模型已定义 |
+| 当前 | B9 规则未批准；正式落地未授权；R2 无环模型已定义 |
 | 结论 | 需 Human 决策/授权；不得自行分配 ID/版本 |
 
 ---
@@ -28,7 +28,7 @@
 | H-B9-2 | 批准具体 Change ID | 待规则后分配；本报告不分配 | 记录/Manifest |
 | H-B9-3 | 批准 ADR-064 正式版本 | 建议 1.0.0；待批 | ADR/Manifest |
 | H-B9-4 | 批准 Manifest 新版本 | 建议 1.2.6 overlay；待批 | Manifest |
-| H-B9-5 | 批准 Acceptance Record 路径/格式 | 需明确路径 | 正式记录 |
+| H-B9-5 | 批准 Acceptance Record / Change Record Core / Landing Receipt 路径与格式 | 需明确三个路径 | 正式记录 |
 | H-B9-6 | 冻结 ADR 索引 #16 处理 | 保留历史 + Acceptance Record 权威，或另立 freeze errata | 18 基线 |
 | H-B9-7 | 正式写入授权 | 明确文件/顺序/回滚 | 执行 |
 | H-B9-8 | ADR-065/ISOLATION 独立变更时点 | A1.2 前 | A1.2 |
