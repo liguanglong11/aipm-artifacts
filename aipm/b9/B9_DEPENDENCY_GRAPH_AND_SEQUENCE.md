@@ -2,14 +2,22 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — R2 dependency/order** |
+| 性质 | **PREP ONLY — R4 dependency/order** |
 | 日期 | 2026-12-13 |
+| 版本 | R4 |
 | 结论 | 记录五层单向依赖；无 SHA-256 环 |
 | 不修改 | 任何正式文件 |
 
 ---
 
-## 1. 记录依赖图
+## 0. 两套图（不得混用）
+
+| 图 | 节点 | 边 | 用途 |
+| --- | ---: | ---: | --- |
+| Primary Execution Sequence | 5 | 4 | 正式文件生成/写入顺序 |
+| Complete Hash Reference DAG | 5 | 10 | hash 引用/machine-check |
+
+## 1. 记录依赖图（Primary）
 
 ```mermaid
 flowchart TD
@@ -32,6 +40,29 @@ flowchart TD
 - **无环**。
 
 ---
+
+## 1.1 Complete Hash Reference DAG
+
+| 源 | 目标 |
+| --- | --- |
+| L0 | L1 |
+| L0 | L2 |
+| L1 | L2 |
+| L0 | L3 |
+| L1 | L3 |
+| L2 | L3 |
+| L0 | L4 |
+| L1 | L4 |
+| L2 | L4 |
+| L3 | L4 |
+
+```json
+{"nodes":["L0","L1","L2","L3","L4"],"primary_edges":[["L0","L1"],["L1","L2"],["L2","L3"],["L3","L4"]],"hash_edges":[["L0","L1"],["L0","L2"],["L1","L2"],["L0","L3"],["L1","L3"],["L2","L3"],["L0","L4"],["L1","L4"],["L2","L4"],["L3","L4"]]}
+```
+
+- Primary 4 边；Complete 10 边；Complete 包含 Primary。
+- L0–L4 正式文件当前 ABSENT；本次为候选引用契约验证。
+- Complete DAG 必须 `cycle=false`。
 
 ## 2. 工程依赖图
 
