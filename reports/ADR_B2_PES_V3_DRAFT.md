@@ -3,13 +3,13 @@
 **Status**: DRAFT  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
-**Technical Review**: PENDING_CHATGPT_ROUND_10_REVIEW  
+**Technical Review**: PENDING_CHATGPT_ROUND_11_REVIEW  
 **Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION（见 §49）  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
 **Document Type**: ADR Candidate Draft（非正式 ADR、非规范变更、非实现授权）
-**Revision**: FINAL-TECH-REVIEW-10（复合外键防交叉引用、规范字段清单与自动核验、NULL/插入顺序统一、权限错误码统一）
+**Revision**: FINAL-TECH-REVIEW-11（可执行 SQLite DDL、去重真相源、logical_op_key 规范编码、时序侧信道边界、自动核验脚本）
 
 > 本文件是候选草案。任何“推荐”“应”“必须”均为草案中的技术决策建议，不表示已获 Human 批准或已进入正式规范。
 
@@ -646,6 +646,7 @@ atomic_admit({
 - 完全克隆同 seq/body 不可绝对检测；
 - DB+restore_epoch 一致回滚无外部锚不可检测；
 - 同 UID 私钥保护依赖 C2-F；
+- §46 时序侧信道（身份查找先于授权复核的可观察时间差）：仅记录缓解候选，未授权实现，仍为残余风险（§46.6）；
 - FD 逃逸依赖 B-1/OS；
 - 未持久化事件不可恢复；
 - Registry 数据丢失永久幂等不可证明；
@@ -1109,7 +1110,7 @@ COMMIT
 
 - `operation_result.result_ref` 全局 UNIQUE；
 - `logical_operation_registry(logical_op_key, operation_result_ref)` 与 `operation_result(logical_op_key, result_ref)` 双向复合 FK（NOT NULL + DEFERRABLE），保证身份行与结果行成对存在（§38.8）；
-- 插入顺序：先 `INSERT operation_result`，再 `INSERT logical_operation_registry(..., result_ref)`，最后业务状态与专属 ledger；同一事务提交，避免循环外键与未提交临时引用；
+- 插入顺序：推荐实现顺序为 `INSERT operation_result` → `INSERT logical_operation_registry(..., result_ref)` → 业务状态与专属 ledger；因两个 FK 为 DEFERRABLE，先插 registry 亦可，二者均须同一事务且 COMMIT 时双向完整（数据库强制点）；避免任何跨事务的未提交临时引用；
 - 一逻辑操作多结果：`logical_operation_registry` 每身份一行，`result_ref` 列唯一（UNIQUE），阻止绑定第二个结果；
 - 孤立结果/孤立身份：单事务原子性；任一 INSERT 失败整体回滚；
 - 结果丢失：提交后不可删除（§38.7/§47），响应丢失按 result_ref 恢复。
@@ -1134,13 +1135,12 @@ COMMIT
 
 ```text
 logical_operation_registry {
-  logical_op_key,        // = (registry_id, producer_id, logical_operation_id) PK/UNIQUE
+  logical_op_key,        // 规范编码 registry_id/producer_id/logical_operation_id（§38.8）PK/UNIQUE
   operation_type,        // 一旦登记不可变
   logical_intent_hash,   // 不可变
   subject_ref,           // 主体（producer_id 等）
   object_ref,            // 对象（event_key 或 grant_id 等）
-  result_state,          // COMMITTED | REJECTED_DETERMINISTIC
-  operation_result_ref,  // 不可变结果快照引用（NOT NULL；复合 FK，见 §38.8）
+  operation_result_ref,  // 不可变结果快照引用（NOT NULL；复合 FK，见 §38.8）；result_state 经此联结读取，不重复存储
   record_seq, created_at
 }
 ```
@@ -1151,7 +1151,7 @@ logical_operation_registry {
 - 同一身份只能绑定一种 `operation_type`；不同 operation_type → `LOGICAL_OP_TYPE_CONFLICT`；
 - 同身份同 operation_type 但不同 `logical_intent_hash` → `LOGICAL_OP_INTEGRITY_CONFLICT`；
 - 首次权威操作的身份登记与操作结果在同一原子事务；事务外不得预占；
-- 事务回滚不留占位记录；提交但响应丢失时按 `result_state`/`operation_result_ref` 恢复原结果；
+- 事务回滚不留占位记录；提交但响应丢失时按 `operation_result_ref` 联结读取 result 的 `result_state` 并恢复原结果；
 - 并发同身份由唯一约束 + 事务保证；崩溃/恢复不产生第二个权威结果；
 - 登记永久保留，不随 nonce 清理（§31.3）；
 - 尚未提交的临时事务状态不得被当作永久结果。
@@ -1216,77 +1216,73 @@ SQLite 不存在内建数据库用户/角色权限系统；触发器可被 `DROP
 
 ### 38.8 operation_result 与 logical_operation_registry 的关联约束（唯一方案：复合外键，防交叉引用）
 
-完整 DDL（自包含）：
+logical_op_key 规范编码：`logical_op_key = registry_id + "/" + producer_id + "/" + logical_operation_id`。各分量限定字符集 `[A-Za-z0-9_-]`（UUIDv7/ULID/hex），`/` 为分隔符且分量内不含 `/`，因此编码确定性、可逆、无边界碰撞。§21/§38.4/§38.8/§44 统一使用该编码。
+
+完整可执行 DDL（自包含；SQLite 允许 CREATE TABLE 中 FK 前向引用尚未创建的表，约束在写入时执行）：
 
 ```sql
 PRAGMA foreign_keys = ON;
 
+CREATE TABLE operation_result (
+  result_ref            TEXT NOT NULL,
+  logical_op_key        TEXT NOT NULL,      -- 规范编码（见上）
+  outcome               TEXT NOT NULL,
+  result_state          TEXT NOT NULL CHECK (result_state IN ('COMMITTED','REJECTED_DETERMINISTIC')),
+  payload               TEXT NOT NULL,
+  payload_hash          TEXT NOT NULL,
+  body_encoding_version TEXT NOT NULL,
+  schema_version        TEXT NOT NULL,
+  integrity_checksum    TEXT NOT NULL,
+  audit_record_id       TEXT,
+  created_at            TEXT NOT NULL,
+  PRIMARY KEY (result_ref),
+  UNIQUE (logical_op_key),
+  UNIQUE (logical_op_key, result_ref),
+  CONSTRAINT fk_result_reg FOREIGN KEY (logical_op_key, result_ref)
+    REFERENCES logical_operation_registry (logical_op_key, operation_result_ref)
+    DEFERRABLE INITIALLY DEFERRED
+);
+
 CREATE TABLE logical_operation_registry (
-  logical_op_key       TEXT NOT NULL,          -- (registry_id, producer_id, logical_operation_id) 拼接编码
-  operation_type       TEXT NOT NULL,
+  logical_op_key       TEXT NOT NULL,
+  operation_type       TEXT NOT NULL,       -- 唯一权威（result 不再存 operation_type）
   logical_intent_hash  TEXT NOT NULL,
   subject_ref          TEXT,
   object_ref           TEXT,
-  result_state         TEXT NOT NULL CHECK (result_state IN ('COMMITTED','REJECTED_DETERMINISTIC')),
-  operation_result_ref TEXT NOT NULL,          -- 指向 result_ref；提交后必有完整关联
+  operation_result_ref TEXT NOT NULL,
   record_seq           INTEGER,
   created_at           TEXT NOT NULL,
   PRIMARY KEY (logical_op_key),
-  UNIQUE (operation_result_ref),               -- 一个 Result 只属于一个 Registry（防共享）
-  UNIQUE (logical_op_key, operation_result_ref) -- 复合父键，供 result 侧复合 FK 引用
+  UNIQUE (operation_result_ref),
+  UNIQUE (logical_op_key, operation_result_ref),
+  CONSTRAINT fk_reg_result FOREIGN KEY (logical_op_key, operation_result_ref)
+    REFERENCES operation_result (logical_op_key, result_ref)
+    DEFERRABLE INITIALLY DEFERRED
 );
-
-CREATE TABLE operation_result (
-  result_ref           TEXT NOT NULL,
-  logical_op_key       TEXT NOT NULL,
-  operation_type       TEXT NOT NULL,
-  outcome              TEXT NOT NULL,
-  result_state         TEXT NOT NULL CHECK (result_state IN ('COMMITTED','REJECTED_DETERMINISTIC')),
-  payload              TEXT NOT NULL,
-  payload_hash         TEXT NOT NULL,
-  body_encoding_version TEXT NOT NULL,
-  schema_version       TEXT NOT NULL,
-  integrity_checksum   TEXT NOT NULL,
-  audit_record_id      TEXT,
-  created_at           TEXT NOT NULL,
-  PRIMARY KEY (result_ref),
-  UNIQUE (logical_op_key),                      -- 一个逻辑操作最多一个 Result（防多结果）
-  UNIQUE (logical_op_key, result_ref)           -- 复合父键，供 registry 侧复合 FK 引用
-);
-
--- 两个复合外键，均 DEFERRABLE INITIALLY DEFERRED
-ALTER TABLE logical_operation_registry ADD CONSTRAINT fk_reg_result
-  FOREIGN KEY (logical_op_key, operation_result_ref)
-  REFERENCES operation_result (logical_op_key, result_ref)
-  DEFERRABLE INITIALLY DEFERRED;
-
-ALTER TABLE operation_result ADD CONSTRAINT fk_result_reg
-  FOREIGN KEY (logical_op_key, result_ref)
-  REFERENCES logical_operation_registry (logical_op_key, operation_result_ref)
-  DEFERRABLE INITIALLY DEFERRED;
 ```
 
-设计要点：
+说明：
 
-1. 主键/唯一键：registry PK `logical_op_key`、UNIQUE `operation_result_ref`、复合 UNIQUE `(logical_op_key, operation_result_ref)`；result PK `result_ref`、UNIQUE `logical_op_key`、复合 UNIQUE `(logical_op_key, result_ref)`；
-2. 一对一：`registry.operation_result_ref` UNIQUE + `result.logical_op_key` UNIQUE + 两个复合 FK 引用对应对（`logical_op_key` 与 `result_ref` 绑定同一对记录）；Registry A 引用 Result R2 而 R2 属于 B 时，registry 侧复合 FK `(A, R2)` 在 result 的 `(logical_op_key, result_ref)` 父键中不存在 → COMMIT 失败；反向同理；
-3. NOT NULL：两侧引用列均 NOT NULL，无中间 NULL 态、无事后 UPDATE；
-4. DEFERRABLE：同事务内先插 Registry 或先插 Result 均合法；COMMIT 时数据库统一校验全部 FK；提交后不允许存在不完整关联；
-5. 禁止 `INSERT OR REPLACE`/`UPSERT`；不可变由触发器 + 受限写入接口（受控架构预期，待 B-1）；PK/UNIQUE/FK 为 SQLite 原生；
-6. 复合 FK 在 SQLite 中的父键唯一性与 DEFERRABLE 行为**待 B-1 实测**；`PRAGMA foreign_keys=ON` 为必须的连接初始化项。
+- 两个 FK 均在 `CREATE TABLE` 内联声明，不使用 SQLite 不支持的 `ALTER TABLE ... ADD CONSTRAINT`；
+- 两表互相引用：SQLite 在 DDL 时允许 FK 指向尚未创建的表；`PRAGMA foreign_keys=ON` 下写入/COMMIT 时执行检查；
+- 双向复合 FK 均引用对方 `UNIQUE (logical_op_key, …)` 复合父键，父键满足 SQLite 复合外键要求；
+- `DEFERRABLE INITIALLY DEFERRED`：同一事务内先插任意一表均可，COMMIT 时统一校验；提交后不允许不完整关联；
+- 重复真相源消除（方案 B）：`operation_type` 只在 registry 存（权威）；`result_state` 只在 result 存（权威）；registry 经 `operation_result_ref` 联结读取 result 状态，不再重复存储 operation_type/result_state，避免两表字段不一致。选择理由：SQLite 无法跨表 CHECK 保证重复字段一致，保留重复字段会产生数据库层无法强制的一致性缺口；移除后由单列权威 + FK 保证一致。剩余风险：读取 registry 状态需一次联结（性能），且历史审计需同时引用两表；
+- 不可变：`BEFORE UPDATE/DELETE` 触发器 + 纯 INSERT + 禁止 `INSERT OR REPLACE`/`UPSERT`（受控架构预期，待 B-1 实测）；PK/UNIQUE/FK 为 SQLite 原生；
+- 待 B-1 实测：SQLite 实际版本对互相引用表 + DEFERRABLE 复合 FK 的执行行为、`foreign_keys` PRAGMA 初始化一致性。本轮未运行任何数据库操作，不声称 DDL 已执行通过。
 
 四个性质证明：
 
 - **性质 A 无孤立结果**：`fk_result_reg` 复合 FK → 单独插入 result 在 COMMIT 时失败；
 - **性质 B 无孤立身份**：`fk_reg_result` 复合 FK → 单独插入 registry 在 COMMIT 时失败；
-- **性质 C 无多结果绑定**：`result.logical_op_key` UNIQUE；registry 每身份一行；第二结果违反 UNIQUE/FK；
+- **性质 C 无多结果绑定**：`operation_result.logical_op_key` UNIQUE + registry 每身份一行；
 - **性质 D 历史不可变**：触发器 + 纯 INSERT + 禁 REPLACE（受控架构预期，待 B-1）；PK/UNIQUE/FK 为 SQLite 原生。
 
 反例矩阵（文档级逻辑审查，非运行时执行）：
 
 | # | 初始数据 | 操作 | 预期 | 约束层 |
 |---|---|---|---|---|
-| 1 | Registry A 引 R2，R2 属 B | INSERT/COMMIT | 拒绝 | SQLite 复合 FK（原生，待 B-1 验证 DEFERRABLE） |
+| 1 | Registry A 引 R2，R2 属 B | INSERT/COMMIT | 拒绝 | SQLite 复合 FK（原生，DEFERRABLE 行为待 B-1） |
 | 2 | 两个 Registry 共享同一 result_ref | INSERT | 拒绝 | `UNIQUE(operation_result_ref)` 原生 |
 | 3 | 一个 Registry 对应多个 Result | INSERT | 拒绝 | `UNIQUE(operation_result_ref)` + `result.logical_op_key` UNIQUE 原生 |
 | 4 | Result 缺 Registry | COMMIT | 拒绝 | 复合 FK 原生 |
@@ -1296,6 +1292,11 @@ ALTER TABLE operation_result ADD CONSTRAINT fk_result_reg
 | 8 | 先插 Registry 后插 Result（同事务） | COMMIT | 允许 | DEFERRED（SQLite 原生语义，待 B-1） |
 | 9 | 先插 Result 后插 Registry（同事务） | COMMIT | 允许 | DEFERRED（同上） |
 | 10 | 事务结束仍缺关联 | COMMIT | 拒绝 | 复合 FK 原生 |
+| 11 | Registry.operation_type 与 Result 不一致 | — | 不可发生 | 方案 B：result 不存 operation_type，单一权威 |
+| 12 | Registry.result_state 与 Result 不一致 | — | 不可发生 | 方案 B：registry 不存 result_state，单一权威 |
+| 13 | logical_op_key 编码碰撞 | 两个不同身份同键 | 拒绝 | 编码规范（分量字符集约束 + 分隔符）+ PK 原生 |
+| 14 | DDL 引用不存在列/错误父键 | CREATE | 拒绝 | SQLite 表解析（原生，待 B-1 实测确认） |
+| 15 | DDL 语法不受支持 | CREATE | 拒绝 | 仅使用 SQLite 支持语法（内联 FK），待 B-1 实测确认 |
 
 ## 39. Per-Operation Logical Intent Messages
 
@@ -1415,9 +1416,9 @@ ALTER TABLE operation_result ADD CONSTRAINT fk_result_reg
 
 ---
 
-## 43. Authoritative Per-Operation Message Schema（唯一权威定义）
+## 43. Authoritative Per-Operation Message Schema（由 §51 约束的逐操作 schema）
 
-§43 是每种权威写操作的**唯一权威 schema**；§31 仅密码学通用规则，§35/§39 仅摘要与派生引用，不得与本表冲突。
+§43 是每种权威写操作的**逐操作完整消息 schema**，字段语义与归属以 §51 为唯一权威来源；§31 仅密码学通用规则，§35/§39/§50 为派生视图，冲突时以 §51 为准并回改派生章节。
 
 通用规则（所有写操作）：
 
@@ -1564,10 +1565,9 @@ ALTER TABLE operation_result ADD CONSTRAINT fk_result_reg
 ```text
 operation_result {
   result_ref,            // 永久、不可变引用
-  logical_op_key,        // -> logical_operation_registry
-  operation_type,
+  logical_op_key,        // 规范编码（§38.8）；-> logical_operation_registry
   outcome,               // 原始返回结果（fault_id/terminal/grant 后状态/epoch 等）
-  result_state,          // COMMITTED | REJECTED_DETERMINISTIC
+  result_state,          // COMMITTED | REJECTED_DETERMINISTIC（唯一权威；registry 不重复存储）
   response_body_hash,
   body_encoding_version, schema_version,
   integrity_checksum,
@@ -1575,6 +1575,8 @@ operation_result {
   created_at
 }
 ```
+
+`operation_type` 不在此表重复存储：经 `logical_op_key` 联结 `logical_operation_registry` 读取（§38.8 方案 B，单一权威）。
 
 结果恢复规则：
 
@@ -1643,7 +1645,7 @@ operation_result {
 3. logical_operation_registry 身份查找
 4. 已存在身份：operation_type 一致性（否则 LOGICAL_OP_TYPE_CONFLICT）
 5. 已存在身份：logical_intent_hash 一致性（否则 LOGICAL_OP_INTEGRITY_CONFLICT）
-6. 已存在身份且 result_state=COMMITTED：内部查找 operation_result_ref（仅内部）
+6. 已存在身份：内部经 operation_result_ref 联结读取 result.result_state=COMMITTED（仅内部）
 6a. 当前授权复核（key/producer/grant/issuer/approval 与结果读取权限）
 6b. 授权通过才读取结果 payload；execute/query 未通过 → 对外 NOT_AUTHORIZED；read-result 未通过 → 对外 READ_RESULT_DENIED；均不读取不披露 payload
 6c. 对外返回原始结果或具体错误码（仅授权通过时）
@@ -1741,6 +1743,13 @@ internal decision (identity/conflict/result_ref)
 | 有权 + intent 冲突 | `LOGICAL_OP_INTEGRITY_CONFLICT` |
 | 有权 + 已提交 | 原始结果 |
 | 有权 + CAS/版本冲突 | `STATE_CHANGED` |
+
+### 46.6 时序侧信道边界
+
+- 统一响应结构与统一错误码**不等于**统一响应时间；本 ADR 消除的是**内容/错误码侧信道**（同一码合并存在性与无权），不宣称消除时序侧信道；
+- 内部身份查找先于授权复核（§46.1 第 3–6 步）可能产生可观察的时间差（命中/未命中、结果存在与否）；
+- 缓解选项（时间归一、查询路径归一、填充延迟）属于实现决策，**本 ADR 不授权实现**，仅记录为候选；
+- 未采取缓解前，时序侧信道为**残余风险**，列入 §25 Residual Risks；Review Notes 同步记录。
 
 ---
 
@@ -1855,7 +1864,7 @@ internal decision (identity/conflict/result_ref)
 
 ---
 
-## 50. Machine-Checkable Field Model（Round 8 唯一字段权威）
+## 50. Machine-Checkable Field Model（§51 的一致性视图）
 
 ### 50.1 字段分类（所有操作通用）
 
@@ -1890,7 +1899,7 @@ internal decision (identity/conflict/result_ref)
 | grant_issue | issuer_key_id, nonce, attempt_id | 无 | ✅ |
 | grant_activate | nonce, attempt_id | 无 | ✅ |
 | grant_revoke | nonce, attempt_id | 无 | ✅ |
-| lease | key_id, nonce, attempt_id | 无 | ✅ |
+| lease | key_id, known_epoch, last_terminal_seq, nonce, attempt_id | 无 | ✅ |
 | rotate_key | signer_key_id, nonce, attempt_id | 无 | ✅ |
 | revoke_key | signer_key_id, nonce, attempt_id | 无 | ✅ |
 
@@ -1898,9 +1907,9 @@ internal decision (identity/conflict/result_ref)
 
 ---
 
-## 51. Canonical Field Registry（唯一字段权威来源，Round 10）
+## 51. Canonical Field Registry（唯一字段权威来源，Round 10/11）
 
-§51 是 §39/§43/§50 的唯一字段来源；三处冲突时以本表为准，且必须回改另两处。
+权威层级：§51 = 字段语义与归属的唯一权威来源；§43 = 由 §51 约束的逐操作消息 schema；§39 = 由 §51 派生的逻辑意图定义；§50 = 由 §51 派生的机器可核对一致性视图。冲突时以 §51 为准并回改派生章节。
 
 | 字段 | 语义 | 进签名 | 进 intent/hash | 类别 |
 |---|---|---|---|---|
