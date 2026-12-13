@@ -31,7 +31,7 @@ Git：HEAD `ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182`；branch `main`；staged �
 
 | 层 | 正式路径 | 操作 | 当前 | 期望内容 | 输入依赖 | 输出 hash | 前置条件 | 验收 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| L0 | `docs/ADR_M2_064_ACCEPTANCE_RECORD.md` | **CREATE** | ABSENT | Human decision、candidate `22d680e9…`、D01–D20/HDC、条件/残余、Change ID、1.0.0/1.2.6 | Human 批准输入 | **TBD_AT_STAGING** | 路径不存在；无外部冲突 | exists；post=staging；hash 记录 |
+| L0 | `docs/ADR_M2_064_ACCEPTANCE_RECORD.md` | **CREATE** | ABSENT | Human decision、candidate `22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f`、D01–D20/HDC、条件/残余、Change ID、1.0.0/1.2.6 | Human 批准输入 | **TBD_AT_STAGING** | 路径不存在；无外部冲突 | exists；post=staging；hash 记录 |
 | L1 | `docs/ADR_M2_064_CHANGE_RECORD_CORE.md` | **CREATE** | ABSENT | Change ID、五层路径/版本、执行/回滚、L0 final hash | L0 final hash | **TBD_AT_STAGING** | L0 已正式通过 | exists；post=staging；L1 引用 L0 |
 | L2 | `docs/adr/ADR-M2-064.md` | **UPDATE** | Candidate / `71c6199e…` | Accepted 1.0.0；MANDATORY L0/L1 hash；条件/残余 | L0/L1 final hash | **TBD_AT_APPLY** | L0/L1 已通过；pre=71c6199e | version 1.0.0；L0/L1 hash 匹配 |
 | L3 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | **UPDATE** | 1.2.5 / `b62c6c1c…` | 1.2.6 overlay；引用 L2/L0/L1；不引用 L4/自身 | L0/L1/L2 final hash | **TBD_AT_APPLY** | L2 已通过；pre=b62c6c1c | 1.2.6；18 文件不变 |
@@ -55,9 +55,16 @@ L0→L3, L1→L3, L2→L3,
 L0→L4, L1→L4, L2→L4, L3→L4
 ```
 
-- Candidate `22d680e9…` 是 L0 外部输入，不计 DAG 节点/边；
+- Candidate `22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f` 是 L0 外部输入，不计 DAG 节点/边；
 - Complete 包含 Primary；cycle=false；
 - 10 条边即实际 hash 验证输入。
+
+## 3.1 Durability 验收
+
+- CREATE/UPDATE：temp → fsync(temp) → os.replace → fsync(parent dir) → post_hash；
+- journal intent/verified 与 evidence 均需 fsync 文件及父目录；
+- 任一 fsync/replace/hash 失败 = STOP（`PARTIAL`/`BLOCKED`）；
+- 多文件不是原子事务。
 
 ## 4. 已批准值一致性
 
@@ -84,8 +91,17 @@ L0→L4, L1→L4, L2→L4, L3→L4
 | 外部写入/锁冲突/未知 hash | STOP；BLOCKED |
 | 18 冻结/记录/ADR 索引变化 | STOP |
 | 权限/沙箱拒绝 | STOP |
-| fsync/replace/post-hash 失败 | STOP；PARTIAL |
+| fsync/replace/post-hash/parent fsync 失败 | STOP；PARTIAL/BLOCKED |
+| R-19 未获单独风险接受 | STOP；NOT AUTHORIZED |
 | 恢复无法确认 pre-hash | STOP；BLOCKED |
+
+## 5.1 R-19 预检
+
+| 项 | 状态 |
+| --- | --- |
+| B9 rules approval | APPROVED |
+| R-19 separate risk acceptance | **NOT ACCEPTED / NOT RECORDED** |
+| 可执行正式写入 | **NO — R-19 gate closed** |
 
 ## 6. R-22 说明
 
