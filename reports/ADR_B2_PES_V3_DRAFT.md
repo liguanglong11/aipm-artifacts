@@ -3,13 +3,13 @@
 **Status**: DRAFT  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
-**Technical Review**: PENDING_CHATGPT_ROUND_12_REVIEW  
+**Technical Review**: PENDING_CHATGPT_ROUND_13_REVIEW  
 **Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION（见 §49）  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
 **Document Type**: ADR Candidate Draft（非正式 ADR、非规范变更、非实现授权）
-**Revision**: FINAL-TECH-REVIEW-12（§51 独立权威、插入顺序全文统一、可复现核验脚本、logical_op_key 强制层级）
+**Revision**: FINAL-TECH-REVIEW-13（重复检测、状态/条件语义核验、§50 纳入核验、核验器对抗注入、INSERT 顺序标注）
 
 > 本文件是候选草案。任何“推荐”“应”“必须”均为草案中的技术决策建议，不表示已获 Human 批准或已进入正式规范。
 
@@ -1439,7 +1439,7 @@ CREATE TABLE logical_operation_registry (
 | operation_type | `submit`；domain `.../submit` |
 | 必填（签名+intent） | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal=ACCEPTED, protocol_version, body_encoding_version, logical_operation_id |
 | 必填（仅签名） | key_id, producer_epoch, expected_last_seq, nonce；attempt_id 可选 |
-| 条件必填 | 无 |
+| 条件必填 | NONE |
 | 禁止 | grant_id, grant_scope_hash, approval_id, actor, reason_hash, evidence_hash |
 | 权威复核 | registry mode/gate、restore_epoch、producer、epoch/lease、key |
 | CAS | expected_last_seq |
@@ -1452,7 +1452,7 @@ CREATE TABLE logical_operation_registry (
 | 项 | 定义 |
 |---|---|
 | 必填（签名+intent） | reason_hash（在 43.1 基础上增加） |
-| 条件必填 | evidence_hash（可选） |
+| 条件必填 | OPT(evidence_hash) |
 | 禁止 | grant_id, approval_id |
 
 ### 43.3 governance VOID
@@ -1462,7 +1462,7 @@ CREATE TABLE logical_operation_registry (
 | operation_type | `governance_void`；domain `.../governance_void` |
 | 必填（签名+intent） | registry_id, restore_epoch, producer_id, producer_seq, event_id?, body_sha256?, approval_id, actor, reason_hash, evidence_hash, protocol_version, body_encoding_version, logical_operation_id |
 | 必填（仅签名） | expected_last_seq, nonce |
-| 条件必填 | `event_id + body_sha256` 成对：两者齐全→完整绑定；仅其一→`GOVERNANCE_VOID_BINDING_INCOMPLETE`；皆缺→仅允许未提交 seq 治理放弃且必须保留审批/审计 |
+| 条件必填 | PAIR(event_id,body_sha256) |
 | 禁止 | grant_id |
 | 权威复核 | governance 权限、approval、producer |
 | CAS | expected_last_seq |
@@ -1475,7 +1475,7 @@ CREATE TABLE logical_operation_registry (
 | operation_type | `recovery_complete`；domain `.../recovery_complete` |
 | 必填（签名+intent） | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, grant_id, grant_scope_hash, beneficiary_key_id, protocol_version, body_encoding_version, logical_operation_id |
 | 必填（仅签名） | key_id（beneficiary active key）, producer_epoch, nonce, attempt_id（可选） |
-| 条件必填 | approval_id（需要时） |
+| 条件必填 | OPT(approval_id) |
 | 禁止 | issuer, activator, actor |
 | 权威复核 | grant/issuer active/version、beneficiary 有效、restore_epoch、epoch |
 | CAS（仅签名，不进 intent） | grant_version、expected_last_seq |
@@ -1488,7 +1488,7 @@ CREATE TABLE logical_operation_registry (
 | 项 | 定义 |
 |---|---|
 | 必填（签名+intent） | reason_hash（在 43.4 基础上增加） |
-| 条件必填 | evidence_hash（可选） |
+| 条件必填 | OPT(approval_id,evidence_hash)+SEQ_PENDING |
 | 禁止 | issuer, activator |
 
 ### 43.6 grant_issue
@@ -1498,7 +1498,7 @@ CREATE TABLE logical_operation_registry (
 | operation_type | `grant_issue`；domain `.../grant_issue` |
 | 必填（签名+intent） | registry_id, restore_epoch, producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at/term, approval_id, protocol_version, body_encoding_version, logical_operation_id |
 | 必填（仅签名） | issuer_key_id, nonce |
-| 条件必填 | evidence_hash |
+| 条件必填 | OPT(evidence_hash) |
 | 禁止 | key_id, producer_seq, event_id, body_sha256, terminal |
 | 权威复核 | issuer active/version、approval scope/status/version |
 | CAS | issuer/approval version |
@@ -1511,7 +1511,7 @@ CREATE TABLE logical_operation_registry (
 | operation_type | `grant_activate`；domain `.../grant_activate` |
 | 必填（签名+intent） | registry_id, restore_epoch, producer_id, grant_id, grant_scope_hash, beneficiary_key_id, activation_id, activator_id, approval_id, protocol_version, body_encoding_version, logical_operation_id |
 | 必填（仅签名） | nonce |
-| 条件必填 | 无 |
+| 条件必填 | NONE |
 | 禁止 | producer_seq, event_id, body_sha256, terminal（scope 通过 grant_scope_hash 绑定，非禁止） |
 | 权威复核 | activator 权限、approval、grant 状态 |
 | CAS | grant_version、approval_version |
@@ -1524,7 +1524,7 @@ CREATE TABLE logical_operation_registry (
 | operation_type | `grant_revoke`；domain `.../grant_revoke` |
 | 必填（签名+intent） | registry_id, restore_epoch, producer_id, grant_id, grant_scope_hash, actor, reason_hash, approval_id, protocol_version, body_encoding_version, logical_operation_id |
 | 必填（仅签名） | nonce |
-| 条件必填 | evidence_hash |
+| 条件必填 | OPT(evidence_hash) |
 | 禁止 | producer_seq, event_id, body_sha256, terminal |
 | 权威复核 | actor/issuer 权限、approval、grant 状态 |
 | CAS | grant_version、approval_version |
@@ -1538,6 +1538,7 @@ CREATE TABLE logical_operation_registry (
 | 必填（签名+intent） | registry_id, restore_epoch, producer_id, protocol_version, body_encoding_version, logical_operation_id |
 | 必填（仅签名） | key_id, known_epoch（客户端声明）, last_terminal_seq（客户端声明）, nonce |
 | 禁止 | producer_seq, event_id, terminal |
+| 条件必填 | NONE |
 | 权威复核 | epoch/lease 权威状态（服务器权威 epoch 返回） |
 | CAS | lease 对象版本 |
 | 结果恢复 | operation_result（epoch 结果） |
@@ -1549,7 +1550,7 @@ CREATE TABLE logical_operation_registry (
 | operation_type | `rotate_key`；domain `.../rotate_key` |
 | 必填（签名+intent） | registry_id, restore_epoch, producer_id, target_old_key_id, target_new_key_id, new_public_key, approval_id, actor, protocol_version, body_encoding_version, logical_operation_id |
 | 必填（仅签名） | signer_key_id, nonce |
-| 条件必填 | evidence_hash |
+| 条件必填 | OPT(evidence_hash) |
 | 禁止 | producer_seq, event_id, body_sha256, terminal, grant_id |
 | 权威复核 | 治理/旧 key 权限 |
 | CAS | key_version |
@@ -1562,7 +1563,7 @@ CREATE TABLE logical_operation_registry (
 | operation_type | `revoke_key`；domain `.../revoke_key` |
 | 必填（签名+intent） | registry_id, restore_epoch, producer_id, target_key_id, reason_hash, approval_id, actor, protocol_version, body_encoding_version, logical_operation_id |
 | 必填（仅签名） | signer_key_id, nonce |
-| 条件必填 | evidence_hash |
+| 条件必填 | OPT(evidence_hash) |
 | 禁止 | producer_seq, event_id, body_sha256, terminal, grant_id |
 | 权威复核 | 治理/旧 key 权限 |
 | CAS | key_version |
@@ -1664,7 +1665,7 @@ operation_result {
 7. 首次操作：Registry authoritative state 检查（mode/gate/restore/producer/epoch/key/grant/issuer/approval）
 8. event_key / 目标对象身份与不可变内容检查（终态存在→事件唯一性语义）
 9. CAS/version 比较
-10. 同一原子事务：INSERT operation_result → INSERT logical_operation_registry → 权威状态变更 → 专属 ledger → audit
+10. 同一原子事务：INSERT operation_result → INSERT logical_operation_registry → 权威状态变更 → 专属 ledger → audit（此处顺序为 Recommended implementation order，非规范约束；两表 INSERT 顺序任意，COMMIT 为双向完整性强制检查点，见 §38.7/§38.8）
 11. COMMIT 后返回原始结果；响应丢失按 result_ref 恢复
 ```
 
@@ -1882,16 +1883,25 @@ internal decision (identity/conflict/result_ref)
 
 | 字段 | 进签名 | 进 intent/hash | 类别 | 说明 |
 |---|---|---|---|---|
+| operation_type | 是 | 是 | SIGNED_INTENT | 操作类型 |
 | protocol_version | 是 | 是 | SIGNED_INTENT | 版本绑定 |
 | body_encoding_version | 是 | 是 | SIGNED_INTENT | 编码绑定 |
 | logical_operation_id | 是 | 是 | SIGNED_INTENT | 逻辑身份 |
 | registry_id | 是 | 是 | SIGNED_INTENT | 命名空间 |
 | restore_epoch | 是 | 是 | SIGNED_INTENT | 恢复代际绑定 |
 | producer_id / producer_seq / event_id / body_sha256 / terminal | 是 | 是（适用时） | SIGNED_INTENT | 对象/终态身份 |
-| grant_id / grant_scope_hash / approval_id / actor / reason_hash / evidence_hash / issuer / activator / beneficiary / activation_id / allowed_terminal / expires_at | 是 | 是（适用时） | SIGNED_INTENT / AUTHENTICATED_OBJECT_REFERENCE（grant_scope_hash） | Grant/治理身份 |
+| grant_id | 是 | 是（适用时） | SIGNED_INTENT | Grant 身份 |
+| grant_scope_hash | 是 | 是（适用时） | AUTHENTICATED_OBJECT_REFERENCE | scope 摘要 |
+| approval_id | 是 | 是（适用时） | SIGNED_INTENT | 审批身份 |
+| allowed_terminal | 是 | 是（适用时） | SIGNED_INTENT | 允许终态 |
+| expires_at / term | 是 | 是（适用时） | SIGNED_INTENT | 期限 |
+| issuer / actor / activator_id | 是 | 是（适用时） | SIGNED_INTENT | 主体身份 |
+| activation_id | 是 | 是（适用时） | SIGNED_INTENT | 激活身份 |
+| reason_hash | 是 | 是（适用时） | SIGNED_INTENT | 原因摘要 |
+| evidence_hash | 是 | 是（适用时，条件） | SIGNED_INTENT | 证据摘要 |
 | key_id / signer_key_id / issuer_key_id | 是 | 否 | 签名者标识 | 轮换可变化 |
 | target_key_id / target_old_key_id / target_new_key_id / beneficiary_key_id / new_public_key | 是 | 是（适用时） | SIGNED_INTENT | 目标对象身份 |
-| producer_epoch | 是 | 否 | 客户端声明 | 仅签名；Registry 复核 |
+| producer_epoch / known_epoch / last_terminal_seq | 是 | 否 | 仅签名 | 客户端声明；Registry 复核 |
 | expected_last_seq | 是 | 否 | TRANSACTION_CAS_INPUT | 条件意图；CAS |
 | registry_mode_version / producer_version / key_version / grant_version / approval_version / lease_id | 否 | 否 | REGISTRY_AUTHORITATIVE_STATE | 事务读取/CAS |
 | nonce | 是 | 否 | TRANSPORT_ONLY | 防重放 |
@@ -1905,15 +1915,15 @@ internal decision (identity/conflict/result_ref)
 |---|---|---|---|
 | submit | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | 无 | ✅ |
 | producer_void | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | 无 | ✅ |
-| governance_void | key_id(如适用), producer_epoch(如适用), expected_last_seq, nonce, attempt_id | 无 | ✅ |
-| recovery_complete | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | 无 | ✅ |
-| recovery_void | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | 无 | ✅ |
-| grant_issue | issuer_key_id, nonce, attempt_id | 无 | ✅ |
-| grant_activate | nonce, attempt_id | 无 | ✅ |
-| grant_revoke | nonce, attempt_id | 无 | ✅ |
-| lease | key_id, known_epoch, last_terminal_seq, nonce, attempt_id | 无 | ✅ |
-| rotate_key | signer_key_id, nonce, attempt_id | 无 | ✅ |
-| revoke_key | signer_key_id, nonce, attempt_id | 无 | ✅ |
+| governance_void | expected_last_seq, nonce | 无 | ✅ |
+| recovery_complete | key_id, producer_epoch, nonce, attempt_id | 无 | ✅ |
+| recovery_void | key_id, producer_epoch, nonce, attempt_id | 无 | ✅ |
+| grant_issue | issuer_key_id, nonce | 无 | ✅ |
+| grant_activate | nonce | 无 | ✅ |
+| grant_revoke | nonce | 无 | ✅ |
+| lease | key_id, known_epoch, last_terminal_seq, nonce | 无 | ✅ |
+| rotate_key | signer_key_id, nonce | 无 | ✅ |
+| revoke_key | signer_key_id, nonce | 无 | ✅ |
 
 校验方式：**预期字段集合唯一取自 §51.2**；将 §43（签名+intent / 仅签名 / 禁止行）、§39.1（intent 行）、§50.1/§50.2（分类与差异行）作为派生视图与 §51.2 逐操作、逐字段比较。§43/§39/§50 均非字段唯一来源。差异数必须为 0 才可标记一致性 Gate 通过；核验脚本源码与实测输出见 Review Notes §4。
 
@@ -1965,17 +1975,17 @@ internal decision (identity/conflict/result_ref)
 
 | operation_type | intent | onlysig | forbidden | 条件 |
 |---|---|---|---|---|
-| submit | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | grant_id, grant_scope_hash, approval_id, actor, reason_hash, evidence_hash | — |
-| producer_void | submit 全部 intent + reason_hash | submit 全部 onlysig | grant_id, approval_id | evidence_hash（可选） |
-| governance_void | registry_id, restore_epoch, producer_id, producer_seq, approval_id, actor, reason_hash, evidence_hash, protocol_version, body_encoding_version, logical_operation_id | expected_last_seq, nonce | grant_id | event_id + body_sha256 成对（§41.2） |
-| recovery_complete | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, grant_id, grant_scope_hash, beneficiary_key_id, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, nonce, attempt_id | issuer, activator, actor | approval_id（可选） |
-| recovery_void | recovery_complete 全部 intent + reason_hash | recovery_complete 全部 onlysig | issuer, activator | approval_id, evidence_hash（可选）；expected_last_seq 条件：目标尚未终态 |
-| grant_issue | registry_id, restore_epoch, producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at, term, approval_id, protocol_version, body_encoding_version, logical_operation_id | issuer_key_id, nonce | key_id, producer_seq, event_id, body_sha256, terminal | evidence_hash（可选） |
-| grant_activate | registry_id, restore_epoch, producer_id, grant_id, grant_scope_hash, beneficiary_key_id, activation_id, activator_id, approval_id, protocol_version, body_encoding_version, logical_operation_id | nonce | producer_seq, event_id, body_sha256, terminal | — |
-| grant_revoke | registry_id, restore_epoch, producer_id, grant_id, grant_scope_hash, actor, reason_hash, approval_id, protocol_version, body_encoding_version, logical_operation_id | nonce | producer_seq, event_id, body_sha256, terminal | evidence_hash（可选） |
-| lease | registry_id, restore_epoch, producer_id, protocol_version, body_encoding_version, logical_operation_id | key_id, known_epoch, last_terminal_seq, nonce | producer_seq, event_id, terminal | — |
-| rotate_key | registry_id, restore_epoch, producer_id, target_old_key_id, target_new_key_id, new_public_key, approval_id, actor, protocol_version, body_encoding_version, logical_operation_id | signer_key_id, nonce | producer_seq, event_id, body_sha256, terminal, grant_id | evidence_hash（可选） |
-| revoke_key | registry_id, restore_epoch, producer_id, target_key_id, reason_hash, approval_id, actor, protocol_version, body_encoding_version, logical_operation_id | signer_key_id, nonce | producer_seq, event_id, body_sha256, terminal, grant_id | evidence_hash（可选） |
+| submit | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | grant_id, grant_scope_hash, approval_id, actor, reason_hash, evidence_hash | NONE |
+| producer_void | submit 全部 intent + reason_hash | submit 全部 onlysig | grant_id, approval_id | OPT(evidence_hash) |
+| governance_void | registry_id, restore_epoch, producer_id, producer_seq, approval_id, actor, reason_hash, evidence_hash, protocol_version, body_encoding_version, logical_operation_id | expected_last_seq, nonce | grant_id | PAIR(event_id,body_sha256) |
+| recovery_complete | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, grant_id, grant_scope_hash, beneficiary_key_id, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, nonce, attempt_id | issuer, activator, actor | OPT(approval_id) |
+| recovery_void | recovery_complete 全部 intent + reason_hash | recovery_complete 全部 onlysig | issuer, activator | OPT(approval_id,evidence_hash)+SEQ_PENDING |
+| grant_issue | registry_id, restore_epoch, producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at, term, approval_id, protocol_version, body_encoding_version, logical_operation_id | issuer_key_id, nonce | key_id, producer_seq, event_id, body_sha256, terminal | OPT(evidence_hash) |
+| grant_activate | registry_id, restore_epoch, producer_id, grant_id, grant_scope_hash, beneficiary_key_id, activation_id, activator_id, approval_id, protocol_version, body_encoding_version, logical_operation_id | nonce | producer_seq, event_id, body_sha256, terminal | NONE |
+| grant_revoke | registry_id, restore_epoch, producer_id, grant_id, grant_scope_hash, actor, reason_hash, approval_id, protocol_version, body_encoding_version, logical_operation_id | nonce | producer_seq, event_id, body_sha256, terminal | OPT(evidence_hash) |
+| lease | registry_id, restore_epoch, producer_id, protocol_version, body_encoding_version, logical_operation_id | key_id, known_epoch, last_terminal_seq, nonce | producer_seq, event_id, terminal | NONE |
+| rotate_key | registry_id, restore_epoch, producer_id, target_old_key_id, target_new_key_id, new_public_key, approval_id, actor, protocol_version, body_encoding_version, logical_operation_id | signer_key_id, nonce | producer_seq, event_id, body_sha256, terminal, grant_id | OPT(evidence_hash) |
+| revoke_key | registry_id, restore_epoch, producer_id, target_key_id, reason_hash, approval_id, actor, protocol_version, body_encoding_version, logical_operation_id | signer_key_id, nonce | producer_seq, event_id, body_sha256, terminal, grant_id | OPT(evidence_hash) |
 
 继承语义：表中“X 全部 intent/onlysig”表示集合并集（producer_void ← submit；recovery_void ← recovery_complete），核验脚本按并集展开。
 
