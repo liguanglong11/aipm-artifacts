@@ -3,13 +3,13 @@
 **Status**: DRAFT  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
-**Technical Review**: PENDING_CHATGPT_ROUND_18_REVIEW  
+**Technical Review**: PENDING_CHATGPT_ROUND_19_REVIEW  
 **Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION（见 §49）  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
 **Document Type**: ADR Candidate Draft（非正式 ADR、非规范变更、非实现授权）
-**Revision**: FINAL-TECH-REVIEW-18（统一 IR 汇总三章证据、枚举格式/语义分离、条件令牌完整匹配）
+**Revision**: FINAL-TECH-REVIEW-19（IR 为唯一比较路径、继承字段级展开、六源证据、IR 级重复冲突检测）
 
 > 本文件是候选草案。任何“推荐”“应”“必须”均为草案中的技术决策建议，不表示已获 Human 批准或已进入正式规范。
 
