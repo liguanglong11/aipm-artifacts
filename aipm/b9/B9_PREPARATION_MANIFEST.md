@@ -2,13 +2,13 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — NOT A FORMAL MANIFEST — R3** |
+| 性质 | **PREP ONLY — NOT A FORMAL MANIFEST — R4** |
 | 日期 | 2026-12-13 |
-| 版本 | R3 |
+| 版本 | R4 |
 | 正式 Manifest | 1.2.5，**未修改** |
 | 正式 Change ID/版本 | **未分配** |
 | ADR-064 | Human ACCEPT WITH CONDITIONS；正式文件仍 Candidate |
-| B9 | 规则未批准；L0/L1 落地步骤与 ADR 强制引用已闭合 |
+| B9 | 规则未批准；主链/完整 DAG 分离；L0–L4 路径已定义但 ABSENT |
 
 ---
 
@@ -16,14 +16,14 @@
 
 | # | 文件 | 行数 | 字节 | SHA-256 |
 | ---: | --- | ---: | ---: | --- |
-| 1 | `docs/reviews/B9_GOVERNANCE_RULES_VERIFICATION.md` | 103 | 4,757 | `d387a675d30f56e161cf55513daa40ffb0680b12f44b34ca9a28a1003cf1cdec` |
-| 2 | `docs/reviews/B9_FORMAL_FILE_CHANGE_MATRIX.md` | 99 | 4,987 | `8e4039c81be00c7efd9694e365bdf7044501eba6347df5799c74f6b3fcc1a8c4` |
-| 3 | `docs/reviews/B9_CHANGE_ID_VERSION_GOVERNANCE_PROPOSAL.md` | 180 | 6,516 | `bc7e244c6cb541e447875032b0fc59256705826bac851fe7fc6dcf820d994baf` |
-| 4 | `docs/reviews/B9_DEPENDENCY_GRAPH_AND_SEQUENCE.md` | 179 | 5,282 | `d85970ed8b70bede1c6665329b1705d651dff8ad9064d51c13691dd2ca36cffe` |
-| 5 | `docs/reviews/B9_FORMAL_LANDING_EXECUTION_PLAN.md` | 175 | 7,489 | `c0d60c0119de1b173d8648e79d90012ca41c6fc61e71a9e6b819f8cb9201fca3` |
-| 6 | `docs/reviews/B9_RESIDUAL_RISK_AND_SPEC_GAP_REGISTER.md` | 56 | 3,503 | `eb99ca0f29b5483cfb2b45babf4ff2fde83ce58adf9465cf3c220dc3c08938d7` |
-| 7 | `docs/reviews/B9_HUMAN_DECISION_AND_AUTHORIZATION_LIST.md` | 48 | 2,017 | `ed88b76f3dcee95511bb000d2b442b1446944f8c367560e16e3d338c97eef458` |
-| 8 | `docs/reviews/B9_FINAL_INTEGRATION_REPORT.md` | 182 | 7,224 | `42b1973ce4181da8684d889f708a9ef1e9bb7e262e26688774f7c3aed2433e0a` |
+| 1 | `docs/reviews/B9_GOVERNANCE_RULES_VERIFICATION.md` | 111 | 5,144 | `2edba3698eaa0b0fb589d7d4ee39cd00af9e38fa80518b17537b10552a529a0b` |
+| 2 | `docs/reviews/B9_FORMAL_FILE_CHANGE_MATRIX.md` | 106 | 5,270 | `66f70e53e076a50d41b2c5281433c2099e2e8d924913cf127e1c0e8b0e430b39` |
+| 3 | `docs/reviews/B9_CHANGE_ID_VERSION_GOVERNANCE_PROPOSAL.md` | 188 | 6,814 | `f7c3781f2b46ad0c4e27fa172cf1059a28bd798e53496599ba5955f8bc8a1455` |
+| 4 | `docs/reviews/B9_DEPENDENCY_GRAPH_AND_SEQUENCE.md` | 210 | 6,166 | `0db950cde1c276dc79b435246db661a2876e8837d1f8aa1b6960446dd9485a19` |
+| 5 | `docs/reviews/B9_FORMAL_LANDING_EXECUTION_PLAN.md` | 183 | 7,864 | `66b333fb7a5bd3236c77bf8bff13df1d3b225989a5773ce2cced79d42f1217ee` |
+| 6 | `docs/reviews/B9_RESIDUAL_RISK_AND_SPEC_GAP_REGISTER.md` | 57 | 3,685 | `2e94e99d851804d33a608b42b52593a3ecdcfa8e5833bd759b2b674b52a138ba` |
+| 7 | `docs/reviews/B9_HUMAN_DECISION_AND_AUTHORIZATION_LIST.md` | 49 | 2,039 | `4863aedbe8f9ea8f0bd8ff49747f669647db564cc82fddd4a6e5fc28661cc4c4` |
+| 8 | `docs/reviews/B9_FINAL_INTEGRATION_REPORT.md` | 210 | 8,575 | `74e4f9cb21439953217aadc616707ee83de0cfcf5f65ca855f58b0861b70f298` |
 | 9 | `docs/reviews/B9_PREPARATION_MANIFEST.md` | — | — | self-hash reported at publication |
 
 > 自引用文件不嵌入自身 hash；本 Manifest 不引用自身/Receipt hash。  
@@ -41,35 +41,51 @@
 | L3 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | 1.2.5 |
 | L4 | `docs/ADR_M2_064_LANDING_RECEIPT.md` | ABSENT |
 
-- L0/L1 必须从 staging 写入正式路径；
-- 每文件：temp + fsync + `os.replace` + post-hash + `exists`；
-- L0 先写，L1 引用 L0 final hash；
-- L2 **强制引用** L0/L1 final hash；
+- L0/L1 必须从 staging 写入正式路径（temp/fsync/replace/post-hash）；
+- L2 **MANDATORY** 引用 L0/L1 final hash；
 - `LANDED` 必须 L0–L4 五份正式文件存在且 hash 链通过；
-- staging 存在不等于正式落地。
+- staging ≠ formal landing。
 
-## 3. R3 收敛结论
+## 3. R4 两套图
 
-### 3.1 L0/L1
+| 图 | 节点 | 边 | 用途 |
+| --- | ---: | ---: | --- |
+| Primary Execution Sequence | 5 | 4 | 写入顺序 |
+| Complete Hash Reference DAG | 5 | 10 | hash 引用/机器验证 |
 
-- L0 `docs/ADR_M2_064_ACCEPTANCE_RECORD.md`：`pre=ABSENT`，post-hash，journal；
-- L1 `docs/ADR_M2_064_CHANGE_RECORD_CORE.md`：L0 final hash 前置，`pre=ABSENT`；
-- L0 已落地、L1 未落地 = `PARTIAL`；
-- 回滚只覆盖当前 hash 等于本次 post 的文件；未知外部 hash `BLOCKED`。
+完整边：
 
-### 3.2 ADR 引用
+```text
+L0 → L1, L0 → L2, L1 → L2,
+L0 → L3, L1 → L3, L2 → L3,
+L0 → L4, L1 → L4, L2 → L4, L3 → L4
+```
 
-- L2 ADR **MANDATORY** 引用 L0/L1 final hash；
-- 不匹配/缺失 → 不写 ADR，`BLOCKED`；
-- 不再出现 mandatory/optional 并存。
+- Primary 不得替代 Complete。
+- Complete DAG cycle=false。
+- L0–L4 正式文件 ABSENT；本轮为候选引用契约验证；R-22 记录该边界。
 
-### 3.3 并发
+## 4. R4 收敛结论
+
+### 4.1 L0/L1
+
+- L0/L1 正式路径已定义，当前 ABSENT；
+- staging 后按 L0→L1 写入正式路径；
+- L0 先写，L1 引用 L0 final；
+- L0 已落地/L1 失败 = `PARTIAL`；未知外部 hash `BLOCKED`。
+
+### 4.2 ADR
+
+- L2 强制引用 L0/L1 final hash；
+- 不再存在 mandatory/optional 并存。
+
+### 4.3 并发
 
 - `flock` 协作式；R-19 不可消除竞态；
 - 单文件 temp/fsync/replace；多文件非原子；
 - 恢复不覆盖未知外部 hash。
 
-## 4. 无环记录模型
+## 5. 无环记录模型
 
 ```text
 L0 Acceptance Record
@@ -84,7 +100,7 @@ L0 Acceptance Record
 - 无文件引用 Receipt；
 - 无循环。
 
-## 5. 状态机
+## 6. 状态机
 
 ```text
 DRAFT → PREPARED → APPLYING → LANDED
@@ -93,7 +109,7 @@ DRAFT → PREPARED → APPLYING → LANDED
 PREPARED → ABORTED
 ```
 
-## 6. 状态
+## 7. 状态
 
 | 项 | 状态 |
 | --- | --- |
@@ -113,7 +129,7 @@ PREPARED → ABORTED
 
 ---
 
-## 7. 交付判定
+## 8. 交付判定
 
 - 准备包：**SELF_REVIEW_PASS**。
 - 正式落地：**BLOCKED_BY_HUMAN_DECISION / BLOCKED_BY_AUTHORIZATION**。
