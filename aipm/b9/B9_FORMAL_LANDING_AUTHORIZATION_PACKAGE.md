@@ -39,7 +39,7 @@
 
 | 层 | 操作 | 输入 | 输出 |
 | --- | --- | --- | --- |
-| L0 | CREATE | Human ACCEPT WITH CONDITIONS、候选 `22d680e9…`、D01–D20/HDC | L0 final hash（TBD at staging） |
+| L0 | CREATE | Human ACCEPT WITH CONDITIONS、候选 `22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f`、D01–D20/HDC | L0 final hash（TBD at staging） |
 | L1 | CREATE | L0 final hash、Change ID、五层路径/版本 | L1 final hash（TBD） |
 | L2 | UPDATE 0.1.0→1.0.0 | L0/L1 final hash；ADR accepted content | L2 final hash（TBD） |
 | L3 | UPDATE 1.2.5→1.2.6 | L0/L1/L2 final hash | L3 external hash（TBD） |
@@ -47,12 +47,20 @@
 
 **所有输出 hash 必须在 staging/写入后计算；本包不得预填虚假 hash。**
 
+## 3.1 Candidate identity
+
+- Source：`docs/reviews/ADR_064_FINAL_REVISED_CANDIDATE.md`
+- Bytes：**19,776**
+- SHA-256：`22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f`
+- L0 必须记录上述**完整 64 hex**；不得使用缩写/猜测值。
+- 该 hash 已独立用 `shasum -a 256` 核对；不依赖历史摘要。
+
 ## 4. 五层内容要求
 
 ### L0 Acceptance Record
 
 - Human decision：ACCEPT WITH CONDITIONS；
-- accepted object：WP4-R1 candidate `22d680e9…`；
+- accepted object：WP4-R1 candidate `22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f`；source `docs/reviews/ADR_064_FINAL_REVISED_CANDIDATE.md`；bytes 19,776。
 - Change ID、ADR 1.0.0、Manifest 1.2.6、五个路径；
 - D01–D20/HDC-1…6；
 - D04/D19、D13/D15、D14 残余；
@@ -105,6 +113,23 @@ L0→L4, L1→L4, L2→L4, L3→L4
 
 Candidate 是 L0 外部输入，**不属于五节点 DAG**，不计节点/边。
 
+## 5.1 Filesystem durability
+
+CREATE/UPDATE 统一顺序：
+
+1. journal 写 `intent`，fsync journal 文件与 journal 父目录；
+2. L2/L3 备份原文件，fsync backup 与 evidence 父目录；
+3. 目标同目录 temp 写入，`fsync(temp_fd)`；
+4. `os.replace(temp, final)`；
+5. `fsync(final_parent_dir_fd)`；
+6. 读取 final 计算 post_hash；校验 exists；
+7. 写 post-image/evidence，fsync evidence 与父目录；
+8. journal 写 `verified`，fsync journal 与父目录。
+
+- 任一 fsync/replace/post-hash 失败 → **STOP**，进入 `PARTIAL`/`BLOCKED`。
+- journal/evidence 顺序不得颠倒；未持久化前不得进入下一层。
+- 多文件写入不是单一原子事务。
+
 ## 6. 条件、残余与外部依赖（必须进入正式记录）
 
 | 项 | 正式记录要求 |
@@ -116,6 +141,14 @@ Candidate 是 L0 外部输入，**不属于五节点 DAG**，不计节点/边。
 | D17 | WAL/sync/isolation 参数 SPEC GAP；不补值、不宣称闭合 |
 | HDC-1…5 | 保持批准状态 |
 | HDC-6 | DEFERRED / SPEC GAP |
+
+## 6.1 R-19 风险接受（独立门）
+
+- R-19：协作式 `flock`、外部写者、hash 检查与 `os.replace` 之间的不可消除 TOCTOU。
+- **B9 治理规则批准不等于 R-19 风险接受。**
+- Human 必须单独、明确接受该残余风险；当前记录：**NOT ACCEPTED**。
+- 未获得单独风险接受：不得执行正式写入；`STOP`。
+- 发生外部写入/未知 hash：停止、保留 evidence、交 Human；不得自行覆盖。
 
 ## 7. D16/D17/A1 边界
 
@@ -158,7 +191,8 @@ Human 若授权执行，仅允许：
 - 外部写入/锁冲突/未知 hash；
 - 18 冻结/记录、ADR 索引 #16、受保护文件变化；
 - 权限不足/沙箱拒绝；
-- fsync/replace/post-hash 失败；
+- fsync/replace/post-hash/parent-dir fsync 失败；
+- R-19 未获 Human 单独风险接受；
 - 恢复无法确认 pre-hash。
 
 ## 11. 状态
