@@ -144,8 +144,13 @@
 | 授权包 | 7,707 | `50513d205326a48dfeeb040bb67ce76f786680a0c173c14c23ab0d283f57e5f1` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@b76cce7830e741b1320ba65d4fea64b7ac2bbd24/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
 | 预检矩阵 | 5,328 | `98e27a1993f3ab9ceabc7aa591e899211bd6037adfb0947bde2858eb8cbbe578` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@32889425ba65fcac644566e2fde389a6cc70ddc6/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
 | STOP/恢复方案 | 6,058 | `a8d208a642d95b99a61164a54bd5329c06193157dd73ef3cabb1a1e07bfed336` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@f53ff6f00e7a8248b39dd43b3c2fd2bba87b169e/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
-| 执行计划（支持文件） | 8,460 | `29db80fa0a7a8783f5956af67c75e5c2a2e1d21f16883cdfcd3f124b66325ad3` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@2159c541dd93116510fd094870149c6acc27b9d5/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
+| 执行计划（支持文件） | 9,943 | `0291241c51bfff32149d6fe8418e2f2b50a2187bb1b8955ba921b4676ef107d3` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@440583738d1a6165e687838e13636994c161945c/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
 | 本报告 | — | — | 见最终交付记录（外部） |
+
+## 10.1 本次引用修正
+
+- 仅修正最终报告中 Execution Plan 支持文件行的旧 hash/URL；原因：该文件新增历史状态 Snapshot 后 hash 变化。
+- 其他授权包文件未改。
 
 ## 11. 状态
 
