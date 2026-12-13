@@ -1,0 +1,96 @@
+# B9 Formal Landing Precheck Matrix
+
+| 字段 | 值 |
+| --- | --- |
+| 性质 | **PREP ONLY / NOT AUTHORIZED — precheck** |
+| 日期 | 2026-12-14 |
+| Change ID | `M2.1-CHG-20261214-01-ADR064` |
+| ADR-064 | 1.0.0 |
+| Manifest | 1.2.6 |
+| 结论 | 准备预检通过；未执行正式写入 |
+
+---
+
+## 1. 当前保护基线
+
+| 文件 | 当前 SHA-256 | 要求 |
+| --- | --- | --- |
+| `docs/adr/ADR-M2-064.md` | `71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3` | L2 pre-hash |
+| `docs/adr/ADR-M2-065.md` | `2d6de66e62d45c449ae71cb745290ad66b786210ee1ca891d95a2fb80a243b6e` | 不变 |
+| `docs/A1_IMPLEMENTATION_PLAN_DRAFT.md` | `115a5452433bf3a7e0f4b3e6a5c10a5d29e919bde4033c548d7075345c08f1c9` | 不变 |
+| `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | `b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a` | L3 pre-hash，1.2.5 |
+| `docs/ISOLATION_AND_LOCK_SPEC.md` | `8fa2f36d1426ce2032a377a1ea124eb317eff61a772c0c59aa35bd548f9850da` | 不变 |
+| `docs/M2_1_FORMAL_DESIGN_FREEZE_RECORD.md` | `13a4b19ec17d9785731966418e7d0a21fea137a75870f0f16101c97b7985b076` | 不变 |
+| `docs/ADR_M2_052_066.md` #16 | `3a987978c7143aaa5175e5b3e22d19c0e69f7fa4dbfeb222b0167e7aaa283b01` | 不变 |
+
+Git：HEAD `ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182`；branch `main`；staged 空；6 tracked diff / +127 / −64（历史基线）。
+
+18 份冻结文件：**18/18 hash 一致**；冻结记录未改。
+
+## 2. 五层操作矩阵
+
+| 层 | 正式路径 | 操作 | 当前 | 期望内容 | 输入依赖 | 输出 hash | 前置条件 | 验收 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| L0 | `docs/ADR_M2_064_ACCEPTANCE_RECORD.md` | **CREATE** | ABSENT | Human decision、candidate `22d680e9…`、D01–D20/HDC、条件/残余、Change ID、1.0.0/1.2.6 | Human 批准输入 | **TBD_AT_STAGING** | 路径不存在；无外部冲突 | exists；post=staging；hash 记录 |
+| L1 | `docs/ADR_M2_064_CHANGE_RECORD_CORE.md` | **CREATE** | ABSENT | Change ID、五层路径/版本、执行/回滚、L0 final hash | L0 final hash | **TBD_AT_STAGING** | L0 已正式通过 | exists；post=staging；L1 引用 L0 |
+| L2 | `docs/adr/ADR-M2-064.md` | **UPDATE** | Candidate / `71c6199e…` | Accepted 1.0.0；MANDATORY L0/L1 hash；条件/残余 | L0/L1 final hash | **TBD_AT_APPLY** | L0/L1 已通过；pre=71c6199e | version 1.0.0；L0/L1 hash 匹配 |
+| L3 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | **UPDATE** | 1.2.5 / `b62c6c1c…` | 1.2.6 overlay；引用 L2/L0/L1；不引用 L4/自身 | L0/L1/L2 final hash | **TBD_AT_APPLY** | L2 已通过；pre=b62c6c1c | 1.2.6；18 文件不变 |
+| L4 | `docs/ADR_M2_064_LANDING_RECEIPT.md` | **CREATE** | ABSENT | L0–L3 final hash、Manifest external hash、五个 exists=true | L0–L3 final hash | **TBD_AT_APPLY** | L0–L3 全部通过 | 五路径 exists；hash 链通过 |
+
+> `TBD_AT_STAGING`/`TBD_AT_APPLY` 表示必须在实际内容生成后计算；本预检不得预填或猜测输出 hash。
+
+## 3. 完整 Hash DAG
+
+Primary（5/4，仅写入顺序）：
+
+```text
+L0→L1→L2→L3→L4
+```
+
+Complete（5/10）：
+
+```text
+L0→L1, L0→L2, L1→L2,
+L0→L3, L1→L3, L2→L3,
+L0→L4, L1→L4, L2→L4, L3→L4
+```
+
+- Candidate `22d680e9…` 是 L0 外部输入，不计 DAG 节点/边；
+- Complete 包含 Primary；cycle=false；
+- 10 条边即实际 hash 验证输入。
+
+## 4. 已批准值一致性
+
+| 项 | Human 批准 | 本包 |
+| --- | --- | --- |
+| B9 rules | APPROVED | 使用 R4.1 模型 |
+| Change ID | `M2.1-CHG-20261214-01-ADR064` | 记录 |
+| ADR | 1.0.0 | 记录 |
+| Manifest | 1.2.6 | 记录 |
+| ADR index #16 | 保留历史 | 不修改 |
+| 18 frozen | 不变 | 不修改 |
+| L0–L4 paths | 指定 | 精确记录 |
+
+**历史差异**：B9-R4.1 Manifest 的“未分配”字段是授权前快照；本包不修改旧包 hash，当前批准值以本包为准。
+
+## 5. STOP 条件
+
+| 条件 | 动作 |
+| --- | --- |
+| L0/L1/L4 已存在 | STOP；不覆盖 |
+| L2 pre != `71c6199e…` | STOP |
+| L3 pre != `b62c6c1c…` | STOP |
+| 任一输出 hash 不匹配 | STOP；PARTIAL |
+| 外部写入/锁冲突/未知 hash | STOP；BLOCKED |
+| 18 冻结/记录/ADR 索引变化 | STOP |
+| 权限/沙箱拒绝 | STOP |
+| fsync/replace/post-hash 失败 | STOP；PARTIAL |
+| 恢复无法确认 pre-hash | STOP；BLOCKED |
+
+## 6. R-22 说明
+
+L0–L4 正式文件当前 **ABSENT**；无法对实际正式文件做字节级 hash 引用验证。本预检验证的是候选引用契约（5/4 与 5/10）及路径/保护状态；实际文件验证只能在授权落地时进行。
+
+## 7. 预检结论
+
+**SELF_REVIEW_PASS（准备预检）/ NOT AUTHORIZED（执行）。**
