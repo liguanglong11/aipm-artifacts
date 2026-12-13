@@ -2,10 +2,11 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PROPOSAL / NOT APPROVED — R2** |
+| 性质 | **PROPOSAL / NOT APPROVED — R4** |
 | 日期 | 2026-12-13 |
+| 版本 | R4 |
 | 状态 | **不分配任何正式 ID/版本** |
-| 依据 | B9 原始定义；当前版本；R1 无环记录模型 |
+| 依据 | B9 原始定义；当前版本；R4 主链/完整 DAG 分离 |
 | 结论 | 提出格式、递增、事务/状态机；待 Human 批准 |
 
 ---
@@ -50,7 +51,7 @@ M2.1-CHG-<YYYYMMDD>-<NN>-<SCOPE>
 
 ---
 
-## 4. 无环哈希依赖模型
+## 4. 无环哈希依赖模型（主链与完整 DAG 分离）
 
 ### 4.1 五层
 
@@ -62,7 +63,14 @@ L0 Acceptance Record
   → L4 Landing Receipt
 ```
 
-### 4.2 每层内容/引用
+### 4.2 图计数
+
+- Primary Execution Sequence：5 节点、4 边；
+- Complete Hash Reference DAG：5 节点、10 边；
+- 完整引用边：L0→L1/L2/L3/L4；L1→L2/L3/L4；L2→L3/L4；L3→L4。
+- 主链不能代替完整 DAG 验证。
+
+### 4.3 每层内容/引用
 
 | 层 | 内容 | 引用 | 不引用 |
 | --- | --- | --- | --- |
@@ -72,7 +80,7 @@ L0 Acceptance Record
 | L3 Manifest Overlay | 版本、ADR/Acceptance/Core hash | L2 hash + L0/L1 hash | Receipt hash、自身 hash |
 | L4 Receipt | 最终收据 | L2/L3/L0/L1 hash | 无（终点） |
 
-### 4.3 无环证明
+### 4.4 无环证明
 
 - L0 只引用外部 candidate hash，不引用任何后层；
 - L1 只引用 L0；
@@ -83,7 +91,7 @@ L0 Acceptance Record
 - Manifest 不嵌入自身 hash；Receipt 记录 Manifest 外部 hash。
 - 因此依赖图是 DAG，无 SHA-256 循环。
 
-### 4.4 禁止
+### 4.5 禁止
 
 - Manifest 引用 Receipt hash；
 - Receipt 被 Manifest/ADR 引用；
