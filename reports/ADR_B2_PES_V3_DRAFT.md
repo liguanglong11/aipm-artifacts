@@ -3,13 +3,13 @@
 **Status**: DRAFT  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
-**Technical Review**: PENDING_CHATGPT_ROUND_11_REVIEW  
+**Technical Review**: PENDING_CHATGPT_ROUND_12_REVIEW  
 **Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION（见 §49）  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
 **Document Type**: ADR Candidate Draft（非正式 ADR、非规范变更、非实现授权）
-**Revision**: FINAL-TECH-REVIEW-11（可执行 SQLite DDL、去重真相源、logical_op_key 规范编码、时序侧信道边界、自动核验脚本）
+**Revision**: FINAL-TECH-REVIEW-12（§51 独立权威、插入顺序全文统一、可复现核验脚本、logical_op_key 强制层级）
 
 > 本文件是候选草案。任何“推荐”“应”“必须”均为草案中的技术决策建议，不表示已获 Human 批准或已进入正式规范。
 
@@ -1208,7 +1208,7 @@ SQLite 不存在内建数据库用户/角色权限系统；触发器可被 `DROP
 本轮可写入的规范约束：
 
 - PK/UNIQUE `(registry_id, producer_id, logical_operation_id)`；
-- 唯一合法状态转换 = 原子事务内 `INSERT`；`operation_result` 先插入、`logical_operation_registry` 后插入并绑定 `result_ref`；
+- 唯一合法状态转换 = 同一事务内对两表的 `INSERT`（两条都必须存在）；**插入顺序任意**——先插 `operation_result` 或先插 `logical_operation_registry` 均可，由 DEFERRABLE 双向复合外键保证最终一致性，COMMIT 是双向引用完整性必须成立的强制检查点；“先插 result 再插 registry”仅为推荐实现顺序（recommendation），不是唯一合法顺序；
 - 不可变字段（operation_type/intent_hash/result_ref/payload）由 `BEFORE UPDATE ... RAISE(ABORT)` 触发器保护**仅对受控写入架构有效**；
 - `BEFORE DELETE` 触发器 ABORT（同样仅对受控架构有效）；
 - 所有连接必须统一初始化（触发器存在性校验、`trusted_schema`、authorizer 回调）；
@@ -1449,6 +1449,12 @@ CREATE TABLE logical_operation_registry (
 
 在 43.1 基础上：`terminal=VOID`；必填增加 `reason_hash`；条件 `evidence_hash`；需独立 VOID 权限（是否授予普通 Producer 为 PENDING_HUMAN_DECISION）。
 
+| 项 | 定义 |
+|---|---|
+| 必填（签名+intent） | reason_hash（在 43.1 基础上增加） |
+| 条件必填 | evidence_hash（可选） |
+| 禁止 | grant_id, approval_id |
+
 ### 43.3 governance VOID
 
 | 项 | 定义 |
@@ -1468,7 +1474,7 @@ CREATE TABLE logical_operation_registry (
 |---|---|
 | operation_type | `recovery_complete`；domain `.../recovery_complete` |
 | 必填（签名+intent） | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, grant_id, grant_scope_hash, beneficiary_key_id, protocol_version, body_encoding_version, logical_operation_id |
-| 必填（仅签名） | key_id（beneficiary active key）, producer_epoch, nonce |
+| 必填（仅签名） | key_id（beneficiary active key）, producer_epoch, nonce, attempt_id（可选） |
 | 条件必填 | approval_id（需要时） |
 | 禁止 | issuer, activator, actor |
 | 权威复核 | grant/issuer active/version、beneficiary 有效、restore_epoch、epoch |
@@ -1479,6 +1485,12 @@ CREATE TABLE logical_operation_registry (
 
 在 43.4 基础上：`terminal=VOID`；必填增加 `reason_hash`；条件 `evidence_hash`；`expected_last_seq` 条件：目标 seq 尚未终态时才允许；已终态 → `ALREADY_ACCEPTED`/`SEQ_VOIDED`。
 
+| 项 | 定义 |
+|---|---|
+| 必填（签名+intent） | reason_hash（在 43.4 基础上增加） |
+| 条件必填 | evidence_hash（可选） |
+| 禁止 | issuer, activator |
+
 ### 43.6 grant_issue
 
 | 项 | 定义 |
@@ -1487,7 +1499,7 @@ CREATE TABLE logical_operation_registry (
 | 必填（签名+intent） | registry_id, restore_epoch, producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at/term, approval_id, protocol_version, body_encoding_version, logical_operation_id |
 | 必填（仅签名） | issuer_key_id, nonce |
 | 条件必填 | evidence_hash |
-| 禁止 | producer key_id、producer_seq、event_id、body_sha256、terminal |
+| 禁止 | key_id, producer_seq, event_id, body_sha256, terminal |
 | 权威复核 | issuer active/version、approval scope/status/version |
 | CAS | issuer/approval version |
 | 结果恢复 | grant_op_ledger + operation_result_ref |
@@ -1903,33 +1915,102 @@ internal decision (identity/conflict/result_ref)
 | rotate_key | signer_key_id, nonce, attempt_id | 无 | ✅ |
 | revoke_key | signer_key_id, nonce, attempt_id | 无 | ✅ |
 
-校验方式：以 §43 各操作表为唯一来源，逐字段与 §39 公共/排除规则比对；intent 字段集合 = §43“必填（签名+intent）”字段 + 适用的条件字段，并满足 §39 排除表。当前无“签名缺失但 intent 包含”的字段；差异仅限签名独有字段（密钥/epoch/CAS/传输）。
+校验方式：**预期字段集合唯一取自 §51.2**；将 §43（签名+intent / 仅签名 / 禁止行）、§39.1（intent 行）、§50.1/§50.2（分类与差异行）作为派生视图与 §51.2 逐操作、逐字段比较。§43/§39/§50 均非字段唯一来源。差异数必须为 0 才可标记一致性 Gate 通过；核验脚本源码与实测输出见 Review Notes §4。
 
 ---
 
-## 51. Canonical Field Registry（唯一字段权威来源，Round 10/11）
+## 51. Canonical Field Registry（唯一字段权威来源，Round 12）
 
-权威层级：§51 = 字段语义与归属的唯一权威来源；§43 = 由 §51 约束的逐操作消息 schema；§39 = 由 §51 派生的逻辑意图定义；§50 = 由 §51 派生的机器可核对一致性视图。冲突时以 §51 为准并回改派生章节。
+权威层级：§51 = 字段语义与归属的**唯一规范来源**；§43 = 由 §51 约束的逐操作消息 schema（派生）；§39 = 由 §51 派生的逻辑意图定义（派生）；§50 = 由 §51 派生的机器可核对一致性视图（派生）。任何章节不得再自称字段唯一来源。冲突时以 §51 为准并回改派生章节。
 
-| 字段 | 语义 | 进签名 | 进 intent/hash | 类别 |
+每个 Canonical 字段必须可确定以下属性（§51.1 + §51.2 合并给出）：
+
+1. Canonical Field Name；2. 所属实体/数据结构；3. 适用操作类型；4. required/conditional/optional/forbidden；5. 类型与规范格式；6. 字段语义；7. 是否进入签名/身份计算；8. 条件字段触发条件；9. 适用状态/生命周期限制；10. 字段来源与派生关系。
+
+### 51.1 全局字段分类
+
+| 字段 | 语义 | 类型/格式 | 进签名 | 进 intent/hash | 类别 |
+|---|---|---|---|---|---|
+| operation_type | 操作类型 | 枚举字符串 | 是 | 是 | SIGNED_INTENT |
+| registry_id | 命名空间 | `[A-Za-z0-9_-]+` | 是 | 是 | SIGNED_INTENT |
+| restore_epoch | 恢复代际 | 非负整数字符串 | 是 | 是 | SIGNED_INTENT |
+| protocol_version | 协议版本 | 版本字符串 | 是 | 是 | SIGNED_INTENT |
+| body_encoding_version | 编码版本 | 版本字符串 | 是 | 是 | SIGNED_INTENT |
+| logical_operation_id | 逻辑身份 | UUIDv7/ULID 字符串 | 是 | 是 | SIGNED_INTENT |
+| producer_id | 生产者身份 | `[A-Za-z0-9_-]+` | 是 | 是（适用时） | SIGNED_INTENT |
+| producer_seq | 事件序号 | 非负整数字符串 | 是 | 是（适用时） | SIGNED_INTENT |
+| event_id | 事件身份 | `[A-Za-z0-9_-]+` | 是 | 是（适用时） | SIGNED_INTENT |
+| body_sha256 | 载荷摘要 | 64 hex | 是 | 是（适用时） | SIGNED_INTENT |
+| terminal | 终态 | ACCEPTED/VOID | 是 | 是（适用时） | SIGNED_INTENT |
+| grant_id | Grant 身份 | `[A-Za-z0-9_-]+` | 是 | 是（适用时） | SIGNED_INTENT |
+| grant_scope_hash | scope 摘要 | 64 hex | 是 | 是（适用时） | AUTHENTICATED_OBJECT_REFERENCE |
+| approval_id | 审批身份 | `[A-Za-z0-9_-]+` | 是 | 是（适用时） | SIGNED_INTENT |
+| allowed_terminal | 允许终态 | complete/void | 是 | 是（适用时） | SIGNED_INTENT |
+| expires_at / term | 期限 | ISO8601/时长 | 是 | 是（适用时） | SIGNED_INTENT |
+| issuer / actor / activator_id | 主体身份 | `[A-Za-z0-9_-]+` | 是 | 是（适用时） | SIGNED_INTENT |
+| activation_id | 激活身份 | `[A-Za-z0-9_-]+` | 是 | 是（适用时） | SIGNED_INTENT |
+| reason_hash | 原因摘要 | 64 hex | 是 | 是（适用时） | SIGNED_INTENT |
+| evidence_hash | 证据摘要 | 64 hex | 是 | 是（适用时，条件） | SIGNED_INTENT |
+| beneficiary_key_id / target_key_id / target_old_key_id / target_new_key_id / new_public_key | 目标对象身份 | `[A-Za-z0-9_-]+`/公钥编码 | 是 | 是（适用时） | SIGNED_INTENT |
+| key_id / signer_key_id / issuer_key_id | 签名者身份 | `[A-Za-z0-9_-]+` | 是 | 否 | 签名者标识 |
+| producer_epoch / known_epoch / last_terminal_seq | 客户端声明/CAS 提示 | 非负整数字符串 | 是 | 否 | 仅签名 |
+| expected_last_seq | CAS | 非负整数字符串 | 是 | 否 | TRANSACTION_CAS_INPUT |
+| registry_mode_version / producer_version / key_version / grant_version / approval_version / lease_id | 权威状态/CAS | 整数字符串 | 否 | 否 | REGISTRY_AUTHORITATIVE_STATE |
+| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |
+| attempt_id | 传输追踪 | UUID | 是（可选） | 否 | TRANSPORT_ONLY |
+
+### 51.2 逐操作权威矩阵（唯一预期来源）
+
+格式：`intent = 签名+intent 字段集合`；`onlysig = 仅签名字段集合`；`forbidden = 禁止字段集合`。条件字段在条件列注明。以下 11 行即为核验脚本的预期来源（脚本必须从本节解析，不得内置硬编码副本）。
+
+| operation_type | intent | onlysig | forbidden | 条件 |
 |---|---|---|---|---|
-| operation_type | 操作类型 | 是 | 是 | SIGNED_INTENT |
-| registry_id | 命名空间 | 是 | 是 | SIGNED_INTENT |
-| restore_epoch | 恢复代际 | 是 | 是 | SIGNED_INTENT |
-| protocol_version | 协议版本 | 是 | 是 | SIGNED_INTENT |
-| body_encoding_version | 编码版本 | 是 | 是 | SIGNED_INTENT |
-| logical_operation_id | 逻辑身份 | 是 | 是 | SIGNED_INTENT |
-| producer_id / producer_seq / event_id / body_sha256 / terminal | 事件身份 | 是 | 是（适用时） | SIGNED_INTENT |
-| grant_id / grant_scope_hash / approval_id / allowed_terminal / expires_at / issuer / actor / reason_hash / evidence_hash / activation_id / activator_id | Grant/治理对象 | 是 | 是（适用时） | SIGNED_INTENT / AUTHENTICATED_OBJECT_REFERENCE（grant_scope_hash） |
-| beneficiary_key_id / target_key_id / target_old_key_id / target_new_key_id / new_public_key | 目标对象身份 | 是 | 是（适用时） | SIGNED_INTENT |
-| key_id / signer_key_id / issuer_key_id | 签名者身份 | 是 | 否 | 签名者标识 |
-| producer_epoch / known_epoch / last_terminal_seq | 客户端声明/CAS 提示 | 是 | 否 | 仅签名 |
-| expected_last_seq | CAS | 是 | 否 | TRANSACTION_CAS_INPUT |
-| registry_mode_version / producer_version / key_version / grant_version / approval_version / lease_id | 权威状态/CAS | 否 | 否 | REGISTRY_AUTHORITATIVE_STATE |
-| nonce / attempt_id | 防重放/传输 | 是 | 否 | TRANSPORT_ONLY |
+| submit | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, expected_last_seq, nonce, attempt_id | grant_id, grant_scope_hash, approval_id, actor, reason_hash, evidence_hash | — |
+| producer_void | submit 全部 intent + reason_hash | submit 全部 onlysig | grant_id, approval_id | evidence_hash（可选） |
+| governance_void | registry_id, restore_epoch, producer_id, producer_seq, approval_id, actor, reason_hash, evidence_hash, protocol_version, body_encoding_version, logical_operation_id | expected_last_seq, nonce | grant_id | event_id + body_sha256 成对（§41.2） |
+| recovery_complete | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, grant_id, grant_scope_hash, beneficiary_key_id, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, nonce, attempt_id | issuer, activator, actor | approval_id（可选） |
+| recovery_void | recovery_complete 全部 intent + reason_hash | recovery_complete 全部 onlysig | issuer, activator | approval_id, evidence_hash（可选）；expected_last_seq 条件：目标尚未终态 |
+| grant_issue | registry_id, restore_epoch, producer_id, grant_id, issuer, beneficiary_key_id, grant_scope_hash, allowed_terminal, expires_at, term, approval_id, protocol_version, body_encoding_version, logical_operation_id | issuer_key_id, nonce | key_id, producer_seq, event_id, body_sha256, terminal | evidence_hash（可选） |
+| grant_activate | registry_id, restore_epoch, producer_id, grant_id, grant_scope_hash, beneficiary_key_id, activation_id, activator_id, approval_id, protocol_version, body_encoding_version, logical_operation_id | nonce | producer_seq, event_id, body_sha256, terminal | — |
+| grant_revoke | registry_id, restore_epoch, producer_id, grant_id, grant_scope_hash, actor, reason_hash, approval_id, protocol_version, body_encoding_version, logical_operation_id | nonce | producer_seq, event_id, body_sha256, terminal | evidence_hash（可选） |
+| lease | registry_id, restore_epoch, producer_id, protocol_version, body_encoding_version, logical_operation_id | key_id, known_epoch, last_terminal_seq, nonce | producer_seq, event_id, terminal | — |
+| rotate_key | registry_id, restore_epoch, producer_id, target_old_key_id, target_new_key_id, new_public_key, approval_id, actor, protocol_version, body_encoding_version, logical_operation_id | signer_key_id, nonce | producer_seq, event_id, body_sha256, terminal, grant_id | evidence_hash（可选） |
+| revoke_key | registry_id, restore_epoch, producer_id, target_key_id, reason_hash, approval_id, actor, protocol_version, body_encoding_version, logical_operation_id | signer_key_id, nonce | producer_seq, event_id, body_sha256, terminal, grant_id | evidence_hash（可选） |
 
-一致性 Gate（可复现）：从本表提取预期归属，从 §39/§43/§50 实际内容逐操作、逐字段比较（提取规则：§43 各行“签名+intent/仅签名/禁止”、§39.1 各行、§50.1/§50.2 各行）；输出缺失/多余/归属不一致/语义不一致；差异数必须为 0 才可标记一致性 Gate 通过。核验脚本逻辑与结果见 Review Notes §3（执行方式为文档级提取比对，非运行时 SQL）。
+继承语义：表中“X 全部 intent/onlysig”表示集合并集（producer_void ← submit；recovery_void ← recovery_complete），核验脚本按并集展开。
 
-反例（核验必须能发现）：§39 多字段；§43 少字段；§50 将仅签名字段列入 Intent；signer_key_id 与 target_key_id 互换；同字段跨章节不同语义；字段归属正确但操作类型错误。
+一致性 Gate：核验脚本解析 §51.2 得到预期集合，再与 §43/§39/§50 派生视图逐操作比较；差异数必须为 0；脚本源码与实测输出见 Review Notes §4。
+
+反例（核验必须能发现）：字段遗漏、多余字段、归属错误、必填/可选状态错误、签名字段归属错误、signer/target 互换、字段放错操作类型。
+
+---
+
+## 52. logical_op_key 规范编码的强制层级（Round 12）
+
+编码定义：`logical_op_key = registry_id + "/" + producer_id + "/" + logical_operation_id`；三个分量均限定 `[A-Za-z0-9_-]+`（UUIDv7/ULID/hex 满足），`/` 为分隔符且分量内不含 `/`，因此编码确定性、可逆、无边界碰撞（§38.8）。
+
+强制层级（不得混淆）：
+
+| 层 | 内容 | 保证什么 |
+|---|---|---|
+| A 数据库原生 | PK/UNIQUE/FK（§38.8） | 只保证**已写入的编码值**唯一、不可重复绑定；**不验证编码语义**（不验证分量字符集/分隔符/可逆性） |
+| B 应用层规范编码验证 | 编码算法 + 分量字符集 + 分隔符规则 + 编码前后验证顺序（先验证三分量合法性，再拼接，再按拼接结果反解析校验一致）+ 非法输入统一拒绝（`INVALID_LOGICAL_OP_KEY`，不写入） | 所有受控写入入口必须使用同一编码实现（单一编码函数）；保证写入值合法 |
+| C 受控写入架构/权限边界 | 单一写入接口、连接初始化、进程隔离（§47） | 防止绕过 B 的写入路径 |
+
+方案评估结论（影响最小方案）：
+
+- **不采用 SQLite CHECK 完整验证**：SQLite 无内建正则；`GLOB` 字符类不能可靠表达“三分量 + 两个分隔符 + 反解析一致”的完整语义，且自定义函数/正则扩展不被假定存在。因此 DDL 维持 Round 11 已通过的方案不变（PK/UNIQUE/FK 仅保护唯一性），编码合法性由 B 层负责；
+- **不增加三分量冗余列**：会增加字段一致性问题（分量与编码必须同步），与 §38.8 方案 B“单一权威、避免重复真相源”冲突；查询需要三分量时从编码反解析（确定性、可逆）；
+- 唯一性/迁移兼容：DDL 不变，不影响双向复合外键与迁移兼容。
+
+回答验收问题：
+
+- 谁负责验证编码合法性？应用层（B）；数据库（A）只保护已写入值的唯一性；
+- 哪一层强制执行？B 在受控写入入口强制执行；A 的 PK/UNIQUE 作为第二道防线（唯一性）；
+- 哪一层只能依赖上层正确性？A 无法验证语义，只能依赖 B 写入合法值；
+- 如何检测绕过正常应用入口的非法数据？写入后由审计/完整性校验（受控架构 + 反解析一致性抽查）发现；进程级绕过检测依赖 §47 目标 B/C 与 B-1 fencing，属外部实测；
+- B-1 如何实测？(1) 验证所有受控入口共用同一编码函数；(2) 构造非法分量（含 `/`、越界字符、空分量）被拒绝；(3) 验证直接 SQL 写入绕过 B 后能否被审计发现；(4) 验证 PK/UNIQUE 对已写入值的唯一性行为。
+
+该项属于 B-1 必须验证的应用层不变量：**PENDING_EXTERNAL_VALIDATION**。
 
 **结束。**
