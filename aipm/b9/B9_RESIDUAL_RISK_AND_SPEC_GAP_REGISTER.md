@@ -30,7 +30,7 @@
 | R-14 | B9 规则/ID/版本 | **NOT APPROVED** | 无正式 Change ID/版本 | Human | 已分配 |
 | R-15 | A1.1 | **NOT AUTHORIZED** | 不得产品实施 | Human | 已授权 |
 | R-16 | A1.0 Gate | **NOT PASSED** | 已知失败基线；非 PASS | A1.0a | Gate PASS |
-| R-17 | Hash 循环/部分落地 | **CONTROLLED IN R1** | 五层单向模型；Manifest 不引用 Receipt；状态机 | B9 | 已消除循环 |
+| R-17 | Hash 循环/部分落地 | **CONTROLLED (R1/R2)** | 五层单向模型；Manifest 不引用 Receipt；状态机 | B9 | 已消除循环 |
 | R-18 | 多文件原子性 | **NOT ATOMIC** | 文件系统无法原子多文件；journal/backup | B9 | 原子事务 |
 | R-19 | 外部写者/flock 竞态 | **IRREDUCIBLE RESIDUAL** | flock 协作式；hash 与 os.replace 间竞态；可能覆盖/丢失外部修改 | B9 | flock/hash 完全防止 |
 | R-20 | D17 参数相关实现 | **DEFERRED/BLOCKED** | 参数值/顺序未定；A1.1 只能做参数无关部分 | A1.1/A1.2 | 完整 runtime contract |
