@@ -52,9 +52,21 @@ Acceptance Record
 
 - **Acceptance Record**：Human 决策、候选 hash、条件；不引用最终 ADR/Manifest/Receipt hash。
 - **Change Record Core（即唯一 Formal Change Record）**：执行契约、文件/版本计划；引用 Acceptance Record hash；不引用最终 Manifest/Receipt hash。不存在第二个 Formal Change Record 文件。
-- **ADR-064 final**：接受版本；引用 Acceptance/Core；不引用 Manifest/Receipt hash。
+- **ADR-064 final**：接受版本；**强制引用 L0/L1 final hash**；不引用 Manifest/Receipt hash。
 - **Manifest Overlay**：引用 ADR-064 hash、Acceptance hash、Core hash；**不引用 Receipt hash**。
 - **Landing Receipt**：唯一最终收据；引用 ADR/Record/Manifest hash；没有文件反向引用它。
+
+正式路径（PROPOSED，未创建）：
+
+| 层 | 路径 |
+| --- | --- |
+| L0 | `docs/ADR_M2_064_ACCEPTANCE_RECORD.md` |
+| L1 | `docs/ADR_M2_064_CHANGE_RECORD_CORE.md` |
+| L2 | `docs/adr/ADR-M2-064.md` |
+| L3 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` |
+| L4 | `docs/ADR_M2_064_LANDING_RECEIPT.md` |
+
+L0/L1 必须从 staging 写入正式路径（temp+fsync+os.replace+post-hash）；`LANDED` 必须五份正式文件存在，staging 不算。
 
 **任何 SHA-256 循环均禁止。** Manifest 不包含自身 hash；Receipt 记录 Manifest 的外部 hash。详见 `B9_CHANGE_ID_VERSION_GOVERNANCE_PROPOSAL.md`。
 
