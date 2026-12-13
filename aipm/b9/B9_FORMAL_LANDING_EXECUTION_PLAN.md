@@ -2,8 +2,9 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — R2 execution plan；不执行** |
+| 性质 | **PREP ONLY — R3 execution plan；不执行** |
 | 日期 | 2026-12-13 |
+| 版本 | R3 |
 | 前置 | B9 规则/ID/版本/路径批准 + 正式写入授权 |
 | 范围 | ADR-064 接受落地（不含 065/ISO/A1 计划） |
 | 状态 | **NOT AUTHORIZED / BLOCKED_BY_HUMAN_DECISION** |
@@ -11,119 +12,153 @@
 
 ---
 
-## 1. 阶段 0 — 授权/冻结
+## 1. 正式路径（PROPOSED，未创建）
 
-- Human 批准 B9 规则、Change ID、ADR 版本、Manifest 版本、Record/Receipt 路径。
+| 层 | 角色 | 建议正式路径 | 当前状态 |
+| --- | --- | --- | --- |
+| L0 | Acceptance Record | `docs/ADR_M2_064_ACCEPTANCE_RECORD.md` | **ABSENT** |
+| L1 | Change Record Core（唯一 Formal Change Record） | `docs/ADR_M2_064_CHANGE_RECORD_CORE.md` | **ABSENT** |
+| L2 | ADR-064 final | `docs/adr/ADR-M2-064.md` | 存在（Candidate） |
+| L3 | Manifest Overlay | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | 存在（1.2.5） |
+| L4 | Landing Receipt | `docs/ADR_M2_064_LANDING_RECEIPT.md` | **ABSENT** |
+
+> 路径是 **PROPOSAL / NOT APPROVED**；本阶段不创建任何正式文件。Human 批准路径后才能使用。
+
+## 2. 阶段 0 — 授权/冻结
+
+- Human 批准 B9 规则、Change ID、ADR 版本、Manifest 版本、五个正式路径。
 - 记录 Git HEAD `ebf898a4…`、branch、staged、6 diff、18 文件、freeze record hash。
 - 确认候选 hash `22d680e9…` 与接受对象一致。
 - 获取单写者锁（建议路径待批准）；失败 → `ABORTED`。
-- 退出：`PREPARED` 条件满足；未写正式文件。
+- 若任一 L0/L1/L4 正式路径意外已存在 → `ABORTED`，不得覆盖。
 
-## 2. 阶段 1 — 生成 L0/L1（staging）
+## 3. 阶段 1 — staging（不构成正式落地）
 
-- L0 Acceptance Record：
-  - Human decision、candidate hash、D01–D20/HDC、条件/残余、计划版本；
-  - 不引用最终 ADR/Manifest/Receipt hash；
-  - 计算 hash。
-- L1 Change Record Core（唯一 Formal Change Record）：
-  - Change ID、文件清单、计划 ADR/Manifest 版本、执行/回滚；
-  - 引用 L0 hash；
-  - 不引用最终 Manifest/Receipt hash；
-  - 计算 hash。
-- 状态：`PREPARED`；所有 staging 文件/hash 在 journal。
-- 失败：`ABORTED`；无正式写入。
+- 在受控 staging 目录生成 L0/L1：
+  - L0 Acceptance Record：Human decision、candidate hash、D01–D20/HDC、条件/残余、计划版本；不引用最终 ADR/Manifest/Receipt hash。
+  - L1 Change Record Core：Change ID、五层文件清单/正式路径、计划版本、执行/回滚；引用 **L0 final hash**；不引用最终 Manifest/Receipt hash。
+- 计算 staging hashes，写 journal。
+- 状态：`PREPARED`。
+- **staging 存在不等于 L0/L1 正式落地**；不得进入 LANDED 判断。
 
-## 3. 阶段 2 — L2 ADR final
+## 4. 阶段 2 — L0 正式落地
 
-- 将最终候选转为正式 Accepted ADR（版本待 Human）：
-  - Accepted 状态、Human decision、D01–D20/HDC、残余；
-  - 可引用 L0/L1 hash；
-  - 不引用 Manifest/Receipt hash。
-- 写入前备份原 ADR；写后 hash；journal `applied:L2`。
-- 失败：`PARTIAL`；按 journal 恢复。
+- 目标：`docs/ADR_M2_064_ACCEPTANCE_RECORD.md`。
+- 前置：目标 `ABSENT`；staging L0 hash 固定。
+- 写入：
+  1. 同目录 temp 文件写入 L0 内容；
+  2. `fsync(temp)`；
+  3. `os.replace(temp, final)`；
+  4. 读取 final 计算 post_hash；
+  5. `os.path.exists(final) == true` 且 `post_hash == staging_hash`；
+  6. journal `applied:L0`, `pre=ABSENT`, `post=...`；
+  7. 保存 post-image/证据。
+- 失败：`PARTIAL`；若 final 不是本次 post_hash，`BLOCKED`，不覆盖。
+- L0 未成功，禁止写 L1。
 
-## 4. 阶段 3 — L3 Manifest overlay
+## 5. 阶段 3 — L1 正式落地
 
-- 基于 Manifest 1.2.5 生成 overlay（版本待 Human）：
-  - 引用 L2 final hash、L0 hash、L1 hash；
-  - **不引用 L4 Receipt hash**；
-  - 不嵌入自身 hash。
-- Manifest 最后写；写后计算外部 hash；journal `applied:L3`。
-- 不得先写 Manifest；不得忽略最终 hash。
-- 失败：`PARTIAL`；回滚 L2/L3。
+- 目标：`docs/ADR_M2_064_CHANGE_RECORD_CORE.md`。
+- 前置：L0 已正式存在且 hash 校验通过；L1 staging 内容包含 **L0 final hash**。
+- 写入：同目录 temp → fsync → `os.replace` → post_hash → exists → journal `applied:L1`。
+- L1 `pre=ABSENT`；post 必须等于 staging hash。
+- **L0 已落地、L1 未落地 = `PARTIAL`**。
+- 失败恢复：
+  - 若 L0 当前 hash == L0 post：可回滚 L0；
+  - 若 L0 被外部/未知修改：不覆盖，保留证据，`BLOCKED`；
+  - 未写 L0：`ABORTED`。
 
-## 5. 阶段 4 — L4 Landing Receipt
+## 6. 阶段 4 — L2 ADR final（强制引用 L0/L1）
 
-- 生成 Receipt：
-  - 引用 L2/L3/L0/L1 hash；
-  - 记录最终 Manifest 外部 hash；
-  - 无其他文件引用 Receipt。
-- 写后校验；journal `applied:L4`。
-- 全部通过：`LANDED`；否则 `PARTIAL`/`BLOCKED`。
-- Receipt 是终点；不得让 Manifest 反向引用。
+- 目标：`docs/adr/ADR-M2-064.md`。
+- 前置：L0/L1 正式存在并通过 hash；ADR 内容**必须**包含：
+  - L0 final SHA-256；
+  - L1 final SHA-256；
+  - Change ID / ADR 版本。
+- ADR 对 L0/L1 的引用是 **MANDATORY**，不是 optional。
+- 写入：备份原 ADR；同目录 temp → fsync → `os.replace`；post_hash；journal `applied:L2`。
+- 缺失/不匹配 L0/L1 hash → 不得写 ADR，`BLOCKED`。
+- 失败：`PARTIAL`；hash-gated 回滚。
 
-## 6. 状态机
+## 7. 阶段 5 — L3 Manifest Overlay
 
-| 状态 | 进入条件 | 可写入 | 退出 |
-| --- | --- | --- | --- |
-| `DRAFT` | 准备阶段 | 否 | `PREPARED`/`ABORTED` |
-| `PREPARED` | staging 完成、hash 记录 | 正式写入开始 | `APPLYING`/`ABORTED` |
-| `APPLYING` | L0/L1 已 staging，开始写 | 是 | `LANDED`/`PARTIAL` |
-| `PARTIAL` | 任一 hash/顺序/外部变化失败 | 停止 | `ROLLED_BACK`/`BLOCKED` |
-| `LANDED` | L0–L4 全部写入且 hash 校验 | 否 | 结束 |
-| `ROLLED_BACK` | 恢复 pre-hash 成功 | 否 | 结束 |
-| `BLOCKED` | 无法安全恢复/校验 | 否 | Human |
-| `ABORTED` | 未写正式文件 | 否 | 结束 |
+- 目标：`docs/M2_1_DESIGN_FREEZE_MANIFEST.md`（overlay，不改 18 份冻结文件）。
+- 前置：L0/L1/L2 正式存在且 hash 有效。
+- 内容引用：L2 final、L0 final、L1 final hash；**不引用 L4 Receipt**；不嵌入自身 hash。
+- 写入：备份 1.2.5；temp → fsync → `os.replace`；post_hash；journal `applied:L3`。
+- 不得先于 ADR/Record 写入；不得忽略最终 hash。
 
-## 7. 写入顺序与哈希
+## 8. 阶段 6 — L4 Landing Receipt（终点）
+
+- 目标：`docs/ADR_M2_064_LANDING_RECEIPT.md`。
+- 前置：L0–L3 正式存在且 hash 链有效。
+- Receipt 必须记录：
+  - L0/L1/L2/L3 正式路径与 final SHA-256；
+  - L3 的外部 Manifest hash；
+  - 每个文件的 `exists=true`；
+  - 验证时间/操作者/Change ID。
+- 写入：temp → fsync → `os.replace`；post_hash；journal `applied:L4`。
+- **Receipt 不引用自身 hash；Manifest 不引用 Receipt**。
+- Receipt 是终点；L4 失败 → `PARTIAL`/`BLOCKED`，不得称 LANDED。
+
+## 9. LANDED 必要条件
+
+`LANDED` 必须同时满足：
+
+1. L0 `docs/ADR_M2_064_ACCEPTANCE_RECORD.md` 存在；
+2. L1 `docs/ADR_M2_064_CHANGE_RECORD_CORE.md` 存在；
+3. L2 `docs/adr/ADR-M2-064.md` 存在；
+4. L3 `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` 存在；
+5. L4 `docs/ADR_M2_064_LANDING_RECEIPT.md` 存在；
+6. L0–L4 的 **final** SHA-256 链全部匹配；
+7. Receipt 记录 five `exists=true` 和全部 hash；
+8. 18 冻结文件/记录、6 diff/staged、Git HEAD 不变。
+
+**任一文件仅 staging 存在，不得判定 LANDED。**
+
+## 10. 状态机
+
+| 状态 | 进入条件 | 退出 |
+| --- | --- | --- |
+| `DRAFT` | 准备 | `PREPARED`/`ABORTED` |
+| `PREPARED` | staging 完成、hash 记录；**无正式写入** | `APPLYING`/`ABORTED` |
+| `APPLYING` | L0/L1 正式写入开始 | `LANDED`/`PARTIAL` |
+| `PARTIAL` | 部分正式文件写入/失败/外部变化 | `ROLLED_BACK`/`BLOCKED` |
+| `LANDED` | L0–L4 五份正式文件存在且 hash 链通过 | 结束 |
+| `ROLLED_BACK` | 恢复 pre-hash 成功 | 结束 |
+| `BLOCKED` | 无法安全恢复/校验 | Human |
+| `ABORTED` | 未写正式文件 | 结束 |
+
+## 11. 写入顺序/hash
 
 ```text
-L0 Acceptance (hash)
-  → L1 Core (refs L0)
-  → L2 ADR (refs L0/L1)
-  → L3 Manifest (refs L2/L0/L1)
-  → L4 Receipt (refs L3/L2/L0/L1)
+L0 (ABSENT -> post) 
+  -> L1 (refs L0)
+  -> L2 (MANDATORY refs L0/L1)
+  -> L3 (refs L2/L0/L1)
+  -> L4 (refs L3/L2/L0/L1)
 ```
 
-- 每步 journal：`state`, `file`, `pre_hash`, `post_hash`, `timestamp`.
-- 下一步前复核上一步 post_hash。
-- Manifest 不包含自身 hash/Receipt hash。
-- Receipt 单向引用 Manifest。
-- 不存在 SHA-256 环。
+- 每步 journal：`state`, `layer`, `final_path`, `pre_hash` (`ABSENT` for new), `post_hash`, `exists`, `timestamp`。
+- 下一步前复核上一步 final path + post_hash。
+- Manifest 不包含自身/Receipt hash；Receipt 单向引用 Manifest。
+- 无 SHA-256 环。
 
-## 8. 回滚
+## 12. 回滚/PARTIAL
 
-1. 停止写入；标记 `PARTIAL`。
-2. 逐文件检查当前 hash：
-   - 等于 `pre_hash`：未改，跳过；
-   - 等于本次 `post_hash`：可逆序恢复；
-   - 两者都不等：外部/未知修改，**不得覆盖**，保留 evidence，`BLOCKED`。
-3. 按 L4 → L3 → L2 → L1/L0 实际写入逆序恢复。
-4. 校验 pre_hash；18 文件/record 不变。
-5. 成功 `ROLLED_BACK`；无法区分/失败 `BLOCKED`。
-5. 不自动重试；需 Human 授权。
+- L0 已落地、L1 未落地：`PARTIAL`；只回滚 L0（当前 hash == L0 post）；否则 `BLOCKED`。
+- L1/L2/L3/L4 部分：逆序检查；只恢复当前 hash == 本次 post 的文件；pre-hash/未知外部修改不覆盖。
+- 恢复后校验 pre_hash；成功 `ROLLED_BACK`；无法确认 `BLOCKED`。
+- 不自动重试；需 Human 授权。
 
-## 9. 单写者/外部写者
+## 13. 并发边界
 
-- 应用层 `flock` 锁（路径待批准）；**协作式**，只约束遵守协议的进程。
-- 每步前/后 hash 比对；外部变化 → 停止，保留 evidence，进入 `PARTIAL`。
-- 单文件写入：同目录 temp + fsync + `os.replace`；多文件不是原子事务。
-- **不可消除竞态**：检查与 `os.replace` 之间外部写者仍可改动；可能覆盖外部修改或写后才发现。协议只能检测/停止/保留证据，不能彻底防止。
-- 冲突：不继续；复制当前目标/证据；`PARTIAL`；恢复只覆盖当前 hash 等于本次 `post_hash` 的文件；外部/未知 hash 不覆盖，`BLOCKED`。
-- 禁止并行正式落地。
-- 锁文件/实现属提案，不修改正式规范。
+- `flock` 协作式；外部写者可能绕过。
+- 单文件 temp+fsync+`os.replace`；多文件非原子。
+- hash 检查与 replace 之间竞态不可消除；R-19。
+- 冲突：停止、保留 evidence、`PARTIAL`；恢复不覆盖未知 hash。
 
-## 10. 成功标准
-
-- L0–L4 全部存在且 hash 链一致；
-- Manifest 无 Receipt/自身 hash；
-- 18 文件/record 不变；
-- 6 diff/staged 不变/空；
-- Git HEAD 不变；
-- A1/065/ISO 未修改；
-- 正式 ID/版本与 Human 一致。
-
-## 11. 非本变更
+## 14. 非本变更
 
 - ADR-065 接受/doctor 修订；
 - ISOLATION errata；
@@ -131,10 +166,10 @@ L0 Acceptance (hash)
 - ADR 索引 #16 更新；
 - D17 runtime 规范；
 - A1.1 授权；
-- Git commit（本任务禁止）。
+- Git commit。
 
-## 12. 结论
+## 15. 结论
 
-- 方案可执行但**未授权**。
-- 多文件写入不是原子事务；journal/backup 是恢复机制。
-- 需 Human 批准 B9 规则/ID/版本/路径/写入。
+- L0/L1 的 staging→formal 步骤、hash、journal、PARTIAL/恢复、Receipt 验收已明确。
+- 所有正式路径仍是 **PROPOSAL / NOT APPROVED**；未创建任何正式记录。
+- `LANDED` 要求 L0–L4 五份正式文件全部存在，staging 不算。
