@@ -2,9 +2,9 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — R4 dependency/order** |
+| 性质 | **PREP ONLY — R4.1 dependency/order** |
 | 日期 | 2026-12-13 |
-| 版本 | R4 |
+| 版本 | R4.1 |
 | 结论 | 记录五层单向依赖；无 SHA-256 环 |
 | 不修改 | 任何正式文件 |
 
@@ -17,31 +17,48 @@
 | Primary Execution Sequence | 5 | 4 | 正式文件生成/写入顺序 |
 | Complete Hash Reference DAG | 5 | 10 | hash 引用/machine-check |
 
-## 1. 记录依赖图（Primary）
+## 1. Primary Execution Sequence
+
+**Candidate `22d680e9` 是 L0 的外部输入，不是五节点 DAG 成员，不计入任何节点/边。**
 
 ```mermaid
-flowchart TD
-  CAND[Candidate 22d680e9] --> ACC[L0 Acceptance Record]
-  ACC --> CORE[L1 Change Record Core / Formal Change Record]
-  CORE --> ADR[L2 ADR-064 final]
-  ACC --> ADR
-  ADR --> MAN[L3 Manifest Overlay]
-  ACC --> MAN
-  CORE --> MAN
-  MAN --> REC[L4 Landing Receipt]
-  ADR --> REC
-  ACC --> REC
-  CORE --> REC
+flowchart LR
+  L0[L0 Acceptance Record] --> L1[L1 Change Record Core]
+  L1 --> L2[L2 ADR-064 final]
+  L2 --> L3[L3 Manifest Overlay]
+  L3 --> L4[L4 Landing Receipt]
 ```
 
-- 箭头方向 = hash 引用方向。
-- 没有任何从 Receipt 回到 Manifest/ADR/Core/Acceptance 的边。
-- Manifest 不包含 Receipt hash；Receipt 包含 Manifest hash。
-- **无环**。
+- Primary：**5 nodes / 4 edges**。
+- 仅表示正式文件生成/写入顺序：L0→L1→L2→L3→L4。
+- 不含 Candidate，也不含完整 hash 引用边。
+- 箭头方向 = 写入顺序，不是完整 hash DAG。
+
+### External Input（not a node）
+
+- Candidate：`22d680e9…`；由 L0 读取。
+- **不是 DAG 节点，不计入 Primary/Complete 的节点或边数。**
+- 不绘制图内边；避免被误计为图节点。
 
 ---
 
 ## 1.1 Complete Hash Reference DAG
+
+**5 nodes / 10 edges**。这是 hash 引用图；与 Primary 分离。
+
+```mermaid
+flowchart LR
+  L0[L0 Acceptance Record] --> L1[L1 Change Record Core]
+  L0 --> L2[L2 ADR-064 final]
+  L1 --> L2
+  L0 --> L3[L3 Manifest Overlay]
+  L1 --> L3
+  L2 --> L3
+  L0 --> L4[L4 Landing Receipt]
+  L1 --> L4
+  L2 --> L4
+  L3 --> L4
+```
 
 | 源 | 目标 |
 | --- | --- |
@@ -60,8 +77,9 @@ flowchart TD
 {"nodes":["L0","L1","L2","L3","L4"],"primary_edges":[["L0","L1"],["L1","L2"],["L2","L3"],["L3","L4"]],"hash_edges":[["L0","L1"],["L0","L2"],["L1","L2"],["L0","L3"],["L1","L3"],["L2","L3"],["L0","L4"],["L1","L4"],["L2","L4"],["L3","L4"]]}
 ```
 
-- Primary 4 边；Complete 10 边；Complete 包含 Primary。
-- L0–L4 正式文件当前 ABSENT；本次为候选引用契约验证。
+- Complete 包含 Primary（4/10）。
+- Primary 与 Complete 的节点/边数分别验证。
+- L0–L4 正式文件当前 ABSENT；本次验证候选引用契约。
 - Complete DAG 必须 `cycle=false`。
 
 ## 2. 工程依赖图
@@ -110,10 +128,16 @@ flowchart TD
 
 | 边 | 类型 | 含义 |
 | --- | --- | --- |
-| Human→L0 | Decision | Human ACCEPT WITH CONDITIONS |
-| L0→L1 | Hash | Core 引用 Acceptance 的 final hash |
-| L1→L2 | Hash | ADR **强制引用** L0/L1 final hash |
+| Human→L0 | Decision | Human ACCEPT WITH CONDITIONS（外部输入） |
+| L0→L1 | Hash | Core 引用 Acceptance final hash |
+| L0→L2 | Hash | ADR 强制引用 Acceptance final |
+| L1→L2 | Hash | ADR 强制引用 Core final |
+| L0→L3 | Hash | Manifest 引用 Acceptance |
+| L1→L3 | Hash | Manifest 引用 Core |
 | L2→L3 | Hash | Manifest 引用 ADR |
+| L0→L4 | Hash | Receipt 引用 Acceptance |
+| L1→L4 | Hash | Receipt 引用 Core |
+| L2→L4 | Hash | Receipt 引用 ADR |
 | L3→L4 | Hash | Receipt 引用 Manifest |
 | L2→A1.1 | Phase | ADR-064 accepted 是 A1.1 前置；仍需授权 |
 | ADR-065→A1.1 | Phase | 065 未接受；LL8 规则不能完成 |
