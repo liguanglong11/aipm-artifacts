@@ -68,7 +68,7 @@ L0 Acceptance Record
 | --- | --- | --- | --- |
 | L0 Acceptance | Human decision、candidate hash、条件、计划版本 | candidate `22d680e9…`（外部输入） | final ADR/Manifest/Receipt |
 | L1 Core | Change ID、文件清单、计划版本、执行契约 | L0 hash | final Manifest/Receipt |
-| L2 ADR final | Accepted ADR 内容/版本 | L0/L1 hash（可选） | Manifest/Receipt |
+| L2 ADR final | Accepted ADR 内容/版本 | **L0/L1 final hash（MANDATORY）** | Manifest/Receipt |
 | L3 Manifest Overlay | 版本、ADR/Acceptance/Core hash | L2 hash + L0/L1 hash | Receipt hash、自身 hash |
 | L4 Receipt | 最终收据 | L2/L3/L0/L1 hash | 无（终点） |
 
@@ -93,11 +93,23 @@ L0 Acceptance Record
 
 ---
 
+## 4.5 正式路径（PROPOSED）
+
+| 层 | 路径 |
+| --- | --- |
+| L0 | `docs/ADR_M2_064_ACCEPTANCE_RECORD.md` |
+| L1 | `docs/ADR_M2_064_CHANGE_RECORD_CORE.md` |
+| L2 | `docs/adr/ADR-M2-064.md` |
+| L3 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` |
+| L4 | `docs/ADR_M2_064_LANDING_RECEIPT.md` |
+
+L0/L1/L4 当前不存在；路径/写入待 Human。
+
 ## 5. 写入顺序
 
 1. 生成 L0 Acceptance（固定 hash）；
 2. 生成 L1 Core（引用 L0 hash）；
-3. 生成 L2 ADR final（引用 L0/L1，可选）；
+3. 生成 L2 ADR final（**强制**引用 L0/L1 final hash）；
 4. 生成 L3 Manifest overlay（引用 L2/L0/L1）；
 5. 生成 L4 Receipt（引用 L3/L2/L0/L1）。
 - **Manifest 在 ADR/Record 之后**；Receipt 最后。
@@ -134,7 +146,7 @@ PREPARED → ABORTED
 - 每写一文件：journal `applied:<layer>:hash`；下一文件前复核前一 hash。
 - 任一 hash 不一致/外部写入：进入 `PARTIAL`，停止；不得继续。
 - 恢复：逆序恢复，校验 pre-hash；成功 `ROLLED_BACK`，失败 `BLOCKED`。
-- `LANDED` 仅在 Receipt 写入并校验后；Receipt 未完成不得称 `LANDED`。
+- `LANDED` 仅在 L0–L4 五份正式文件全部存在、hash 链通过且 Receipt 写入后；staging 不算。
 - 不将多文件写入描述为原子事务。
 
 ## 7. 单写者/外部写者
