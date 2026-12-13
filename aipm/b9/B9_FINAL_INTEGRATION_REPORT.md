@@ -108,6 +108,14 @@ D17 runtime spec gap → full runtime contract
 - 检查外部依赖：065/ISO/D17 保留。
 - 红队未发现授权越界；发现并修正了 R1 之前的 Manifest↔Record 循环。
 
+### R2 红队发现与修复
+
+1. **Core/Formal 身份冲突**：发现第二个未纳入五层的 Formal Change Record 行；已合并为 L1 唯一正式记录。
+2. **D17 过度阻断**：发现“整个 A1.1 阻断”会误伤参数无关工作；已拆分为参数无关/参数相关/A1.2。
+3. **flock 过度承诺**：发现“锁+hash 可防止外部写者”的暗示；已改为协作式锁 + 不可消除竞态 R-19。
+4. **回滚覆盖外部修改**：发现逆序恢复可能覆盖外部/未知内容；已改为 hash-gated 恢复，未知 hash 保留证据并 `BLOCKED`。
+5. **状态机完整性**：确认 `DRAFT/PREPARED/APPLYING/PARTIAL/LANDED/ROLLED_BACK/BLOCKED/ABORTED` 全可达且终止态明确。
+
 ## 8. 最终回答
 
 1. B9 规则核验完整？ **YES（现状=规则缺口；B9 未批准）**。
