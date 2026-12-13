@@ -2,7 +2,7 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 性质 | **PREP ONLY — R1 execution plan；不执行** |
+| 性质 | **PREP ONLY — R2 execution plan；不执行** |
 | 日期 | 2026-12-13 |
 | 前置 | B9 规则/ID/版本/路径批准 + 正式写入授权 |
 | 范围 | ADR-064 接受落地（不含 065/ISO/A1 计划） |
@@ -25,7 +25,7 @@
   - Human decision、candidate hash、D01–D20/HDC、条件/残余、计划版本；
   - 不引用最终 ADR/Manifest/Receipt hash；
   - 计算 hash。
-- L1 Change Record Core：
+- L1 Change Record Core（唯一 Formal Change Record）：
   - Change ID、文件清单、计划 ADR/Manifest 版本、执行/回滚；
   - 引用 L0 hash；
   - 不引用最终 Manifest/Receipt hash；
@@ -94,15 +94,22 @@ L0 Acceptance (hash)
 ## 8. 回滚
 
 1. 停止写入；标记 `PARTIAL`。
-2. 逆序恢复 L4（如存在）→ L3 → L2 → L1/L0（按实际写入）。
-3. 校验 pre_hash；18 文件/record 不变。
-4. 成功 `ROLLED_BACK`；失败 `BLOCKED`。
+2. 逐文件检查当前 hash：
+   - 等于 `pre_hash`：未改，跳过；
+   - 等于本次 `post_hash`：可逆序恢复；
+   - 两者都不等：外部/未知修改，**不得覆盖**，保留 evidence，`BLOCKED`。
+3. 按 L4 → L3 → L2 → L1/L0 实际写入逆序恢复。
+4. 校验 pre_hash；18 文件/record 不变。
+5. 成功 `ROLLED_BACK`；无法区分/失败 `BLOCKED`。
 5. 不自动重试；需 Human 授权。
 
 ## 9. 单写者/外部写者
 
-- 应用层 `flock` 锁（路径待批准）。
-- 每步前/后 hash 比对；外部变化 → 停止/回滚。
+- 应用层 `flock` 锁（路径待批准）；**协作式**，只约束遵守协议的进程。
+- 每步前/后 hash 比对；外部变化 → 停止，保留 evidence，进入 `PARTIAL`。
+- 单文件写入：同目录 temp + fsync + `os.replace`；多文件不是原子事务。
+- **不可消除竞态**：检查与 `os.replace` 之间外部写者仍可改动；可能覆盖外部修改或写后才发现。协议只能检测/停止/保留证据，不能彻底防止。
+- 冲突：不继续；复制当前目标/证据；`PARTIAL`；恢复只覆盖当前 hash 等于本次 `post_hash` 的文件；外部/未知 hash 不覆盖，`BLOCKED`。
 - 禁止并行正式落地。
 - 锁文件/实现属提案，不修改正式规范。
 
