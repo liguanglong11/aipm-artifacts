@@ -33,7 +33,7 @@
 | --- | --- | --- | --- | --- |
 | L0 | Acceptance Record | 正式落地前，Human 决策后 | 候选 hash、D01–D20/HDC、条件、计划版本 | 最终 ADR/Manifest/Receipt hash |
 | L1 | Change Record Core（唯一 Formal Change Record） | 落地前 | Acceptance hash、文件清单、计划版本/ID | 最终 Manifest/Receipt hash |
-| L2 | ADR-064 final | 落地写 | Acceptance/Core（可选引用） | Manifest/Receipt hash |
+| L2 | ADR-064 final | 正式写 | **必须引用 L0/L1 final hash（MANDATORY）** | Manifest/Receipt hash |
 | L3 | Manifest Overlay | L2 之后 | ADR final hash、Acceptance/Core hash | Receipt hash、自身 hash |
 | L4 | Landing Receipt | L3 之后 | ADR/Acceptance/Core/Manifest hash | 无（终止节点） |
 
@@ -46,6 +46,18 @@
 - Acceptance/Core 不引用最终 Manifest。
 
 ---
+
+## 1.1 正式路径（PROPOSED，未创建）
+
+| 层 | 正式路径 |
+| --- | --- |
+| L0 | `docs/ADR_M2_064_ACCEPTANCE_RECORD.md` |
+| L1 | `docs/ADR_M2_064_CHANGE_RECORD_CORE.md` |
+| L2 | `docs/adr/ADR-M2-064.md` |
+| L3 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` |
+| L4 | `docs/ADR_M2_064_LANDING_RECEIPT.md` |
+
+所有 L0/L1/L4 路径当前 **ABSENT**；L2/L3 存在但未落地接受。路径待 Human 批准。
 
 ## 2.1 身份结论
 
@@ -60,6 +72,14 @@
 | LL8 规则/原语 | 否 | 规则可做 |
 | 连接初始化/PRAGMA/WAL/sync/isolation 值 | 是 | DEFERRED |
 | A1.2 runtime/运营 | 是（完整） | 阻断至规范补齐 |
+
+## 2.3 L0/L1 正式落地
+
+- L0/L1 从 staging 生成，分别写入上述正式路径；
+- 每文件：同目录 temp + fsync + `os.replace` + post-hash + `exists`；
+- 新文件 `pre=ABSENT`；L0 先写，L1 必须引用 L0 final hash；
+- L0 已落地、L1 未落地 = `PARTIAL`；只回滚当前 hash 等于本次 post 的文件；未知外部 hash 不覆盖，`BLOCKED`；
+- **staging 不等于正式落地**；`LANDED` 必须 L0–L4 五份正式文件存在且 hash 链通过。
 
 ## 3. 不修改的理由
 
