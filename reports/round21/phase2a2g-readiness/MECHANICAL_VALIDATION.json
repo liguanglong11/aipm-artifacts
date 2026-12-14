@@ -1,0 +1,320 @@
+{
+  "phase": "Round 21 Phase 2A.2F",
+  "check_count": 17,
+  "checks": [
+    {
+      "check": "70 unique source_ids",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "seven validation records each",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all validation statuses PLANNED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "R10 evidence keys present",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "R11 applicability keys present",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "no PASSED/NA currently",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all independent NOT_STARTED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all 70 NOT_READY",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all 70 BLOCKED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all human NOT GRANTED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "no ALLOWED; fully_verified=0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "R13 10/10",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "R14 12/12",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "R15 5/5",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "gate 3/3",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "R16/R17 strict binding tests 12/12",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "count consistency 17",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "errors": [],
+  "adversarial_count": 42,
+  "adversarial_passed": 42,
+  "adversarial_tests": [
+    {
+      "test": "R13-T1 resolve real immutable evidence bytes+SHA",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R13-T2 same path two commits different bytes",
+      "pass": true,
+      "detail": "ba0dea35 vs 3642d68"
+    },
+    {
+      "test": "R13-T3 nonexistent commit rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R13-T4 wrong path rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R13-T5 directory rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R13-T6 traversal rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R13-T7 absolute path rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R13-T8 worktree mutation does not alter object",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R13-T9 malformed commit rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R13-T10 wrong SHA rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T11 real PASSED semantic true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T12 real FAILED rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T13 external source mismatch",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T14 external validation mismatch",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T15 external PASSED internal FAILED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T16 missing validation_result",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T17 missing scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T18 plain doc rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T19 wrong internal source",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T20 wrong internal validation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T21 mixed FAILED record",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R14-T22 other-site records only",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R15-T23 acceptance valid",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R15-T25 internal records not all seven",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R15-T26 acceptance other source",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R15-T27 acceptance internal FAILED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R15-T24 external covered_validations missing one",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "T28 full real evidence READY",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "T29 any PLANNED blocks",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "T30 human not granted blocks",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R16-1 normal records mixed other source_id",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R16-2 correct record plus extra other source record",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R16-3 acceptance records mixed other source_id",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R16-4 normal records mixed other validation_id",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R16-5 acceptance duplicate validation_id",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R16-6 record missing record_id",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R16-7 record missing evidence",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R16-8 record_id empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R16-9 evidence empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R17-10 external PASSED internal FAILED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R17-11 external FAILED internal PASSED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "test": "R17-12 evidence_ref does not match evidence_path",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "current_state": {
+    "site_readiness": {
+      "NOT_READY": 70
+    },
+    "legacy_deletion_gate": {
+      "BLOCKED": 70
+    },
+    "independent_acceptance": {
+      "NOT_STARTED": 70
+    },
+    "human_authorization": {
+      "NOT GRANTED": 70
+    }
+  }
+}
