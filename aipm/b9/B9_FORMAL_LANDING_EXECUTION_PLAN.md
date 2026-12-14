@@ -94,13 +94,14 @@
 - journal intent（operation=UPDATE, pre_state=PRESENT, pre_hash, expected_post_hash, temp identity）→ fsync(journal_fd)。
 - backup → fsync → fsync backup parent → 重读 backup，SHA-256 == pre_hash → journal BACKUP_VERIFIED + backup hash → fsync(journal_fd)。
 - replace 前再次读取 target == pre_hash；否则 STOP。
-- os.replace → fsync(parent) → final == expected_post_hash → evidence fsync → journal verified → fsync(journal_fd)。
+- **same-FD final reread/hash**：紧接着从持有的同一 temp FD 重读完整内容，重新计算 SHA-256 并验证等于 expected_post_hash；不匹配 STOP，不得 os.replace。
+- 只有上述步骤全部成功，才允许 os.replace → fsync(parent) → final == expected_post_hash → evidence fsync → journal verified → fsync(journal_fd)。
 
 ## 7. 阶段 5 — L3 UPDATE
 
 - target：`docs/M2_1_DESIGN_FREEZE_MANIFEST.md`；pre_hash = `b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a`。
 - 内容为 Manifest 1.2.6 overlay；引用 L2/L0/L1；不引用 L4/自身。
-- 执行同 L2 的 UPDATE 协议（完整 pre_hash、backup 重读验证、replace 前复核）。
+- 执行同 L2 的 UPDATE 协议；target precondition 后、os.replace 前必须执行同一 temp FD 的 final reread/hash；不匹配 STOP。
 - 18 份冻结文件/记录不得修改。
 
 ## 8. 阶段 6 — L4 CREATE
