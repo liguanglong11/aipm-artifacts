@@ -20,11 +20,11 @@
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `b10aad9fc81c50cd5ad52de697bf3fea6002e7b727b731979947b370bab050c4` |
-| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `3ac995ac32f3890120a7d51687c3120d77a2b2177d997603abf8738c81755808` |
-| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `ae8fb07918d887430dab49d98d226330db9c2744044792fb2ebf20fc6a8f263b` |
-| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `b3be5ed6b0f484a1254e3b98072c6e5ca72b2d355041d70dc50ebea8e04c5270` |
-| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `ddaf4f1acbdb88933dda05cea4dcc89258c6125c45f3debbf9272f81cbfa4f98` |
+| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `4741df8488d802a374b20d7b3fc3f053377161a1a3381b5ce18a55c98256136c` |
+| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `52c0f02b21456b5fe938402322dc663f084bc27e22f71fa7839b8bf658ecb424` |
+| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `aafc57168804aab6b0645ac6e965f278b5861fdbad4d787f2632b5d1c95ef567` |
+| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `28c278a0f6beb88bc13558dda389b3cc3ecff01b07b82f458120b3f741e1aa4d` |
+| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `f63b6b7976040c8a9602a7dbc64906981ec4bd1e5ec66c932c1020802533fb0b` |
 
 修复前的历史版本中的 `R-19 NOT ACCEPTED` 仅作为历史；修复后的五份文件与本请求均记录 2026-12-14 Human 的 R-19 接受决定。其他规则/路径/版本继续沿用。
 
@@ -39,7 +39,7 @@
 | L0–L4 五层正式文件路径 | **APPROVED** |
 | ADR Index #16 历史索引保留方案 | **APPROVED** |
 | R-19 residual risk acceptance | **ACCEPTED（Human 2026-12-14；残余不消除）** |
-| R-23 temp content residual risk acceptance | **ACCEPTED BY HUMAN — 2026-12-14 / RECORD_VERIFICATION_PENDING** |
+| R-23 temp content residual risk acceptance | **ACCEPTED BY HUMAN — 2026-12-14 / CHATGPT_INDEPENDENT_CONTENT_VERIFICATION_PASS** |
 | B9 formal landing write authorization | **PENDING HUMAN FINAL APPROVAL** |
 | A1.1 implementation authorization | **NOT AUTHORIZED** |
 | M2.1 freeze baseline | **UNCHANGED** |
@@ -64,10 +64,10 @@
 - 接受 R-23 不代表风险消失。
 - 接受 R-23 不代表批准 B9 正式落地。
 - 若未获得 Human 明确接受：Precheck 必须 FAIL，正式落地不得开始。
-- **当前状态：ACCEPTED BY HUMAN — 2026-12-14 / RECORD_VERIFICATION_PENDING。**
+- **当前状态：ACCEPTED BY HUMAN — 2026-12-14 / CHATGPT_INDEPENDENT_CONTENT_VERIFICATION_PASS。**
 - Human 原始决定：**“我明确接受 R-23-v1 残余风险。该接受仅针对风险决策，不授权 B9 正式落地，也不授权 A1.1。请继续执行接受记录准备和后续独立核验。”**
-- 独立证据：`aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md`；fixed commit `e9a4b3e044825a42266616f88cd71e42d96027e4`；URL https://github.com/liguanglong11/aipm-artifacts/blob/e9a4b3e044825a42266616f88cd71e42d96027e4/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md；SHA-256 `9538abebd9d4be460785b4ba678c14580039460fa61ad636b0227cadc1589628`。
-- 记录已准备；**PENDING CHATGPT INDEPENDENT VERIFICATION**。Human 已接受 R-23，不等于风险消失，也不等于正式落地授权。
+- 独立证据：`aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md`；fixed commit `ea66938376498fd6757a32cb3d7bb036aba8c3fd`；URL https://github.com/liguanglong11/aipm-artifacts/blob/ea66938376498fd6757a32cb3d7bb036aba8c3fd/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md；SHA-256 `bd9b18e0800ea1e4a4a2b572de94c6ec844d90ab7a40fb049aae3222c4c63928`。
+- 记录已准备；**CHATGPT INDEPENDENT CONTENT VERIFICATION PASS — 2026-12-14**（ChatGPT checked fixed-commit online text and cross-file references; did not independently recompute the seven-file SHA-256.）。Human 已接受 R-23，不等于风险消失，也不等于正式落地授权。
 
 ## 3. 正式落地文件清单
 
@@ -228,7 +228,7 @@ PREPARED → ABORTED
 
 - [ ] Human 已批准 B9 规则/Change ID/ADR 1.0.0/Manifest 1.2.6/五层路径/ADR 索引方案。
 - [ ] R-19 Human 接受已记录（2026-12-14）；仍理解风险未消除。
-- [x] R-23-v1 Human 风险接受已记录（2026-12-14）；接受记录核验仍 PENDING。
+- [x] R-23-v1 Human 风险接受已记录（2026-12-14）；ChatGPT independent content verification PASS; SHA-256 of seven files not independently recomputed.
 - [ ] 候选源完整 hash：`22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f`。
 - [ ] L0/L1/L4：ABSENT。
 - [ ] L2 pre：`71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3`。
@@ -280,9 +280,9 @@ Scope: L0–L4 only; no A1.1; no ADR-065/ISOLATION changes; no baseline change.
 ## 11. Request Status
 
 - 审议材料：**SELF_REVIEW_PASS**
-- Precheck：**FAIL — R-23 RECORD_VERIFICATION_PENDING; FINAL B9 WRITE AUTHORIZATION NOT GRANTED**
+- Precheck：**FAIL — FINAL B9 WRITE AUTHORIZATION NOT GRANTED; OTHER REQUIRED CHECKS INCOMPLETE**
 - R-19：**ACCEPTED（Human 2026-12-14；残余未消除）**
-- R-23：**ACCEPTED BY HUMAN — 2026-12-14 / RECORD_VERIFICATION_PENDING**
+- R-23：**ACCEPTED BY HUMAN — 2026-12-14 / CHATGPT_INDEPENDENT_CONTENT_VERIFICATION_PASS**
 - B9 formal landing：**PENDING HUMAN FINAL APPROVAL / NOT AUTHORIZED**
 - A1.1：**NOT AUTHORIZED**
 - M2.1 baseline：**UNCHANGED**
