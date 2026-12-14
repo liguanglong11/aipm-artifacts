@@ -160,7 +160,7 @@ journal_state, execution_state, timestamp
 
 - **不得在 replace 后才首次计算或持久化 expected_post_hash。**
 - hash 相等不构成绝对所有权；恢复必须结合 change_id/layer/operation/target/pre_hash/expected_post_hash/temp identity/backup/journal/actual hash。
-- **R-23**：同 inode/size 不保证 content 不变；同用户/root 外部写者可改写 temp。staging dir 0700、随机名、保持 FD、no-replace 前重读 hash 只能降低风险；最终 hash 不匹配时 BLOCKED，不能保证绝对不可变。
+- **R-23**：同 inode/size 不保证 content 不变；同用户/root 外部写者可改写 temp。staging dir 0700、随机名、保持 FD、no-replace 前重读 hash 只能降低风险；最终 hash 不匹配时 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。不能保证绝对不可变。
 - 无法证明归属：`BLOCKED`，不得自动删除/覆盖。
 - 多文件写入不是单一原子事务。
 
@@ -173,7 +173,7 @@ journal_state, execution_state, timestamp
 | D14 | 显式 principal ID allowlist；无法识别 fail closed；macOS ACL 未完成验证 |
 | D16 | ADR-065/ISOLATION doctor 修订是外部依赖；ADR-064 不重定义锁顺序 |
 | D17 | WAL/sync/isolation 参数 SPEC GAP；不补值、不宣称闭合 |
-| R-23 | temp 同 inode/size 内容可变；重读/最终 hash 只能检测，不能绝对防止；不匹配 BLOCKED；**Human acceptance PENDING** |
+| R-23 | temp 同 inode/size 内容可变；重读/最终 hash 只能检测，不能绝对防止；不匹配 BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。**Human acceptance PENDING** |
 | HDC-1…5 | 保持批准状态 |
 | HDC-6 | DEFERRED / SPEC GAP |
 
