@@ -1,0 +1,48 @@
+{
+  "phase": "Round 21 Phase 2A.4 Stage R evidence validation",
+  "checks": [
+    {
+      "check": "T01 490 slots = 70x7 all PLANNED",
+      "pass": true
+    },
+    {
+      "check": "T03 six distinct sites present",
+      "pass": true
+    },
+    {
+      "check": "T04 70 sites unique + batch counts",
+      "pass": true
+    },
+    {
+      "check": "T05 70 site provenance and field counts",
+      "pass": true
+    },
+    {
+      "check": "T06 42=39 resolver +3 gate all pass",
+      "pass": true
+    },
+    {
+      "check": "T06 gate state:70 NOT_READY/BLOCKED; 490 PLANNED; fully_verified 0",
+      "pass": true
+    },
+    {
+      "check": "8 Stage R completed, blockers remain OPEN",
+      "pass": true
+    },
+    {
+      "check": "11 primary files present",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "task_results": {
+    "T01-01": "COMPLETED_READONLY_PASS",
+    "T02-01": "COMPLETED_READONLY_PASS",
+    "T03-01": "COMPLETED_READONLY_PASS",
+    "T04-01": "COMPLETED_READONLY_PASS",
+    "T04-10": "COMPLETED_READONLY_PASS",
+    "T05-07": "COMPLETED_READONLY_PASS",
+    "T06-11": "COMPLETED_READONLY_PASS",
+    "T06-12": "COMPLETED_READONLY_PASS"
+  }
+}
