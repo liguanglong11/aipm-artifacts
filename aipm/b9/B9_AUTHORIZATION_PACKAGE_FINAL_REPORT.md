@@ -7,7 +7,7 @@
 | Change ID | `M2.1-CHG-20261214-01-ADR064` |
 | ADR-064 | 1.0.0 |
 | Manifest | 1.2.6 |
-| 状态 | **SELF_REVIEW_PASS（包）；R-19 已接受；R-23 HUMAN_ACCEPTED / RECORD_VERIFICATION_PENDING；正式落地 PENDING / NOT AUTHORIZED** |
+| 状态 | **SELF_REVIEW_PASS（包）；R-19 已接受；R-23 HUMAN_ACCEPTED / CHATGPT_INDEPENDENT_CONTENT_VERIFICATION_PASS；正式落地 PENDING / NOT AUTHORIZED** |
 
 ---
 
@@ -87,7 +87,7 @@
 - 仅复核通过后：CREATE 使用 `renamex_np(RENAME_EXCL)`（失败回退 `link`；EEXIST STOP；均不可用 BLOCKED），UPDATE 使用 `os.replace`。
 - replace 后：parent fsync → final hash == expected_post_hash → post-evidence fsync → verified fsync(journal_fd)。
 - 不得 replace 后才首次计算 expected_post_hash；多文件不是原子事务。
-- R-23：同 inode/size 不保证 temp 内容不变；R-23 Human acceptance **ACCEPTED BY HUMAN — 2026-12-14**; record verification PENDING；**CREATE 和 UPDATE** 均须在各自最终写入前从同一 temp FD 完整重读并 SHA-256 校验；失败/不匹配 → STOP/BLOCKED，禁止任何最终写入（CREATE no-replace 与 UPDATE os.replace）。这是检测措施，不消除 R-23 残余风险。
+- R-23：同 inode/size 不保证 temp 内容不变；R-23 Human acceptance **ACCEPTED BY HUMAN — 2026-12-14**; ChatGPT independent content verification PASS；**CREATE 和 UPDATE** 均须在各自最终写入前从同一 temp FD 完整重读并 SHA-256 校验；失败/不匹配 → STOP/BLOCKED，禁止任何最终写入（CREATE no-replace 与 UPDATE os.replace）。这是检测措施，不消除 R-23 残余风险。
 - macOS 实测 RENAME_EXCL=4 与 link 对已存在目标 EEXIST；os.replace 会覆盖（仅 UPDATE）。
 - 无法证明归属或未知 hash：BLOCKED；不得仅凭存在删除 CREATE final。
 
@@ -154,13 +154,13 @@ journal_state, execution_state, timestamp
 | 字段 | 内容 |
 | --- | --- |
 | 风险性质 | 同 inode/size 的 temp 内容可变；同用户/root 可在 hash 后改写 temp |
-| 当前状态 | **ACCEPTED BY HUMAN — 2026-12-14 / RECORD_VERIFICATION_PENDING**（R-23-v1） |
+| 当前状态 | **ACCEPTED BY HUMAN — 2026-12-14 / CHATGPT_INDEPENDENT_CONTENT_VERIFICATION_PASS**（R-23-v1） |
 | 缓解措施 | CREATE 和 UPDATE 均在各自最终写入前从同一 temp FD 完整重读并校验 SHA-256；CREATE no-replace 防目标覆盖；失败/不匹配 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。 |
 | 缓解限制 | FD 重读/最终 hash 只能检测，不能绝对阻止；inode/size 不保证内容不变；不消除 R-23 |
 | Precheck FAIL 条件 | R-23 未接受、接受记录缺失/不可核验、或版本不匹配 R-23-v1 |
 | Human 决策 | **ACCEPTED BY HUMAN — 2026-12-14**；接受范围不扩大 |
-| Acceptance record | `aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md`；fixed commit `e9a4b3e044825a42266616f88cd71e42d96027e4`；URL https://github.com/liguanglong11/aipm-artifacts/blob/e9a4b3e044825a42266616f88cd71e42d96027e4/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md；SHA-256 `9538abebd9d4be460785b4ba678c14580039460fa61ad636b0227cadc1589628` |
-| Verification | **PENDING CHATGPT INDEPENDENT VERIFICATION** |
+| Acceptance record | `aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md`；fixed commit `ea66938376498fd6757a32cb3d7bb036aba8c3fd`；URL https://github.com/liguanglong11/aipm-artifacts/blob/ea66938376498fd6757a32cb3d7bb036aba8c3fd/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md；SHA-256 `bd9b18e0800ea1e4a4a2b572de94c6ec844d90ab7a40fb049aae3222c4c63928` |
+| Verification | **CHATGPT INDEPENDENT CONTENT VERIFICATION PASS — 2026-12-14**; ChatGPT checked fixed-commit online text and cross-file references; did not independently recompute the seven-file SHA-256. |
 
 Both CREATE and UPDATE require a final complete reread and SHA-256 verification from the same temp FD immediately before their respective final write operation. This is a detection measure only; it does not eliminate the residual R-23 risk.
 
@@ -177,10 +177,10 @@ Both CREATE and UPDATE require a final complete reread and SHA-256 verification 
 
 | 文件 | 字节 | SHA-256 | URL |
 | --- | ---: | --- | --- |
-| 授权包 | 12,915 | `b10aad9fc81c50cd5ad52de697bf3fea6002e7b727b731979947b370bab050c4` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@71f8648bfd4f4f48f717fdf5ffd299e72226b3a1/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
-| 预检矩阵 | 8,822 | `3ac995ac32f3890120a7d51687c3120d77a2b2177d997603abf8738c81755808` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@d7848f5258e90d98cce0c1742392655b84f9f83c/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
-| STOP/恢复方案 | 13,215 | `ae8fb07918d887430dab49d98d226330db9c2744044792fb2ebf20fc6a8f263b` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@4ab6ade68b0dffca10007b20b5008864b1fbdc3d/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
-| 执行计划（支持文件） | 14,779 | `b3be5ed6b0f484a1254e3b98072c6e5ca72b2d355041d70dc50ebea8e04c5270` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@29a054cd7fc4e7f04ef888c367c904e79720e46b/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
+| 授权包 | 13,096 | `4741df8488d802a374b20d7b3fc3f053377161a1a3381b5ce18a55c98256136c` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@2a6102c8788ae968153c188a342f1d755ed32916/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
+| 预检矩阵 | 9,003 | `52c0f02b21456b5fe938402322dc663f084bc27e22f71fa7839b8bf658ecb424` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@623eb3e6c954069fdcf97c299fc031b865a0be3a/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
+| STOP/恢复方案 | 13,360 | `aafc57168804aab6b0645ac6e965f278b5861fdbad4d787f2632b5d1c95ef567` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@d7b85b17be0bbb1fd2de7e8164aa1d27ca19a986/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
+| 执行计划（支持文件） | 15,038 | `28c278a0f6beb88bc13558dda389b3cc3ecff01b07b82f458120b3f741e1aa4d` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@9bf0f139b9c157268a3f5510e15f48f555c74ab7/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
 | 本报告 | — | — | 见最终交付记录（外部） |
 
 ## 10.1 本次引用修正
@@ -191,9 +191,9 @@ Both CREATE and UPDATE require a final complete reread and SHA-256 verification 
 ## 11. 状态
 
 - 准备包：**SELF_REVIEW_PASS**
-- Precheck：**FAIL — R-23 RECORD_VERIFICATION_PENDING; FINAL B9 WRITE AUTHORIZATION NOT GRANTED**
+- Precheck：**FAIL — FINAL B9 WRITE AUTHORIZATION NOT GRANTED; OTHER REQUIRED CHECKS INCOMPLETE**
 - R-19：**ACCEPTED（2026-12-14；风险未消除）**
-- R-23：**ACCEPTED BY HUMAN — 2026-12-14 / RECORD_VERIFICATION_PENDING**
+- R-23：**ACCEPTED BY HUMAN — 2026-12-14 / CHATGPT_INDEPENDENT_CONTENT_VERIFICATION_PASS**
 - 执行：**PENDING HUMAN FINAL APPROVAL / NOT AUTHORIZED**
 - 是否满足提交 ChatGPT 独立审查：**YES**
 - 是否允许正式落地：**NO — 等待 Human 最终写入授权**
