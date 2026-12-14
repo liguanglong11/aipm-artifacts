@@ -20,11 +20,11 @@
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `b5d4fc4b1ee03d326598ea47d25dedaf0f92cc84291841f2cf564f1116009911` |
+| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `85dec314adf1befc1dd77fd7b9ffc2b8fe5ae965de77014297b97863b2d53a62` |
 | `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `5ceb79d352cd9366ecb9faab28945ef1afe2d176aebc9b3d84fb1c8c1ffe8bdd` |
 | `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `034595ad73578150ccca40432349d0e1375659ff662dc732ce7af1512dbc1e13` |
 | `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `f89650a80c3e2824e67bcc059da5bffe8c3755f6c52355417ef84ae967cf830d` |
-| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `ca930967583da3e60b71c8b4eca0aae9d60c9cedd1f53a41da93ce96004b0a7e` |
+| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `f9951baa4336402e38cfdebf370f1f7dc431fbb013db6fb126f61477586b87fe` |
 
 修复前的历史版本中的 `R-19 NOT ACCEPTED` 仅作为历史；修复后的五份文件与本请求均记录 2026-12-14 Human 的 R-19 接受决定。其他规则/路径/版本继续沿用。
 
@@ -60,7 +60,7 @@
 
 - **Risk Version：R-23-v1**。
 - R-23 性质：同用户/root 仍可能在 hash 计算后修改 temp；保持 temp FD、同 FD 重读、最终 hash 只能检测，不能绝对阻止。
-- 检测到 temp/final hash 与 expected_post_hash 不匹配：必须 STOP/BLOCKED。
+- 检测到 temp/final hash 与 expected_post_hash 不匹配：必须 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 - 接受 R-23 不代表风险消失。
 - 接受 R-23 不代表批准 B9 正式落地。
 - 未获得 Human 明确接受：**Precheck 必须 FAIL，正式落地不得开始。**
@@ -163,7 +163,7 @@ journal_state, execution_state, timestamp
 - CREATE 首选 `renamex_np(..., RENAME_EXCL)`；不可用回退 `link+unlink`；两者失败/不可用 -> **BLOCKED**，不得降级为 os.replace。
 - 目标被外部创建：EEXIST -> STOP/PARTIAL，保留 temp/evidence，不覆盖。
 - temp 与 final 必须同父目录/同文件系统；保持 temp FD 打开，no-replace 前从同一 FD 重读并验证 hash；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。同 inode/size 不保证内容不变（R-23）。
-- 最终 hash 不匹配/无法证明归属 -> BLOCKED。
+- 最终 hash 不匹配/无法证明归属 -> BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 
 ### 5.3 Crash-point Matrix
 
@@ -262,7 +262,7 @@ PREPARED → ABORTED
 - HDC-6：DEFERRED；
 - R-19：**Human 已接受**，但 flock 协作式/TOCTOU 风险未消除；
 - R-22：L0–L4 尚未存在，实际正式文件字节验证只能在授权落地时进行；
-- R-23：同 inode/size 不保证 temp 内容不变；重读/最终 hash 只能检测，不能绝对防止同用户/root 改写；不匹配 -> BLOCKED。
+- R-23：同 inode/size 不保证 temp 内容不变；重读/最终 hash 只能检测，不能绝对防止同用户/root 改写；不匹配 -> BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 - ADR-065 仍 Candidate；A1.1 NOT AUTHORIZED。
 
 ## 10. Human 最终授权声明
