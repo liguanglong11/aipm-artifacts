@@ -78,10 +78,11 @@ timestamp
 1. 确认 target ABSENT；已存在 → STOP。
 2. temp 写 → fsync(temp)。
 3. 保持同一 temp FD，重读完整内容，计算完整 SHA-256 = expected_post_hash；验证 staging hash；不匹配 STOP，不得 no-replace。
-4. journal intent（operation=CREATE, pre_state=ABSENT, expected_post_hash, temp identity, layer, change_id）→ fsync(journal_fd)；no-replace 前从同一 FD 再重读 hash，不匹配 STOP。
+4. journal intent（operation=CREATE, pre_state=ABSENT, expected_post_hash, temp identity, layer, change_id）→ fsync(journal_fd)；仅首次创建 journal 时另 fsync(journal_parent_dir)。
 5. 再次确认 target 仍 ABSENT；否则 STOP。
-6. **CREATE no-replace**：`renamex_np RENAME_EXCL`；EEXIST STOP；ENOTSUP/EINVAL 回退 `link` → fsync parent → unlink(temp) → fsync parent；两者失败/不可用 BLOCKED；不得 os.replace。
-7. post-evidence fsync；journal POST_VERIFIED/VERIFIED → fsync(journal_fd)。
+6. **same-FD final reread/hash**：从同一 temp FD 重读完整内容并计算 SHA-256，与 expected_post_hash 比较；不匹配 STOP/BLOCKED，不得 no-replace。
+7. **CREATE no-replace**：`renamex_np RENAME_EXCL`；EEXIST STOP；ENOTSUP/EINVAL 回退 `link` → fsync parent → unlink(temp) → fsync parent；两者失败/不可用 BLOCKED；不得 os.replace。
+8. post-evidence fsync；journal POST_VERIFIED/VERIFIED → fsync(journal_fd)。
 
 ### 3.2 更新 L2/L3
 
@@ -169,6 +170,10 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 | fsync/replace/parent fsync 失败 | `PARTIAL` | 恢复/ BLOCKED |
 | CREATE no-replace EEXIST/不可用 | `BLOCKED` | 不覆盖；保留 temp/evidence |
 | R-19 接受缺失 | `ABORTED` | 不写入 |
+| R-23 未接受 | `ABORTED` | Precheck FAIL；不写入 |
+| R-23 接受记录缺失 | `ABORTED` | 不写入 |
+| R-23 接受记录不可核验 | `ABORTED` | 不写入 |
+| R-23 接受记录与 R-23-v1 版本不匹配 | `ABORTED` | 不写入 |
 | 恢复无法确认 pre-hash | `BLOCKED` | Human |
 
 ## 6.1 R-19 单独风险接受门
