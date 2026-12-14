@@ -123,25 +123,25 @@ replace 前必须持久化：
 change_id, layer, operation, target_path
 pre_state (ABSENT|PRESENT), pre_hash (ABSENT|64 hex)
 staging_hash (64 hex), expected_post_hash (64 hex)
-temp_path, temp_identity (dev/ino/size + temp content hash + open FD)
+temp_path, temp_identity (dev/ino/size + temp content hash; open FD held in-process, not journaled)
 backup_path (UPDATE; backup_hash at BACKUP_VERIFIED)
 journal_state, execution_state, timestamp
 ```
 
-### 5.1.2a CREATE no-replace（macOS）
+### 5.1.2 CREATE no-replace（macOS）
 
 - CREATE 禁止仅用“再次检查 ABSENT + os.replace”；必须原子 no-replace。
 - 首选 `renamex_np(temp, final, RENAME_EXCL)`；目标存在返回 `EEXIST`，STOP，不覆盖。
-- 若 `renamex_np` 不可用/不支持：回退 `link(temp, final)`；`EEXIST` 同样 STOP；成功后 `unlink(temp)`，并 fsync parent dir。
+- 若 `renamex_np` 不可用/不支持：回退 `link(temp, final)`；`EEXIST` 同样 STOP；成功后 `unlink(temp)` 并 fsync parent dir；`link` 失败/不可用 -> BLOCKED。
 - 二者均不可用或失败：CREATE **BLOCKED**，不得用 os.replace 降级。
 - macOS 实测（27.0.1）：`RENAME_EXCL=4` 对已存在目标返回 EEXIST；`os.link` 对已存在目标返回 EEXIST；`os.replace` 会覆盖（仅允许 UPDATE）。
 - 前提：temp 与 final 同一父目录/同一文件系统。
 
-### 5.1.2 统一顺序
+### 5.1.3 统一顺序
 
 1. 预检 target：CREATE 必须 ABSENT；UPDATE 当前 SHA-256 必须等于完整 `pre_hash`。
 2. 同目录 temp 写入，`fsync(temp_fd)`。
-3. 从同一个打开的 temp FD 读取精确字节，计算完整 SHA-256，验证等于 staging 内容 hash；该值即 `expected_post_hash`；保持 FD 打开并在 no-replace 前再次 fstat/重读 hash。
+3. 从同一个打开的 temp FD 读取精确字节，计算完整 SHA-256，验证等于 staging 内容 hash；该值即 `expected_post_hash`；保持 FD 打开，no-replace 前再次 fstat/重读 hash；若 hash != expected_post_hash，STOP，不得 no-replace。
 4. 写 journal `INTENT_PERSISTED`：包含 operation/pre_state/pre_hash/expected_post_hash/temp identity/backup_path（UPDATE；backup_hash 暂为 PENDING）；`fsync(journal)` + `fsync(journal_parent_dir)`。
 5. UPDATE：创建 backup，`fsync(backup)` + `fsync(backup_parent_dir)`；重新读取 backup，SHA-256 必须等于完整 `pre_hash`；journal `BACKUP_VERIFIED` + backup hash；fsync journal/dir。
 6. replace 前再次检查 target：CREATE 仍 ABSENT；UPDATE 仍等于完整 `pre_hash`；否则 STOP。
@@ -155,7 +155,7 @@ journal_state, execution_state, timestamp
 - 无法证明归属：`BLOCKED`，不得自动删除/覆盖。
 - 多文件写入不是单一原子事务。
 
-## 6. 条件、残余与外部依赖## 6. 条件、残余与外部依赖（必须进入正式记录）
+## 6. 条件、残余与外部依赖（必须进入正式记录）
 
 | 项 | 正式记录要求 |
 | --- | --- |
@@ -164,12 +164,13 @@ journal_state, execution_state, timestamp
 | D14 | 显式 principal ID allowlist；无法识别 fail closed；macOS ACL 未完成验证 |
 | D16 | ADR-065/ISOLATION doctor 修订是外部依赖；ADR-064 不重定义锁顺序 |
 | D17 | WAL/sync/isolation 参数 SPEC GAP；不补值、不宣称闭合 |
+| R-23 | temp 同 inode/size 内容可变；重读/最终 hash 只能检测，不能绝对防止；不匹配 BLOCKED |
 | HDC-1…5 | 保持批准状态 |
 | HDC-6 | DEFERRED / SPEC GAP |
 
 ## 6.1 R-19 风险接受（已获 Human 接受）
 
-- R-19：协作式 `flock`、外部写者、hash 检查与 `os.replace` 之间的不可消除 TOCTOU。
+- R-19：协作式 `flock`、外部写者、UPDATE `os.replace` 的 hash/replace TOCTOU；CREATE 目标覆盖由 RENAME_EXCL/link 防止；temp 内容见 R-23。
 - **B9 治理规则批准不等于 R-19 风险接受。**
 - Human 已于 2026-12-14 接受该残余风险；风险未消除。
 - 未获得单独风险接受：不得执行正式写入；`STOP`。
@@ -190,7 +191,7 @@ Human 若授权执行，仅允许：
 - 五个正式路径的 CREATE/UPDATE；
 - staging/journal/backup；
 - 按 L0→L1→L2→L3→L4 写入；
-- 失败时 hash-gated 回滚；
+- 失败时仅 UPDATE + 经校验 backup + Human 授权可恢复；CREATE 不自动回滚；
 - 生成 L4 Receipt。
 
 仍禁止：18 冻结、ADR-065/ISOLATION/A1 计划、产品/测试、SQL/Migration、A1.1、commit。
