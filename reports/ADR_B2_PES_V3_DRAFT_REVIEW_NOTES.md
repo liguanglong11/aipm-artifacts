@@ -19,7 +19,7 @@
 |---|---|---|---|
 | C1 | 继承证据未进入完整性核验 | **RESOLVED** | IR 完整性分组纳入 `source_role='inherited'`（身份含 inheritance_origin）；新增 inherited-vs-authoritative 状态比较；G03 重复继承→exit 1，G04 继承源改为 43.4→exit 1（含 origin/row） |
 | C2 | 条件身份未含表达式 | **RESOLVED** | 证据身份 = (section, role, op, field, condition_expression, inheritance_origin)；同字段不同表达式→IR/condconf 冲突（G01 exit 1）；同表达式重复仍 parse error exit 2（D01/D02 保持） |
-| C3 | 规范化语义截断 | **PARTIALLY RESOLVED（如实）** | 枚举/类别比较使用 fmt_enum（仅空白/全角格式归一，不删括号）；`toks_ordered` 仍做括号剥离，仅用于字段抽取（非语义比较），已在 Notes 明确边界；G05/G06 括号与后缀语义差异均 exit 1。未将所有抽取函数改为无剥离（会破坏 §43 行标签解析），列为残余限制 |
+| C3 | 规范化语义截断 | **RESOLVED** | 泛化括号删除替换为“文档化注解允许列表”提取（ANNOTATION_PATTERNS，仅剥离 ADR 明确注解）；未知括号内容保留并参与比较；枚举仍用 fmt_enum 精确白名单；G05/G06 语义变体检出 |
 | C4 | 差异记录非结构化 | **RESOLVED** | 全部差异转为结构化 finding：difference_id（sha256 前 16 位，稳定）、rule、severity、source_section、operation、field、source_token、comparison_result、explanation；JSON 输出完整 findings 数组；人类报告由同一 findings 渲染；JSON/人类 finding 集合一致（R20-B PASS）、跨运行 ID 稳定（R20-A PASS） |
 
 ## 2. 结构化差异记录 schema
@@ -93,8 +93,15 @@ def getc(hd,row,key,ctx,allow_empty=False):
     if not v and not allow_empty: raise SystemExit(f'PARSE ERROR({ctx}): empty cell for required column: {key}')
     return v
 
+ANNOTATION_PATTERNS=[r'（在 43\.\d+ 基础上增加）',r'\(在 43\.\d+ 基础上增加\)',r'（producer）',r'\(producer\)',
+                     r'（beneficiary active key）',r'（客户端声明）',r'（需要时）',r'（如适用）',r'（可选）',r'（不进 intent）',r'（scope 通过 grant_scope_hash 绑定，非禁止）']
+def strip_documented_annotations(s):
+    for pat in ANNOTATION_PATTERNS:
+        s=re.sub(pat,'',s)
+    return s
+
 def toks_ordered(s):
-    s=re.sub(r'[（(][^）)]*[）)]','',s)
+    s=strip_documented_annotations(s)
     s=re.sub(r'\b(可选|客户端声明|如适用|需要时|在 43\.[0-9]+ 基础上增加|仅追踪|可)\b','',s)
     s=s.replace('?','')
     out=[]
