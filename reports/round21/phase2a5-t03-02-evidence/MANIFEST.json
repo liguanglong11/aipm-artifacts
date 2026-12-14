@@ -1,0 +1,33 @@
+{
+  "phase": "Round 21 Phase 2A.5 T03-02 Stage R completion",
+  "baseline_commit": "3505ba5decc162772c4c05d6187683b39de81144",
+  "evidence_commit": "237c43c7abbb31ba1abf54cedcffdf839bdb970d",
+  "created": "2026-12-14T19:27:26+0800",
+  "files": [
+    {
+      "name": "T03_02_TASK_DEFINITION_AUDIT.md",
+      "bytes": 2574,
+      "sha256": "1fe14c11691a450035ca943a6d9c3112366739783b922dc7a867d11b136af6b7"
+    },
+    {
+      "name": "T03_02_DUPLICATE_RESPONSIBILITY_DECISION.md",
+      "bytes": 4362,
+      "sha256": "2b589be6783e0a342cddc39e931c068e1b92efa9ff3f1087886799fbb9bcbf94"
+    },
+    {
+      "name": "T03_02_SITE_EVIDENCE.json",
+      "bytes": 8445,
+      "sha256": "c979521e2c64d55e53bc7e26548847ed04198405015f9ed0661e484e6186582f"
+    },
+    {
+      "name": "T03_02_GATE_RECHECK.json",
+      "bytes": 1209,
+      "sha256": "86f28c361d2f762f133fc78b1df0e9f69e4893d6b113e28c755814bdf807ee0e"
+    },
+    {
+      "name": "RED_TEAM_REPORT.md",
+      "bytes": 1452,
+      "sha256": "c541d780152f2d2c8e5be1555f431c299c606fa2604612c1ea8c12daf387d265"
+    }
+  ]
+}
