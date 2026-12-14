@@ -1,0 +1,170 @@
+{
+  "task_id": "T03-02",
+  "baseline": {
+    "planning_commit": "3505ba5decc162772c4c05d6187683b39de81144",
+    "evidence_commit": "237c43c7abbb31ba1abf54cedcffdf839bdb970d",
+    "t03_01_sha256": "c6418b4a451460f1d0f80cfb8c303525e8557bc9f2452065ce5c779eb701cbdd"
+  },
+  "decision": {
+    "sole_duplicate_owner": "ir_dups -> IR/dup (C4 line 441-449 group; cf line 725)",
+    "to_retire_after_authorized_implementation": [
+      "duplicates pre-dedup duplicates list (C4 lines 431-439; emits cf IR/duplicate line 731 and legacy line 732)",
+      "IR/duplicate cf rule",
+      "legacy dup_report at lines 742,743,745,746,747,749 (per-site, after equivalence tests)"
+    ],
+    "not_duplicate": "different condition_expression -> ir_condconf (C4 lines 423-430; not duplicate); different status -> ir_conf (line 439/449-451)",
+    "reason": "ir_dups is the only detector spanning both §51.2 authoritative and §43 derived records and includes section/role/field/condition/origin in its identity key. duplicates is §51.2-only, keyed only by (operation,field) and ignores condition expression, so it is not a safe independent duplicate owner."
+  },
+  "sites": [
+    {
+      "source_id": "S007",
+      "line": 742,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(e['intent']),'§51.2',op+'/intent')",
+      "source_section": "§51.2",
+      "field_list": "intent",
+      "input_projection": "project_ir line 476; join line 502",
+      "ir_record_origin": "§51.2 record site line 304",
+      "ir_dups_detects": true,
+      "duplicates_detects": true,
+      "structured_candidates": [
+        "IR/duplicate line 731",
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 742)",
+      "current_duplicate_reporting": "DUAL (duplicates + ir_dups) + legacy",
+      "double_report_path": "YES: duplicates (IR/duplicate line 731) + ir_dups (IR/dup line 725) both consume the same duplicate evidence, plus legacy dup_report line 742",
+      "expand_note": "§51.2 intent expanded at line 300 before records; expand lines 139-146",
+      "decided_sole_owner": "IR integrity ir_dups -> IR/dup (sole duplicate owner; retire duplicates/IR/duplicate and legacy dup_report after authorized implementation)",
+      "per_site_runtime_behavior": "UNKNOWN (no new behavior test executed in this task)"
+    },
+    {
+      "source_id": "S008",
+      "line": 743,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(e['onlysig']),'§51.2',op+'/onlysig')",
+      "source_section": "§51.2",
+      "field_list": "onlysig",
+      "input_projection": "project_ir line 477; join line 502",
+      "ir_record_origin": "§51.2 line 304",
+      "ir_dups_detects": true,
+      "duplicates_detects": true,
+      "structured_candidates": [
+        "IR/duplicate line 731",
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 743)",
+      "current_duplicate_reporting": "DUAL (duplicates + ir_dups) + legacy",
+      "double_report_path": "YES: duplicates (IR/duplicate line 731) + ir_dups (IR/dup line 725) both consume the same duplicate evidence, plus legacy dup_report line 743",
+      "expand_note": "§51.2 onlysig expanded at line 301",
+      "decided_sole_owner": "IR integrity ir_dups -> IR/dup (sole duplicate owner; retire duplicates/IR/duplicate and legacy dup_report after authorized implementation)",
+      "per_site_runtime_behavior": "UNKNOWN (no new behavior test executed in this task)"
+    },
+    {
+      "source_id": "S009",
+      "line": 745,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(' '.join(v['intent'])),'§43',op+'/intent')",
+      "source_section": "§43",
+      "field_list": "intent",
+      "input_projection": "project_ir line 484 (p43 list); call joins line 745",
+      "ir_record_origin": "§43 record append loop lines 336-374",
+      "ir_dups_detects": true,
+      "duplicates_detects": false,
+      "structured_candidates": [
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 745)",
+      "current_duplicate_reporting": "ir_dups + legacy",
+      "double_report_path": "NO duplicates detector (§51.2-only); IR/dup via ir_dups plus legacy dup_report line 745",
+      "expand_note": "§43 records built lines 310-374",
+      "decided_sole_owner": "IR integrity ir_dups -> IR/dup (sole duplicate owner; retire duplicates/IR/duplicate and legacy dup_report after authorized implementation)",
+      "per_site_runtime_behavior": "UNKNOWN (no new behavior test executed in this task)"
+    },
+    {
+      "source_id": "S010",
+      "line": 746,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(' '.join(v['onlysig'])),'§43',op+'/onlysig')",
+      "source_section": "§43",
+      "field_list": "onlysig",
+      "input_projection": "project_ir line 485",
+      "ir_record_origin": "§43 lines 336-374",
+      "ir_dups_detects": true,
+      "duplicates_detects": false,
+      "structured_candidates": [
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 746)",
+      "current_duplicate_reporting": "ir_dups + legacy",
+      "double_report_path": "NO duplicates detector (§51.2-only); IR/dup via ir_dups plus legacy dup_report line 746",
+      "expand_note": "§43 records built lines 310-374",
+      "decided_sole_owner": "IR integrity ir_dups -> IR/dup (sole duplicate owner; retire duplicates/IR/duplicate and legacy dup_report after authorized implementation)",
+      "per_site_runtime_behavior": "UNKNOWN (no new behavior test executed in this task)"
+    },
+    {
+      "source_id": "S011",
+      "line": 747,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(' '.join(v['forbidden'])),'§43',op+'/forbidden')",
+      "source_section": "§43",
+      "field_list": "forbidden",
+      "input_projection": "project_ir line 486",
+      "ir_record_origin": "§43 lines 336-374",
+      "ir_dups_detects": true,
+      "duplicates_detects": false,
+      "structured_candidates": [
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 747)",
+      "current_duplicate_reporting": "ir_dups + legacy",
+      "double_report_path": "NO duplicates detector (§51.2-only); IR/dup via ir_dups plus legacy dup_report line 747",
+      "expand_note": "§43 records built lines 310-374",
+      "decided_sole_owner": "IR integrity ir_dups -> IR/dup (sole duplicate owner; retire duplicates/IR/duplicate and legacy dup_report after authorized implementation)",
+      "per_site_runtime_behavior": "UNKNOWN (no new behavior test executed in this task)"
+    },
+    {
+      "source_id": "S012",
+      "line": 749,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(e['forbidden']),'§51.2',op+'/forbidden')",
+      "source_section": "§51.2",
+      "field_list": "forbidden",
+      "input_projection": "project_ir line 478; join line 503",
+      "ir_record_origin": "§51.2 line 304",
+      "ir_dups_detects": true,
+      "duplicates_detects": true,
+      "structured_candidates": [
+        "IR/duplicate line 731",
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 749)",
+      "current_duplicate_reporting": "DUAL (duplicates + ir_dups) + legacy",
+      "double_report_path": "YES: duplicates (IR/duplicate line 731) + ir_dups (IR/dup line 725) both consume the same duplicate evidence, plus legacy dup_report line 749",
+      "expand_note": "§51.2 forbidden cell from record loop line 293-309",
+      "decided_sole_owner": "IR integrity ir_dups -> IR/dup (sole duplicate owner; retire duplicates/IR/duplicate and legacy dup_report after authorized implementation)",
+      "per_site_runtime_behavior": "UNKNOWN (no new behavior test executed in this task)"
+    }
+  ],
+  "coverage_summary": {
+    "sites": 6,
+    "duplicates_detector_hits": [
+      "S007",
+      "S008",
+      "S012"
+    ],
+    "ir_dups_only": [
+      "S009",
+      "S010",
+      "S011"
+    ],
+    "all_six_have_ir_dups_path": true,
+    "all_six_have_legacy_path": true
+  },
+  "status": {
+    "static_trace": "VERIFIED",
+    "sole_owner_decision": "PROPOSED (decision requires implementation)",
+    "double_report_current": "VERIFIED (per static code path)",
+    "per_site_runtime_behavior": "UNKNOWN",
+    "expand_effect": "UNKNOWN"
+  },
+  "unresolved": [
+    "implementation T05-05, per-site tests T03-04..T03-09, T03-10 not executed",
+    "no per-site runtime proof; synthetic fixtures not 70-site evidence",
+    "legacy removal requires gate+H-03"
+  ]
+}
