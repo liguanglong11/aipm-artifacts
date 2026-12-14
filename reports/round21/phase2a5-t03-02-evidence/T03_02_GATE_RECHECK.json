@@ -1,0 +1,59 @@
+{
+  "task_id": "T03-02",
+  "baseline_commit": "3505ba5decc162772c4c05d6187683b39de81144",
+  "evidence_commit": "237c43c7abbb31ba1abf54cedcffdf839bdb970d",
+  "read_only": true,
+  "state_changed": false,
+  "counts": {
+    "sites": 70,
+    "site_readiness": {
+      "NOT_READY": 70
+    },
+    "legacy_deletion_gate": {
+      "BLOCKED": 70
+    },
+    "independent_acceptance_status": {
+      "NOT_STARTED": 70
+    },
+    "human_authorization_status": {
+      "NOT GRANTED": 70
+    },
+    "validation_slots_planned": 490,
+    "unresolved_field_count": 447,
+    "fully_verified_sites": 0
+  },
+  "checks": [
+    {
+      "assertion": "70 NOT_READY",
+      "pass": true
+    },
+    {
+      "assertion": "70 BLOCKED",
+      "pass": true
+    },
+    {
+      "assertion": "70 NOT_STARTED",
+      "pass": true
+    },
+    {
+      "assertion": "70 Human NOT GRANTED",
+      "pass": true
+    },
+    {
+      "assertion": "490 validation slots PLANNED",
+      "pass": true
+    },
+    {
+      "assertion": "447 unresolved fields unchanged",
+      "pass": true
+    },
+    {
+      "assertion": "fully_verified_sites=0",
+      "pass": true
+    },
+    {
+      "assertion": "BLK-03 remains OPEN_BLOCKED",
+      "pass": true
+    }
+  ]
+}
