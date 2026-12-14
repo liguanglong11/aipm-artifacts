@@ -71,8 +71,8 @@ L0→L4, L1→L4, L2→L4, L3→L4
 - 任一 journal fsync 失败：STOP；不得继续 no-replace/replace。
 
 - CREATE no-replace/UPDATE os.replace 前 journal intent 必须包含：change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity；UPDATE 还含 backup_path；backup_hash 在 BACKUP_VERIFIED 时写入。
-- temp write → temp fsync → initial hash → journal intent → fsync(journal_fd)（首次创建另 fsync parent）→ UPDATE backup → target precondition → **same-FD final reread/hash**（不匹配 STOP/BLOCKED）→ CREATE `renamex_np RENAME_EXCL`（EEXIST STOP；fallback link + unlink temp + fsync parent；均不可用 BLOCKED）/ UPDATE os.replace。
-- CREATE 的 no-replace 前必须从同一 temp FD 重读完整内容/hash；不匹配 STOP，不得 no-replace；不得仅凭 inode/size/FD 持有判断内容不变。
+- temp write → temp fsync → initial hash → journal intent → fsync(journal_fd)（首次创建另 fsync parent）→ UPDATE backup → target precondition → **same-FD final reread/hash**（不匹配 → STOP/BLOCKED；禁止任何最终写入，包括 CREATE no-replace 与 UPDATE os.replace）→ CREATE `renamex_np RENAME_EXCL`（EEXIST STOP；fallback link + unlink temp + fsync parent；均不可用 BLOCKED）/ UPDATE os.replace。
+- CREATE 与 UPDATE 均须在各自最终写入前从同一 temp FD 重读完整内容/hash；失败/不匹配 → STOP/BLOCKED；禁止任何最终写入（CREATE no-replace 与 UPDATE os.replace）；不得仅凭 inode/size/FD 持有判断内容不变。
 - replace 后 parent fsync → final hash == expected_post_hash → post-evidence fsync → verified fsync(journal_fd)。
 - 任一 fsync/replace/post-hash/backup 验证失败 = STOP（PARTIAL/BLOCKED）。
 - 不得在 replace 后才首次计算 expected_post_hash；其完整值必须在 replace 前写入并 fsync journal。
