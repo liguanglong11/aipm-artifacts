@@ -1,0 +1,15 @@
+{
+  "created": "2026-12-14T16:55:12+0800",
+  "files": [
+    {
+      "path": "/tmp/r21_phase2a1/DIFF_INVENTORY_AND_MIGRATION_PLAN.md",
+      "bytes": 17806,
+      "sha256": "0162a68a3beb0420bf24b42bdccefe83ac0185a44ac3b84294afc25fa10f56fa"
+    },
+    {
+      "path": "/tmp/r21_phase2a1/sites.json",
+      "bytes": 11558,
+      "sha256": "a30bedd159fce12fa5130d209acae06c79797aae3aea4d66558967be71851792"
+    }
+  ]
+}
