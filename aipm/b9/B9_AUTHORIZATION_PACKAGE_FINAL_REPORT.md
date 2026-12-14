@@ -81,7 +81,27 @@
 - 不得 replace 后才首次计算 expected_post_hash；多文件不是原子事务。
 - 无法证明归属或未知 hash：BLOCKED；不得仅凭存在删除 CREATE final。
 
-## 6. 预检结果## 6. 预检结果
+Journal 字段统一为：
+
+```text
+change_id, layer, operation, target_path
+pre_state, pre_hash, staging_hash, expected_post_hash
+temp_path, temp_identity
+backup_path, backup_hash (UPDATE)
+journal_state, execution_state, timestamp
+```
+
+## 6. 预检结果Journal 字段统一为：
+
+```text
+change_id, layer, operation, target_path
+pre_state, pre_hash, staging_hash, expected_post_hash
+temp_path, temp_identity
+backup_path, backup_hash (UPDATE)
+journal_state, execution_state, timestamp
+```
+
+## 6. 预检结果
 
 - L0/L1/L4：ABSENT。
 - L2 pre：`71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3`。
@@ -143,7 +163,7 @@
 | 文件 | 字节 | SHA-256 | URL |
 | --- | ---: | --- | --- |
 | 授权包 | 8,810 | `e0c82680e949a83b47cabc19e357f88096fcc9e181b7aa06d4d3cd8ae3ae384f` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@350e72531d7124b1aa86bdb7d50e31cab255f146/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
-| 预检矩阵 | 6,293 | `5d7bcd5abff5814905d9c9b276e7c7584ca2e3466831bd4bb601173b731b5d1d` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@96560749030c5c91e42dbb8d63fb18fc1c991d70/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
+| 预检矩阵 | 6,767 | `0e41ec82f0df64244132140b239cc97b91f14ae13d7bdfe0ca94e0fde1435a32` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@5e232f220331be3b40b802c23ca572aacf36e8e1/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
 | STOP/恢复方案 | 9,283 | `ba8a2df972ed26178637fab15daaebb716c65a0b17e7637879daaf8c225dd095` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@05a598da18e2531b5ef37744e37c60b94607573e/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
 | 执行计划（支持文件） | 9,985 | `a4f67741f6b66b0f0303c66d7a5bf0dfab3c4c1283c35c33735a3e710dc39a08` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@3c0a3a4e9b33e137f0e8455adbc7165a6af54763/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
 | 本报告 | — | — | 见最终交付记录（外部） |
