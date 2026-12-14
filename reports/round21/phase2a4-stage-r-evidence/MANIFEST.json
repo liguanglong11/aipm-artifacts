@@ -1,0 +1,67 @@
+{
+  "phase": "Round 21 Phase 2A.4 Stage R Evidence Preparation",
+  "baseline_commit": "3505ba5decc162772c4c05d6187683b39de81144",
+  "created": "2026-12-14T19:21:06+0800",
+  "files": [
+    {
+      "name": "STAGE_R_EXECUTION_REPORT.md",
+      "bytes": 3390,
+      "sha256": "ecca7be0716fcf40cc399b18cf071277db4c2527459cf19c51bde08684ecc4e2"
+    },
+    {
+      "name": "T01_EVIDENCE_REQUIREMENT_CATALOG.json",
+      "bytes": 306986,
+      "sha256": "73d5466226d1487476953efac891982ad078427829a980309048e6f5bdfde4ba"
+    },
+    {
+      "name": "T02_S002_PROVENANCE_TRACE.md",
+      "bytes": 3951,
+      "sha256": "78f0ca4ea8be26640e6482c79adfaf17068a93a71b24d6848a8cf5bd20e9aeb8"
+    },
+    {
+      "name": "T03_DUPLICATE_SITE_TRACE.json",
+      "bytes": 5633,
+      "sha256": "c6418b4a451460f1d0f80cfb8c303525e8557bc9f2452065ce5c779eb701cbdd"
+    },
+    {
+      "name": "T04_SITE_INVENTORY_AUDIT.json",
+      "bytes": 19634,
+      "sha256": "f1f497891cc253b2c2a03164d96d33ad84434ec01df0dcc419a2e282485f0041"
+    },
+    {
+      "name": "T04_ROLLBACK_DESIGN.md",
+      "bytes": 1347,
+      "sha256": "ac318835011c36b93b93c69d40c9477b42604ad6f2d8172677e53ff1f53d70eb"
+    },
+    {
+      "name": "T05_FIELD_PROVENANCE_MAP.json",
+      "bytes": 88246,
+      "sha256": "a8265dcf7f28a01c51142580561cebbe5cc5e5ab36b329d2f94ebc1577eaaef0"
+    },
+    {
+      "name": "T06_RESOLVER_TEST_RESULTS.json",
+      "bytes": 5489,
+      "sha256": "1906d962208d8f3a92d58444c36c816ca5fb85d2bf424dc21d245c4e6992e3ec"
+    },
+    {
+      "name": "T06_GLOBAL_GATE_RECHECK.json",
+      "bytes": 10702,
+      "sha256": "4b37d3009e94cf7ee7cb3f6f0f1bad1db2cdd285738fde324f1fe4dd2f8d2021"
+    },
+    {
+      "name": "BLOCKER_STATUS_UPDATE.json",
+      "bytes": 2857,
+      "sha256": "24a771a66096878166ba69ecc435f47fd3bfe969fbfe554fe85d19b88682e4f6"
+    },
+    {
+      "name": "RED_TEAM_REPORT.md",
+      "bytes": 1369,
+      "sha256": "61c2b1bc1dfcf5fc05780117414f898b750fbac2ff56f656eb26e04e479a7b33"
+    },
+    {
+      "name": "STAGE_R_VALIDATION.json",
+      "bytes": 1159,
+      "sha256": "d8f07775f7555be1f105c694bc78d6624036f3106c4721aa700623b76d0b4b9c"
+    }
+  ]
+}
