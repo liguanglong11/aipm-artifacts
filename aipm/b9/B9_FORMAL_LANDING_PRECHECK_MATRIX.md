@@ -33,8 +33,8 @@ Git：HEAD `ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182`；branch `main`；staged �
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | L0 | `docs/ADR_M2_064_ACCEPTANCE_RECORD.md` | **CREATE** | ABSENT | Human decision、candidate `22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f`、D01–D20/HDC、条件/残余、Change ID、1.0.0/1.2.6 | Human 批准输入 | **TBD_AT_STAGING** | 路径不存在；无外部冲突 | exists；post=staging；hash 记录 |
 | L1 | `docs/ADR_M2_064_CHANGE_RECORD_CORE.md` | **CREATE** | ABSENT | Change ID、五层路径/版本、执行/回滚、L0 final hash | L0 final hash | **TBD_AT_STAGING** | L0 已正式通过 | exists；post=staging；L1 引用 L0 |
-| L2 | `docs/adr/ADR-M2-064.md` | **UPDATE** | Candidate / `71c6199e…` | Accepted 1.0.0；MANDATORY L0/L1 hash；条件/残余 | L0/L1 final hash | **TBD_AT_APPLY** | L0/L1 已通过；pre=71c6199e | version 1.0.0；L0/L1 hash 匹配 |
-| L3 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | **UPDATE** | 1.2.5 / `b62c6c1c…` | 1.2.6 overlay；引用 L2/L0/L1；不引用 L4/自身 | L0/L1/L2 final hash | **TBD_AT_APPLY** | L2 已通过；pre=b62c6c1c | 1.2.6；18 文件不变 |
+| L2 | `docs/adr/ADR-M2-064.md` | **UPDATE** | Candidate / `71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3` | Accepted 1.0.0；MANDATORY L0/L1 hash；条件/残余 | L0/L1 final hash | **TBD_AT_APPLY** | L0/L1 已通过；pre=71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3 | version 1.0.0；L0/L1 hash 匹配 |
+| L3 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | **UPDATE** | 1.2.5 / `b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a` | 1.2.6 overlay；引用 L2/L0/L1；不引用 L4/自身 | L0/L1/L2 final hash | **TBD_AT_APPLY** | L2 已通过；pre=b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a | 1.2.6；18 文件不变 |
 | L4 | `docs/ADR_M2_064_LANDING_RECEIPT.md` | **CREATE** | ABSENT | L0–L3 final hash、Manifest external hash、五个 exists=true | L0–L3 final hash | **TBD_AT_APPLY** | L0–L3 全部通过 | 五路径 exists；hash 链通过 |
 
 > `TBD_AT_STAGING`/`TBD_AT_APPLY` 表示必须在实际内容生成后计算；本预检不得预填或猜测输出 hash。
@@ -59,14 +59,17 @@ L0→L4, L1→L4, L2→L4, L3→L4
 - Complete 包含 Primary；cycle=false；
 - 10 条边即实际 hash 验证输入。
 
-## 3.1 Durability 验收
+## 3.1 Durability / Journal 验收
 
-- CREATE/UPDATE：temp → fsync(temp) → os.replace → fsync(parent dir) → post_hash；
-- journal intent/verified 与 evidence 均需 fsync 文件及父目录；
-- 任一 fsync/replace/hash 失败 = STOP（`PARTIAL`/`BLOCKED`）；
+- replace 前 journal intent 必须包含：change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity；UPDATE 还含 backup_path/backup_hash。
+- temp fsync → 读 temp 计算完整 expected_post_hash → journal intent → fsync journal+dir → backup 生成/fsync/重读验证（UPDATE）→ replace 前复核 target → 才 replace。
+- replace 后 parent fsync → final hash == expected_post_hash → post-evidence fsync → verified journal fsync。
+- 任一 fsync/replace/post-hash/backup 验证失败 = STOP（PARTIAL/BLOCKED）。
+- 不得在 replace 后才首次计算 expected_post_hash；其完整值必须在 replace 前写入并 fsync journal。
 - 多文件不是原子事务。
+- 无法证明文件归属 = BLOCKED，不得自动删除/覆盖。
 
-## 4. 已批准值一致性
+## 4. 已批准值一致性## 4. 已批准值一致性
 
 | 项 | Human 批准 | 本包 |
 | --- | --- | --- |
@@ -85,14 +88,14 @@ L0→L4, L1→L4, L2→L4, L3→L4
 | 条件 | 动作 |
 | --- | --- |
 | L0/L1/L4 已存在 | STOP；不覆盖 |
-| L2 pre != `71c6199e…` | STOP |
-| L3 pre != `b62c6c1c…` | STOP |
+| L2 pre != `71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3` | STOP |
+| L3 pre != `b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a` | STOP |
 | 任一输出 hash 不匹配 | STOP；PARTIAL |
 | 外部写入/锁冲突/未知 hash | STOP；BLOCKED |
 | 18 冻结/记录/ADR 索引变化 | STOP |
 | 权限/沙箱拒绝 | STOP |
-| fsync/replace/post-hash/parent fsync 失败 | STOP；PARTIAL/BLOCKED |
-| R-19 未获单独风险接受 | STOP；NOT AUTHORIZED |
+| fsync/replace/post-hash/parent fsync/backup 验证失败 | STOP；PARTIAL/BLOCKED |
+| R-19 接受缺失（门禁保留；当前已记录接受） | STOP；NOT AUTHORIZED |
 | 恢复无法确认 pre-hash | STOP；BLOCKED |
 
 ## 5.1 R-19 预检
@@ -100,8 +103,8 @@ L0→L4, L1→L4, L2→L4, L3→L4
 | 项 | 状态 |
 | --- | --- |
 | B9 rules approval | APPROVED |
-| R-19 separate risk acceptance | **NOT ACCEPTED / NOT RECORDED** |
-| 可执行正式写入 | **NO — R-19 gate closed** |
+| R-19 separate risk acceptance | **ACCEPTED / 2026-12-14 / 风险未消除** |
+| 可执行正式写入 | **NO — formal landing pending** |
 
 ## 6. R-22 说明
 
