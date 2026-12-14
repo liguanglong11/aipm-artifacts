@@ -53,7 +53,7 @@ pre_hash (ABSENT|full 64)
 staging_hash (full 64)
 expected_post_hash (full 64)
 temp_path
-temp_identity (dev/ino/size + content hash + open FD)
+temp_identity (dev/ino/size + content hash; open FD held in-process, not journaled)
 backup_path / backup_hash (UPDATE)
 journal_state (INTENT_PERSISTED|BACKUP_VERIFIED|POST_VERIFIED|VERIFIED)
 execution_state
@@ -72,7 +72,7 @@ timestamp
 3. 读取 temp，计算完整 SHA-256 = expected_post_hash；验证 staging hash。
 4. journal intent（operation=CREATE, pre_state=ABSENT, expected_post_hash, temp identity, layer, change_id）→ fsync。
 5. 再次确认 target 仍 ABSENT；否则 STOP。
-6. **CREATE no-replace**（`renamex_np RENAME_EXCL`，失败回退 `link`；EEXIST STOP；均不可用 BLOCKED）→ fsync(parent dir) → 读 final，hash == expected_post_hash。
+6. **CREATE no-replace**：`renamex_np RENAME_EXCL`；EEXIST STOP；ENOTSUP/EINVAL 回退 `link` → fsync parent → unlink(temp) → fsync parent；两者失败/不可用 BLOCKED；不得 os.replace。
 7. post-evidence fsync；journal POST_VERIFIED/VERIFIED fsync。
 
 ### 3.2 更新 L2/L3
@@ -85,7 +85,7 @@ timestamp
 6. `os.replace` → fsync(parent dir) → final hash == expected_post_hash。
 7. post-evidence fsync；journal POST_VERIFIED/VERIFIED fsync。
 
-## 3.3 顺序## 3.3 顺序
+## 3.3 顺序
 
 ```text
 L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
@@ -98,7 +98,7 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 | # | 故障点 | 已持久化证据 | 可能磁盘状态 | 归属可证 | 自动恢复 | 结果 |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | intent 前崩溃 | 无/旧 journal | target=pre；temp 可能无 | 否 | 否 | STOP/BLOCKED |
-| 2 | intent 后、temp 前 | intent | target=pre；无 temp | intent 但无 temp identity | 否 | STOP/BLOCKED |
+| 2 | intent 后、temp 前（新协议不可达） | intent（旧/外来） | target=pre；无 temp identity | 否 | 否 | STOP/BLOCKED |
 | 3 | temp 写后、fsync 前 | intent? 新协议 intent 在 temp fsync 后；若见旧 intent 视为异常 | target=pre；temp 可能不完整 | 否 | 否 | STOP/BLOCKED |
 | 4 | temp fsync 后、expected journal 前 | 无新 intent | target=pre；temp 完整 | 无 journal identity | 否 | STOP/BLOCKED |
 | 5 | expected journal 后、replace 前 | intent + expected + temp identity | target=pre；temp 完整 | 是（需 identity/hash 全匹配） | 仅可清理本次 temp；不删除 final | ABORTED/ BLOCKED |
@@ -107,7 +107,7 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 | 8 | post-evidence 后、verified 前 | intent + expected + evidence | final 新 | 部分 | 否 | STOP/PARTIAL |
 | 9 | verified 后崩溃 | intent + expected + evidence + verified | final 新 | 该层可验证 | 仅可按 Gate 继续；不自动跨层 | PARTIAL/Human |
 | 10 | 外部写入未知 hash | 现有 journal/evidence | 非 pre/expected | 否 | 否 | BLOCKED |
-| 11 | backup 创建/验证失败 | intent | target=pre；backup 不完整 | 否 | 否 | STOP/BLOCKED |
+| 11 | backup 创建/验证失败 | intent | target 可能已变化；backup 不完整/不匹配 | 否 | 否 | STOP/BLOCKED |
 | 12 | journal/parent fsync 失败 | 无可靠新 intent | target=pre 或新 | 否 | 否 | STOP/BLOCKED |
 | 13 | CREATE no-replace EEXIST/不可用 | intent + expected + temp identity | final 外部已存在；temp 仍在 | 否 | 否 | STOP/BLOCKED |
 
@@ -159,6 +159,7 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 | Manifest/ADR 引用不匹配 | `BLOCKED` | 停止 |
 | 权限/沙箱拒绝 | `ABORTED`（未写前）/`PARTIAL`/`BLOCKED` | 停止 |
 | fsync/replace/parent fsync 失败 | `PARTIAL` | 恢复/ BLOCKED |
+| CREATE no-replace EEXIST/不可用 | `BLOCKED` | 不覆盖；保留 temp/evidence |
 | R-19 接受缺失 | `ABORTED` | 不写入 |
 | 恢复无法确认 pre-hash | `BLOCKED` | Human |
 
@@ -183,6 +184,10 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 - 实际正式文件 hash/引用验证必须在未来授权落地时执行；
 - 不得把预检称为已验收实际文件。
 
+## 8.1 A1.1
+
+A1.1 implementation: **NOT AUTHORIZED**。
+
 ## 9. 授权边界
 
 - 本计划不执行任何正式写入；
@@ -193,6 +198,3 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 **PREP ONLY / NOT AUTHORIZED。**
 
 
-## 8.1 A1.1
-
-A1.1 implementation: **NOT AUTHORIZED**。
