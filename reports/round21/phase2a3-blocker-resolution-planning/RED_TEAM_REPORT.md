@@ -1,11 +1,9 @@
-# RED_TEAM_REPORT — Round 21 Phase 2A.3 blocker-resolution planning
+# RED_TEAM_REPORT — Round 21 Phase 2A.3A planning consistency correction
 
-- Checked 70-site mapping: SITE_LEVEL_RESOLUTION_MATRIX.json has 70 unique source_ids all mapped to ≥1 task; primary/sub-batch sets preserve 6/10/39/15 and 4/1/1/10/33/6/15.
-- Dependency graph: 52 nodes, 52 edge list entries, no cycles, all dependency ids resolve; topological order produced; Stage R 7 nodes, H 3, I 42; no unowned task; every task has inputs/outputs/deps/acceptance/stage.
-- Attack local batch bypass: all 70 gate_expression is three-condition AND; gate_derivation_rule forbids override; T04-09 depends on all gate acceptance and Human H-03.
-- Attack delete-before-evidence: T04-09/T02-05/T03-10/T04-02..08 only after test/ gate dependencies; no legacy deleted this phase.
-- Attack tests pass but wrong source: T05-07 provenance map + T05-02 source_evidence + R13–R17 binding; required evidence from immutable Git; no UNKNOWN->PASS transition.
-- Attack ID collision/wrong merge: T05-03 full SHA + deterministic extension; T06-07; distinct semantic provenance never merged (spec).
-- Attack implied Human authorization: H-01..H-03 listed; all gates human_authorization NOT GRANTED; all I tasks require stage I authorization; no authorization inferred by plan.
-- Attack planning-as-implementation: all tasks status PLANNED; deliverable is planning only; no code change, no Batch, no legacy deletion.
-- Gaps surfaced here remain BLOCKING/PLANNED until future execution; planning does not close them. No new blocking issue beyond BLK-01..06 discovered.
+- R1: H-01/H-02/H-03 roles aligned: H-01 accepts plan; H-02 accepts residual risk & authorizes concrete scope; H-03 is per-batch legacy-deletion approval. All Stage I tasks now have dependency edges on H-01 and H-02 (verified 40/40); all legacy deletion tasks (T02-05, T03-10, T04-02…T04-09) have H-03 (10/10). H-01 also depends on read-only validation tasks T06-11/T06-12.
+- DAG recomputed: 52 nodes, **256 edges**, cycle=false, all dependency ids exist, topological order length 52; Stage R 9 / Stage H 3 / Stage I 40. No Human decision exists; H nodes remain PLANNED and authorization is still NOT GRANTED.
+- R2: T06-11/T06-12 reclassified to Stage R (current fixed-version read-only harness tests only; no source change, results/site state unchanged, synthetic fixtures not 70-site evidence, readiness unchanged). AUTHORIZATION_BOUNDARY_MATRIX and TEST_EXECUTION_ROADMAP now agree. Future post-implementation regression is covered by T06-01..T06-09, not mixed into the Stage R tasks.
+- R3: prior edge-count claim was stale; corrected to actual **256 edges** in this report; PLAN_VALIDATION, graph, auth matrix, roadmap all use 52 nodes / 256 edges / 9R-3H-40I.
+- 70-site coverage unchanged (70 unique, batches 6/10/39/15; sub-batches 4/1/1/10/33/6/15; matrix remains).
+- All 52 tasks remain PLANNED; no Stage I/H action executed; no source/ADR/Review Notes/governance change; no Batch/PoC/SQLite experiment.
+- Old commit c488a8c9… preserved in history; this round publishes corrections to the existing planning directory.
