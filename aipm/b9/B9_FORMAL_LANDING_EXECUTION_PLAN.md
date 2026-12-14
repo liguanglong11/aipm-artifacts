@@ -29,6 +29,7 @@
 | L0–L4 五层正式文件路径 | **APPROVED** |
 | ADR Index #16 历史索引保留方案 | **APPROVED** |
 | R-19 residual risk acceptance | **ACCEPTED（2026-12-14；风险未消除）** |
+| R-23 temp content residual risk acceptance | **PENDING HUMAN RISK ACCEPTANCE** |
 | B9 formal landing write authorization | **NOT AUTHORIZED** |
 | A1.1 implementation authorization | **NOT AUTHORIZED** |
 
@@ -54,6 +55,8 @@
 - Human 批准 B9 规则、Change ID、ADR 版本、Manifest 版本、五个正式路径。
 - 记录 Git HEAD `ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182`、branch、staged、6 diff、18 文件、freeze record hash。
 - 确认候选源 `docs/reviews/ADR_064_FINAL_REVISED_CANDIDATE.md`（19,776 bytes）的完整 SHA-256 `22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f` 与接受对象一致。
+- **R-23-v1 Human Acceptance 必须已记录且可核验**；缺失接受记录、无法核验、或接受记录与 R-23-v1 不匹配 → **STOP/ABORTED**；R-19 不得替代 R-23。
+- R-23 PENDING → Precheck FAIL，不得开始正式写入。
 - 获取单写者锁（建议路径待批准）；失败 → `ABORTED`。
 - 若任一 L0/L1/L4 正式路径意外已存在 → `ABORTED`，不得覆盖。
 
@@ -72,6 +75,7 @@
 - 预检 target ABSENT；temp 写 → fsync(temp) → 保持同一 FD 重读完整内容/hash = expected_post_hash；验证 staging；不匹配 STOP。
 - journal intent：operation=CREATE、pre_state=ABSENT、target、expected_post_hash、temp_path/temp_identity、layer/change_id；fsync(journal_fd)（仅首次创建另 fsync parent）。
 - replace 前再次确认 target ABSENT；否则 STOP。
+- **same-FD final reread/hash**：从同一 temp FD 重读完整内容并计算 SHA-256，与 expected_post_hash 比较；不匹配 STOP/BLOCKED，不得 no-replace。
 - **CREATE no-replace**：`renamex_np(temp, final, RENAME_EXCL)`；EEXIST STOP；ENOTSUP/EINVAL 回退 `link` → fsync parent → unlink(temp) → fsync parent；两者失败/不可用 BLOCKED；不得降级 os.replace。
 - fsync(parent dir) → final hash == expected_post_hash → post-evidence fsync → journal POST_VERIFIED/VERIFIED → fsync(journal_fd)。
 - 失败：PARTIAL/BLOCKED；不自动删除 final。
@@ -79,7 +83,7 @@
 ## 5. 阶段 3 — L1 CREATE
 
 - target：`docs/ADR_M2_064_CHANGE_RECORD_CORE.md`；pre_state=ABSENT；内容引用 L0 final hash。
-- 同 L0 的 CREATE 协议；同一 temp FD 重读/hash 校验；L1 的 expected_post_hash 在 no-replace 前持久化；不匹配 STOP。
+- 同 L0 的 CREATE 协议；target precondition 后、no-replace 前执行同一 temp FD 重读/hash；不匹配 STOP；L1 的 expected_post_hash 在 no-replace 前持久化。
 - L0 已落地、L1 未完成 = PARTIAL；只清理可证明属于本次的 temp，不删除 final；未知/外部 BLOCKED。
 
 ## 6. 阶段 4 — L2 UPDATE
@@ -103,7 +107,7 @@
 
 - target：`docs/ADR_M2_064_LANDING_RECEIPT.md`；pre_state=ABSENT。
 - 内容引用 L0–L3 final hash 与 L3 external Manifest hash。
-- 执行 CREATE no-replace 协议；同一 FD 重读/hash；不匹配 STOP；expected_post_hash 在 no-replace 前持久化；最终 Receipt 是终点。
+- 执行 CREATE no-replace 协议；target precondition 后、no-replace 前从同一 temp FD 重读/hash；不匹配 STOP；expected_post_hash 在 no-replace 前持久化；最终 Receipt 是终点。
 - 只有 L0–L4 五份正式文件全部存在且 10 条 hash 引用通过才可 LANDED；staging 不算。
 
 ## 8.1 Journal 字段（全层统一）
