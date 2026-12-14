@@ -69,7 +69,7 @@
 - L0/L1 从 staging 写入正式路径；`pre=ABSENT`。
 - temp 写 → fsync → 读 temp 计算 expected_post_hash → journal fsync → `os.replace` → parent fsync → final hash == expected → journal verified。
 - L1 必须引用 L0 final hash。
-- L0 已落地、L1 未落地 = `PARTIAL`；hash-gated 恢复；未知外部 hash `BLOCKED`。
+- L0 已落地、L1 未落地 = `PARTIAL`；CREATE 不自动回滚；UPDATE 仅在经校验 backup + Human 授权后 ROLLED_BACK；未知外部 hash `BLOCKED`。
 - **LANDED 要求 L0–L4 五份正式文件全部存在且 hash 链通过；staging 不算。**
 
 ## 5.1 Filesystem durability / journal
@@ -108,7 +108,7 @@ journal_state, execution_state, timestamp
 
 ## 6.1 R-19 risk acceptance
 
-- R-19：协作式 flock、外部写者、hash 检查与 os.replace 之间的不可消除 TOCTOU。
+- R-19：协作式 flock、外部写者、UPDATE os.replace 的 hash/replace TOCTOU；CREATE 目标覆盖由 RENAME_EXCL/link 防止；temp 内容见 R-23。
 - **B9 规则批准不等于 R-19 风险接受。**
 - 当前：**ACCEPTED（2026-12-14；风险未消除）**。
 - 未获得 Human 单独风险接受：不得执行正式写入；STOP。
@@ -154,16 +154,16 @@ journal_state, execution_state, timestamp
 
 | 文件 | 字节 | SHA-256 | URL |
 | --- | ---: | --- | --- |
-| 授权包 | 10,068 | `c09682b94b4461ed3b4110545eb2e4b54027887d92639e7aca11ce16ebb32f40` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@314c2223ca88068773ded9ad4434e68133f9b9a1/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
-| 预检矩阵 | 6,908 | `d96534bf8c8003ba32e81edf0709f62d4a675f699b044e2899b2adb6a6ca891a` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@d69e921069878320e895a60c506416a3ca46ebe8/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
-| STOP/恢复方案 | 10,197 | `2ba210ae6a7d3a037abdd1221b8b98cbc49307f57d8e6ef052e289b7c27b7941` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@f4363d667c8fe2264aa42d99e4fc55ba9a6e5ece/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
-| 执行计划（支持文件） | 10,996 | `4732a516a69a672fddff2f74990774e5e3b5661f22d80c6442c77655f2acfc76` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@ba0fccd2f2e41b35c7178a5a6254770ed70d4651/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
+| 授权包 | 10,389 | `74c0604a95b13361f440cdb181bd178c7efddd1e2fe13ad85e39da123218d82e` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@4d2b14a4777e040ede95a4ce5b9903d9356cf789/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
+| 预检矩阵 | 7,095 | `ca8ff451dd43a297aefc000664cfa4aec86565d19761dbc8a37833f05849350f` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@74047d019a8e00b7167d8324f5619207bad7c1c2/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
+| STOP/恢复方案 | 10,371 | `9ac853bc2f3416e7c1032d5a6f59d0a5ec5e431e65ea4ed6ee24e9ca3f30b569` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@93758be88e406d1e038b2a3ed65bb625b4c03275/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
+| 执行计划（支持文件） | 11,230 | `1a5c04644891ef64e010156b01919d109b2ba28901966c283e78f8627f0c6aff` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@1808297cc821848fdbd16ab22868f4c5464c6cba/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
 | 本报告 | — | — | 见最终交付记录（外部） |
 
 ## 10.1 本次引用修正
 
-- 仅修正最终报告中 Execution Plan 支持文件行的旧 hash/URL；原因：该文件新增历史状态 Snapshot 后 hash 变化。
-- 其他授权包文件未改。
+- 本轮修复 CREATE no-replace、temp 内容 R-23、13 点崩溃矩阵、Journal/backup 顺序、重复块与引用表。
+- 六份文件均已重新发布；下表为当前固定版本。
 
 ## 11. 状态
 
