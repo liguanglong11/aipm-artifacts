@@ -1,0 +1,819 @@
+{
+  "audit": "G4 global legacy deletion gate",
+  "baseline": {
+    "repo": "https://github.com/liguanglong11/aipm-artifacts",
+    "commit": "c6fe4423329b2985bbda6f0718b44a6fc7e24545",
+    "sites_v3_sha256": "80c17113b0415a820e9ffb337b457d112bb0ec7deefd3239ef9d6927f9c5617a",
+    "gate_matrix_sha256": "1f03b679e81976cc255d690014a78d89c5e16e49a248167b6840a279156e5916"
+  },
+  "global_gate_expression": "site_readiness=READY AND independent_acceptance=PASSED AND human_authorization=GRANTED",
+  "checks": [
+    {
+      "id": "G4-1",
+      "assertion": "all 70 legacy_deletion_gate=BLOCKED",
+      "pass": true
+    },
+    {
+      "id": "G4-2",
+      "assertion": "all 70 site_readiness=NOT_READY and global_gate_met=False",
+      "pass": true
+    },
+    {
+      "id": "G4-3",
+      "assertion": "no gate allows deletion (no ALLOWED/DELETE_ALLOWED)",
+      "pass": true
+    },
+    {
+      "id": "G4-4",
+      "assertion": "all 70 have unresolved fields > 0 and 490 validations PLANNED",
+      "pass": true
+    },
+    {
+      "id": "G4-5",
+      "assertion": "human authorization NOT GRANTED for all 70",
+      "pass": true
+    },
+    {
+      "id": "G4-6",
+      "assertion": "gate_expression requires all three conditions",
+      "pass": true
+    }
+  ],
+  "sites": [
+    {
+      "source_id": "S001",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 1,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S002",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 5,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S003",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 1,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S004",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 2,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S005",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 1,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S006",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 1,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S007",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 5,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S008",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 5,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S009",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 5,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S010",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 5,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S011",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 5,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S012",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 5,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S013",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S014",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S015",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S016",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S017",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S018",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S019",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S020",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S021",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S022",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S023",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S024",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S025",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S026",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S027",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S028",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S029",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S030",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S031",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S032",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S033",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S034",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S035",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S036",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S037",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S038",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S039",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S040",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S041",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S042",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S043",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S044",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S045",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S046",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S047",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S048",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S049",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S050",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S051",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S052",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S053",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S054",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S055",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S056",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S057",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S058",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S059",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S060",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S061",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S062",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S063",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S064",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S065",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S066",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S067",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S068",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S069",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    },
+    {
+      "source_id": "S070",
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "global_gate_met": false,
+      "unresolved_field_count": 7,
+      "test_status": "PLANNED",
+      "validation_statuses_all_planned": true,
+      "human_authorization_status": "NOT GRANTED",
+      "independent_acceptance_status": "NOT_STARTED"
+    }
+  ],
+  "other_evidence": {
+    "legacy_tuple_sites_in_c4": 70,
+    "note": "C4 candidate still has 70 legacy diff sites; no legacy deleted"
+  },
+  "verdict": "PASS"
+}
