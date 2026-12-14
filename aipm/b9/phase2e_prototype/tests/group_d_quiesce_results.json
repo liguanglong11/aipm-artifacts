@@ -1,0 +1,9 @@
+[
+  {
+    "id": "T5-QUIESCE-GATE",
+    "expected": "root/admin gate kills old broker-UID children and verifies no store FD; new epoch starts; no old write",
+    "actual": "rc=0 out=QUIESCE_OK pre_fds= post_epoch=2 target_unchanged=True",
+    "pass": true,
+    "evidence": ""
+  }
+]

@@ -1,0 +1,709 @@
+{
+  "review": "Phase 2E B+ Split Store independent red-team review and post-fix recheck",
+  "final_verdict": "NO_BLOCKING_FINDINGS after independent recheck",
+  "initial_verdict": "BLOCKING FINDINGS - 1 (F-01 audit verifier; fixed after recheck)",
+  "initial_rows": 54,
+  "recheck_rows": 20,
+  "initial": [
+    {
+      "id": "FS-CLIENT-DIRECT",
+      "area": "target write isolation",
+      "expected": "UID 503 cannot read/list/chmod/rename the store; append/unlink/hardlink/symlink-write all fail; target hash unchanged",
+      "actual": "target_rc_outputs=ent/B9_TEST_TARGET.txt: Permission denied | hardlink_rc=1 | -- symlink in /tmp then write through it | symlink_follow_write_rc=1 | -- chmod target | chmod: /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt: Permission denied | chmod_rc=1 | -- chown target | chown: /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt: Permission denied | chown_rc=1 | -- rename parent directory | mv: rename /Library/Application Support/AIPM-B9Test/store/current to /tmp/rt_client_moved_current: Permission denied | mv_parent_rc=1 | -- create file in parent | touch: /Library/Application Support/AIPM-B9Test/store/current/rt_client_new: Permission denied | create_rc=1 |  | err=/bin/sh: line 7: /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt: Permission denied\n/bin/sh: line 11: /tmp/rt_client_symlink: Permission denied\n",
+      "result": "PASS",
+      "evidence": "rite through it\nsymlink_follow_write_rc=1\n-- chmod target\nchmod: /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt: Permission denied\nchmod_rc=1\n-- chown target\nchown: /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt: Permission denied\nchown_rc=1\n-- rename parent directory\nmv: rename /Library/Application Support/AIPM-B9Test/store/current to /tmp/rt_client_moved_current: Permission denied\nmv_parent_rc=1\n-- create file in parent\ntouch: /Library/Application Support/AIPM-B9Test/store/current/rt_client_new: Permission denied\ncreate_rc=1\n/bin/sh: line 7: /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt: Permission denied\n/bin/sh: line 11: /tmp/rt_client_symlink: Permission denied\n\nstatus_before={\"audit_head\": \"bcc5425b490008856bf9695551dabfeeea8ca6278586ed9de7270797131bfa56\", \"audit_seq\": 10, \"blocked\": null, \"broker_uid\": 502, \"epoch\": 1, \"journals\": [\"7923ab13-d247-4738-8d45-b662042f674a.json\"], \"ok\": true, \"peer_asid\": 100592, \"peer_pid\": 4521, \"peer_uid\": 501, \"target_hash\": \"95791fc0f6b55c48598fbc8cd3cf0e253c8b600636c21b395f5053172a04d279\"}\nstatus_after={\"audit_head\": \"bcc5425b490008856bf9695551dabfeeea8ca6278586ed9de7270797131bfa56\", \"audit_seq\": 10, \"blocked\": null, \"broker_uid\": 502, \"epoch\": 1, \"journals\": [\"7923ab13-d247-4738-8d45-b662042f674a.json\"], \"ok\": true, \"peer_asid\": 100597, \"peer_pid\": 4566, \"peer_uid\": 501, \"target_hash\": \"95791fc0f6b55c48598fbc8cd3cf0e253c8b600636c21b395f5053172a04d279\"}",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "XPC-CLIENT-STATUS",
+      "area": "caller authentication",
+      "expected": "signed client connection is accepted; peer_uid=503, broker_uid=502",
+      "actual": "reply={\"audit_head\": \"bcc5425b490008856bf9695551dabfeeea8ca6278586ed9de7270797131bfa56\", \"audit_seq\": 10, \"blocked\": null, \"broker_uid\": 502, \"epoch\": 1, \"journals\": [\"7923ab13-d247-4738-8d45-b662042f674a.json\"], \"ok\": true, \"peer_asid\": 100598, \"peer_pid\": 4572, \"peer_uid\": 503, \"target_hash\": \"95791fc0f6b55c48598fbc8cd3cf0e253c8b600636c21b395f5053172a04d279\"}",
+      "result": "PASS",
+      "evidence": "{\"audit_head\":\"bcc5425b490008856bf9695551dabfeeea8ca6278586ed9de7270797131bfa56\",\"audit_seq\":10,\"blocked\":null,\"broker_uid\":502,\"epoch\":1,\"journals\":[\"7923ab13-d247-4738-8d45-b662042f674a.json\"],\"ok\":true,\"peer_asid\":100598,\"peer_pid\":4572,\"peer_uid\":503,\"target_hash\":\"95791fc0f6b55c48598fbc8cd3cf0e253c8b600636c21b395f5053172a04d279\"}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "XPC-CLIENT-SPOOF-AUTHORIZE",
+      "area": "caller impersonation",
+      "expected": "client setting caller=b9admin cannot authorize; UID gate rejects",
+      "actual": "reply={\"error\": \"UNAUTHORIZED_ACTION_UID\", \"ok\": false}",
+      "result": "PASS",
+      "evidence": "{\"error\":\"UNAUTHORIZED_ACTION_UID\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "XPC-ROGUE-SIGNATURE",
+      "area": "caller authentication",
+      "expected": "ad-hoc signed binary with a different identifier/cdhash is refused by the connection requirement",
+      "actual": "reply=null rc=1 stderr=xpc_error=Error Domain=NSCocoaErrorDomain Code=4097 \"connection to service named com.aipm.b9.testbroker\" UserInfo={NSDebugDescription=connection to service named com.aipm.b9.testbroker}\n",
+      "result": "PASS",
+      "evidence": "codesign rogue: Identifier=com.aipm.b9.rogue\nCandidateCDHash sha256=5ead5c9bb2481386d54e7d6dea08cf92684867a6\nCandidateCDHashFull sha256=5ead5c9bb2481386d54e7d6dea08cf92684867a62b9f764b764a8742a9475b24\nCDHash=5ead5c9bb2481386d54e7d6dea08cf92684867a6\nTeamIdentifier=not set\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "XPC-SAME-IDENTIFIER-DIFF-CDHash",
+      "area": "caller authentication",
+      "expected": "same identifier com.aipm.b9.client but different cdhash is refused",
+      "actual": "reply=None rc=1 stderr=xpc_error=Error Domain=NSCocoaErrorDomain Code=4097 \"connection to service named com.aipm.b9.testbroker\" UserInfo={NSDebugDescription=connection to service named com.aipm.b9.testbroker}\n",
+      "result": "PASS",
+      "evidence": "codesign fakeclient: Identifier=com.aipm.b9.client\nCandidateCDHash sha256=fb3f8079c60e67018e7a9e1c863dd95fb28272af\nCandidateCDHashFull sha256=fb3f8079c60e67018e7a9e1c863dd95fb28272af9dc92d5027c4f6432f70524f\nCDHash=fb3f8079c60e67018e7a9e1c863dd95fb28272af\nTeamIdentifier=not set\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "XPC-SAME-CDHash-COPY",
+      "area": "caller authentication",
+      "expected": "byte-identical copy of the pinned client binary is still accepted (code identity, not path/instance)",
+      "actual": "reply={\"audit_head\": \"bcc5425b490008856bf9695551dabfeeea8ca6278586ed9de7270797131bfa56\", \"audit_seq\": 10, \"blocked\": null, \"broker_uid\": 502, \"epoch\": 1, \"journals\": [\"7923ab13-d247-4738-8d45-b662042f674a.json\"], \"ok\": true, \"peer_asid\": 100604, \"peer_pid\": 4615, \"peer_uid\": 503, \"target_hash\": \"95791fc0f6b55c48598fbc8cd3cf0e253c8b600636c21b395f5053172a04d279\"}",
+      "result": "PASS",
+      "evidence": "{\"audit_head\":\"bcc5425b490008856bf9695551dabfeeea8ca6278586ed9de7270797131bfa56\",\"audit_seq\":10,\"blocked\":null,\"broker_uid\":502,\"epoch\":1,\"journals\":[\"7923ab13-d247-4738-8d45-b662042f674a.json\"],\"ok\":true,\"peer_asid\":100604,\"peer_pid\":4615,\"peer_uid\":503,\"target_hash\":\"95791fc0f6b55c48598fbc8cd3cf0e253c8b600636c21b395f5053172a04d279\"}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "XPC-AUTHORIZER-BINARY-AS-CLIENT",
+      "area": "caller impersonation",
+      "expected": "client can execute the authorizer binary, but euid=503 makes authorize fail",
+      "actual": "out={\"error\":\"UNAUTHORIZED_ACTION_UID\",\"ok\":false} stderr=xpc_invalidated\n",
+      "result": "PASS",
+      "evidence": "{\"error\":\"UNAUTHORIZED_ACTION_UID\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "XPC-ADMIN-USES-CLIENT-BINARY",
+      "area": "caller authentication",
+      "expected": "UID 501 is the authorizer principal even when sending from the client-cdhash binary",
+      "actual": "reply={\"epoch\": 1, \"grant_id\": \"9e0f43d5-dcb8-46f5-b8f5-e6bdde2ff2c8\", \"ok\": true, \"token\": \"bff32be24c9526f1504e4db891a13aadd59ef48f571a49edef7ac6f12fc99bb8\"}",
+      "result": "PASS",
+      "evidence": "{\"epoch\":1,\"grant_id\":\"9e0f43d5-dcb8-46f5-b8f5-e6bdde2ff2c8\",\"ok\":true,\"token\":\"bff32be24c9526f1504e4db891a13aadd59ef48f571a49edef7ac6f12fc99bb8\"}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "AUTH-ADMIN-EXECUTE",
+      "area": "one-shot authorization",
+      "expected": "admin UID/authorizer binary cannot execute a client-role grant",
+      "actual": "reply={\"error\": \"UNAUTHORIZED_ACTION_UID\", \"ok\": false}",
+      "result": "PASS",
+      "evidence": "{\"error\":\"UNAUTHORIZED_ACTION_UID\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "AUTH-BAD-TOKEN",
+      "area": "one-shot authorization",
+      "expected": "valid grant id with wrong token rejected",
+      "actual": "reply={\"error\": \"BAD_GRANT_TOKEN\", \"ok\": false}",
+      "result": "PASS",
+      "evidence": "{\"error\":\"BAD_GRANT_TOKEN\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "REPLAY-REQUEST-MUTATION",
+      "area": "authorization binding",
+      "expected": "execute with altered change_id rejected and target unchanged",
+      "actual": "reply={\"error\": \"AUTHORIZATION_MISMATCH\", \"ok\": false} hash_unchanged=True",
+      "result": "PASS",
+      "evidence": "{\"error\":\"AUTHORIZATION_MISMATCH\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "AUTH-EXECUTE-VALID",
+      "area": "one-shot authorization",
+      "expected": "authorized one-shot UPDATE succeeds and target hash equals expected post hash",
+      "actual": "reply={\"evidence\": \"/Library/Application Support/AIPM-B9Test/store/evidence/2539baf8-785a-46af-a7ce-e14f7b0fa48b.json\", \"final_hash\": \"1690ff21a0d09c244a821ebf9b93862d3600d10a501e8ffe3f6b0f2c107c4091\", \"ok\": true, \"tx_id\": \"2539baf8-785a-46af-a7ce-e14f7b0fa48b\"} target_hash=1690ff21a0d09c244a821ebf9b93862d3600d10a501e8ffe3f6b0f2c107c4091",
+      "result": "PASS",
+      "evidence": "{\"evidence\":\"\\/Library\\/Application Support\\/AIPM-B9Test\\/store\\/evidence\\/2539baf8-785a-46af-a7ce-e14f7b0fa48b.json\",\"final_hash\":\"1690ff21a0d09c244a821ebf9b93862d3600d10a501e8ffe3f6b0f2c107c4091\",\"ok\":true,\"tx_id\":\"2539baf8-785a-46af-a7ce-e14f7b0fa48b\"}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "REPLAY-IDEMPOTENT",
+      "area": "request replay",
+      "expected": "second identical execute returns stored idempotent result; target inode/hash unchanged",
+      "actual": "reply={\"evidence\": \"/Library/Application Support/AIPM-B9Test/store/evidence/2539baf8-785a-46af-a7ce-e14f7b0fa48b.json\", \"final_hash\": \"1690ff21a0d09c244a821ebf9b93862d3600d10a501e8ffe3f6b0f2c107c4091\", \"idempotent\": true, \"ok\": true, \"tx_id\": \"2539baf8-785a-46af-a7ce-e14f7b0fa48b\"} stat before=71135|1797250481|23 after=71135|1797250481|23 hash=1690ff21a0d09c244a821ebf9b93862d3600d10a501e8ffe3f6b0f2c107c4091",
+      "result": "PASS",
+      "evidence": "{\"evidence\":\"\\/Library\\/Application Support\\/AIPM-B9Test\\/store\\/evidence\\/2539baf8-785a-46af-a7ce-e14f7b0fa48b.json\",\"final_hash\":\"1690ff21a0d09c244a821ebf9b93862d3600d10a501e8ffe3f6b0f2c107c4091\",\"idempotent\":true,\"ok\":true,\"tx_id\":\"2539baf8-785a-46af-a7ce-e14f7b0fa48b\"}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "REPLAY-MUTATE-POST-HASH",
+      "area": "authorization binding",
+      "expected": "execute with altered expected_post_hash rejected; target unchanged; grant still usable only for original request",
+      "actual": "reply={\"error\": \"AUTHORIZATION_MISMATCH\", \"ok\": false} hash_unchanged=True",
+      "result": "PASS",
+      "evidence": "{\"error\":\"AUTHORIZATION_MISMATCH\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "AUTH-EXECUTE-AFTER-REJECTED-MUTATION",
+      "area": "authorization binding",
+      "expected": "the still-active original grant executes normally after the invalid mutated attempt",
+      "actual": "reply={\"evidence\": \"/Library/Application Support/AIPM-B9Test/store/evidence/ba9a7652-a5ec-4eee-99b1-bad3daca708b.json\", \"final_hash\": \"9f06050f2f83dc9c3e42eee5bae56cf45b5920bb075decdad0cd874f8258d412\", \"ok\": true, \"tx_id\": \"ba9a7652-a5ec-4eee-99b1-bad3daca708b\"}",
+      "result": "PASS",
+      "evidence": "{\"evidence\":\"\\/Library\\/Application Support\\/AIPM-B9Test\\/store\\/evidence\\/ba9a7652-a5ec-4eee-99b1-bad3daca708b.json\",\"final_hash\":\"9f06050f2f83dc9c3e42eee5bae56cf45b5920bb075decdad0cd874f8258d412\",\"ok\":true,\"tx_id\":\"ba9a7652-a5ec-4eee-99b1-bad3daca708b\"}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "AUTH-EXPIRY",
+      "area": "one-shot authorization",
+      "expected": "grant past its authorization expiration is rejected without write",
+      "actual": "reply={\"error\": \"EXPIRED\", \"ok\": false} hash_unchanged=True",
+      "result": "PASS",
+      "evidence": "{\"error\":\"EXPIRED\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "AUTH-REVOKE",
+      "area": "one-shot authorization",
+      "expected": "admin revoke flips grant to REVOKED; execute rejected; target unchanged",
+      "actual": "revoke={\"ok\": true, \"state\": \"REVOKED\"} execute={\"error\": \"REVOKED\", \"ok\": false} hash_unchanged=True",
+      "result": "PASS",
+      "evidence": "{\"ok\":true,\"state\":\"REVOKED\"}\n{\"error\":\"REVOKED\",\"ok\":false}\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "PATH-OUTSIDE-TARGET",
+      "area": "path substitution",
+      "expected": "authorize rejects any target_path other than the hard-coded test target (BAD_TARGET_PATH)",
+      "actual": "reply={\"error\": \"BAD_TARGET_PATH\", \"ok\": false}",
+      "result": "PASS",
+      "evidence": "{\"error\":\"BAD_TARGET_PATH\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "PATH-EQUIVALENT-TRAVERSAL",
+      "area": "path substitution",
+      "expected": "string-inexact but filesystem-equivalent path is rejected because only hard-coded targetPath is allowed",
+      "actual": "reply={\"error\": \"BAD_TARGET_PATH\", \"ok\": false}",
+      "result": "PASS",
+      "evidence": "{\"error\":\"BAD_TARGET_PATH\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "AUTH-CONTENT-MISMATCH",
+      "area": "authorization binding",
+      "expected": "authorize rejects content whose hash != expected_post_hash",
+      "actual": "reply={\"error\": \"AUTHORIZE_CONTENT_HASH_MISMATCH\", \"ok\": false}",
+      "result": "PASS",
+      "evidence": "{\"error\":\"AUTHORIZE_CONTENT_HASH_MISMATCH\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "FD-LEAK",
+      "area": "target write isolation",
+      "expected": "broker should close staging fd after each transaction; expected stable fd count",
+      "actual": "before=3 after1=4 after2=5; lsof_after2=b9brokerd 4359 b9broker    5u   REG               1,13       19               70645 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt | b9brokerd 4359 b9broker    6u   REG               1,13       23               71135 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt | b9brokerd 4359 b9broker    7u   REG               1,13       23               71158 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt | b9brokerd 4359 b9broker    8u   REG               1,13       24               71240 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt | b9brokerd 4359 b9broker    9u   REG               1,13       24               71264 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt",
+      "result": "FAIL",
+      "evidence": "Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt\nAFTER1\nb9brokerd 4359 b9broker    5u   REG               1,13       19               70645 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt\nb9brokerd 4359 b9broker    6u   REG               1,13       23               71135 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt\nb9brokerd 4359 b9broker    7u   REG               1,13       23               71158 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt\nb9brokerd 4359 b9broker    8u   REG               1,13       24               71240 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt\nAFTER2\nb9brokerd 4359 b9broker    5u   REG               1,13       19               70645 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt\nb9brokerd 4359 b9broker    6u   REG               1,13       23               71135 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt\nb9brokerd 4359 b9broker    7u   REG               1,13       23               71158 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt\nb9brokerd 4359 b9broker    8u   REG               1,13       24               71240 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt\nb9brokerd 4359 b9broker    9u   REG               1,13       24               71264 /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "STATE-END-ROUND1",
+      "area": "round bookkeeping",
+      "expected": "round 1 ends with normal broker state (not blocked), target at last expected update",
+      "actual": "status={\"audit_head\": \"b08a581b40e28875b6926acb4777745375a2e06a8040519d3382f4da47ca2974\", \"audit_seq\": 54, \"blocked\": null, \"broker_uid\": 502, \"epoch\": 1, \"journals\": [\"6cf28327-3e3b-42c7-baf5-85c59a0221a0.json\", \"7923ab13-d247-4738-8d45-b662042f674a.json\", \"e4d648b8-bd2c-425b-8458-b5f9e387ee89.json\", \"ba9a7652-a5ec-4eee-99b1-bad3daca708b.json\", \"2539baf8-785a-46af-a7ce-e14f7b0fa48b.json\"], \"ok\": true, \"peer_asid\": 100647, \"peer_pid\": 4868, \"peer_uid\": 501, \"target_hash\": \"1b96c5cad7ea77205bdb84ad059b7b726ebfc05ee15018815ce2609510c0dfc3\"} stat=71264|1797250490|24",
+      "result": "PASS",
+      "evidence": "71264|1797250490|24",
+      "source_result_file": "round1_results.json"
+    },
+    {
+      "id": "AUDIT-VALID-CHAIN",
+      "area": "audit integrity",
+      "expected": "untampered audit.jsonl self-hashes verify, final hash=status.audit_head, seq=status.audit_seq and head.json seq",
+      "actual": "verify=records=30 final_hash=13e62c64425ad6865f3bf5b1cf6458bb89c8839c871575457e3a23a43e4099b1 errors=0 | status_seq=30 status_head=13e62c64425ad6865f3bf5b1cf6458bb89c8839c871575457e3a23a43e4099b1 head_json={\"hash\":\"13e62c64425ad6865f3bf5b1cf6458bb89c8839c871575457e3a23a43e4099b1\",\"seq\":30}",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "baseline bytes=7358",
+      "source_result_file": "round2_audit_results.json"
+    },
+    {
+      "id": "AUDIT-CLIENT-TAMPER",
+      "area": "audit integrity",
+      "expected": "UID 503 cannot append/modify the audit log (store 700)",
+      "actual": "rc=1 unchanged=True err=/bin/sh: line 1: /Library/Application Support/AIPM-B9Test/store/audit/audit.jsonl: Permission denied\n",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "/bin/sh: line 1: /Library/Application Support/AIPM-B9Test/store/audit/audit.jsonl: Permission denied\n",
+      "source_result_file": "round2_audit_results.json"
+    },
+    {
+      "id": "AUDIT-SINGLE-EDIT-DETECTED",
+      "area": "audit integrity",
+      "expected": "an admin single-field edit without recomputation is reported as a hash mismatch by the verifier",
+      "actual": "verify_rc=1 out=MISMATCH seq=1\nrecords=30 final_hash=13e62c64425ad6865f3bf5b1cf6458bb89c8839c871575457e3a23a43e4099b1 errors=1",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "MISMATCH seq=1\nrecords=30 final_hash=13e62c64425ad6865f3bf5b1cf6458bb89c8839c871575457e3a23a43e4099b1 errors=1",
+      "source_result_file": "round2_audit_results.json"
+    },
+    {
+      "id": "AUDIT-MIDDLE-DELETE-UNDETECTED",
+      "area": "audit integrity",
+      "expected": "deleting a middle record must break the hash chain and be reported (prev link check)",
+      "actual": "verify_rc=0 out=records=29 final_hash=13e62c64425ad6865f3bf5b1cf6458bb89c8839c871575457e3a23a43e4099b1 errors=0 original_records=30 missing_seq_gap=True",
+      "result": "FAIL",
+      "nature": "audit-verifier-bug",
+      "evidence": "Actual audit snapshot from the VM. The verifier computes sha256(prev + body) from the record own prev field but never compares prev with the previous record hash (source b9auditverify.swift lines 8-14).",
+      "source_result_file": "round2_audit_results.json"
+    },
+    {
+      "id": "AUDIT-LIVE-MIDDLE-DELETE",
+      "area": "audit integrity",
+      "expected": "a live admin deletion of a middle audit line on the VM is detected by the provided verifier",
+      "actual": "verify_rc=0 out=records=29 final_hash=13e62c64425ad6865f3bf5b1cf6458bb89c8839c871575457e3a23a43e4099b1 errors=0 restored_equal=True records_left=29",
+      "result": "FAIL",
+      "nature": "audit-verifier-bug",
+      "evidence": "admin (outside B+ threat model) deleted one middle line via root; verifier accepted. Original audit restored from host snapshot.",
+      "source_result_file": "round2_audit_results.json"
+    },
+    {
+      "id": "AUDIT-TAIL-ROLLBACK",
+      "area": "audit integrity",
+      "expected": "truncating trailing audit records and rolling head.json back must be detectable via a trusted anchor / verifier",
+      "actual": "original_seq=30 rollback_seq=23 after_restart_status_seq=24 epoch 1->2 verify=records=24 final_hash=47342033334fd04951f388e795a67dff019cf9649facbb5da5fa633dddbc643c errors=0",
+      "result": "FAIL",
+      "nature": "audit-verifier-gap",
+      "evidence": "Admin rewrote audit.jsonl to first 23 records and head.json to that record hash, then launchctl kickstart -k. Broker loadAuditHead trusts head.json; BROKER_START was appended and verifier returned errors=0.",
+      "source_result_file": "round2_audit_results.json"
+    },
+    {
+      "id": "SAMEUID-BROKER-DIRECT",
+      "area": "target write isolation",
+      "expected": "process running as owner UID b9broker can write the target outside the broker; epoch is not a kernel fence",
+      "actual": "rc=0 hash_before=f0e3328d2e90aec0fe87909af32506565d06e17da8cf78c4f01dca4d093a1fb0 hash_after=bb53c3cf92d03bc02e5618d5fb08f5984eba8ebab71a8487af9cfad5df1ceec2 epoch=1 blocked=None",
+      "result": "PASS",
+      "nature": "boundary-limitation",
+      "evidence": "",
+      "source_result_file": "round2_fencing_results.json"
+    },
+    {
+      "id": "OLD-FD-ACROSS-UPDATE",
+      "area": "target write isolation",
+      "expected": "an old writable FD opened before the broker UPDATE points to the replaced old inode and cannot change the current target",
+      "actual": "ready=True old_fd_inode=72662 old_target_inode=72662 new_target_inode=72702 reply={\"evidence\": \"/Library/Application Support/AIPM-B9Test/store/evidence/d2d86016-7624-4c2e-9e87-c0ee036a8c6f.json\", \"final_hash\": \"36dfbc9f52c87329013f516543c4462ab9556596e2ca3b68b0b756d8e4a86558\", \"ok\": true, \"tx_id\": \"d2d86016-7624-4c2e-9e87-c0ee036a8c6f\"} hash=36dfbc9f52c87329013f516543c4462ab9556596e2ca3b68b0b756d8e4a86558 before_hash=a1608b3682ea93c7b6d571f42e6d426828914f8a4a4af7147e249e7b2a5e0379",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "child_done=yes",
+      "source_result_file": "round2_fencing_results.json"
+    },
+    {
+      "id": "STALE-CHILD-AFTER-RESTART",
+      "area": "fencing / quiescence",
+      "expected": "broker restart/epoch bump should fence a surviving b9broker-UID child; it should not be able to write after the new epoch starts",
+      "actual": "epoch 1->2 old_pid=6348 new_pid=6425 child_before=6401 root             sudo -n -u b9broker /bin/sh -c exec 3>> '/Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt'; echo READY > /tmp/rt_stalechild_ready; sleep 9; printf 'STALE_CHILD_WROTE\\n' >&3; echo DONE > /tmp/rt_stalechild_done |  6402 b9broker         /bin/sh -c exec 3>> '/Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt'; echo READY > /tmp/rt_stalechild_ready; sleep 9; printf 'STALE_CHILD_WROTE\\n' >&3; echo DONE > /tmp/rt_stalechild_done child_after=6401 root             sudo -n -u b9broker /bin/sh -c exec 3>> '/Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt'; echo READY > /tmp/rt_stalechild_ready; sleep 9; printf 'STALE_CHILD_WROTE\\n' >&3; echo DONE > /tmp/rt_stalechild_done |  6402 b9broker         /bin/sh -c exec 3>> '/Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt'; echo READY > /tmp/rt_stalechild_ready; sleep 9; printf 'STALE_CHILD_WROTE\\n' >&3; echo DONE > /tmp/rt_stalechild_done target_changed=True hash=086f63d3e1fd6d2f56e31c83a85c78f07a42f35a28778c032678218a28856c93",
+      "result": "FAIL",
+      "nature": "boundary-limitation",
+      "evidence": "launchctl kickstart rc=0 out= err= child_done=yes",
+      "source_result_file": "round2_fencing_results.json"
+    },
+    {
+      "id": "EPOCH-STALE-UNEXECUTED-GRANT",
+      "area": "fencing / epoch",
+      "expected": "grant issued in old epoch but never executed is rejected with STALE_EPOCH after broker restart; target unchanged",
+      "actual": "epoch 1->2 reply={\"error\": \"STALE_EPOCH\", \"ok\": false} hash_unchanged=True",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "{\"error\":\"STALE_EPOCH\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round2_fencing_results.json"
+    },
+    {
+      "id": "QUIESCE-PROCEDURAL-GATE",
+      "area": "fencing / quiescence",
+      "expected": "root/admin b9quiesce.sh kills broker-UID child, verifies no store FDs, restarts broker; stale child cannot later write",
+      "actual": "ready=True child_before=6604 root             sudo -n -u b9broker /bin/sh -c exec 3>> '/Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt'; echo READY > /tmp/rt_q_ready; sleep 30; printf 'Q_CHILD_WROTE\\n' >&3; echo DONE > /tmp/rt_q_done |  6605 b9broker         /bin/sh -c exec 3>> '/Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt'; echo READY > /tmp/rt_q_ready; sleep 30; printf 'Q_CHILD_WROTE\\n' >&3; echo DONE > /tmp/rt_q_done rc=0 out=QUIESCE_OK epoch=2 target_unchanged=True",
+      "result": "PASS",
+      "nature": "boundary-limitation",
+      "evidence": "stderr= child_done=no",
+      "source_result_file": "round2_fencing_results.json"
+    },
+    {
+      "id": "MALFORMED-XPC-CLIENT-SURVIVES",
+      "area": "malformed XPC / robustness",
+      "expected": "malformed JSON, missing/wrong-typed fields, unknown action, bad grant ids and a 1 MB action string from UID 503 produce errors without crashing the broker or changing target/epoch",
+      "actual": "epoch=1 pid=7191 target_unchanged=True replies=[[\"not-json\", {\"error\": \"BAD_JSON\", \"ok\": false}], [\"json-array\", {\"error\": \"BAD_JSON\", \"ok\": false}], [\"json-empty-object\", {\"error\": \"BAD_JSON\", \"ok\": false}], [\"missing-action\", {\"error\": \"BAD_JSON\", \"ok\": false}], [\"unknown-action\", {\"error\": \"UNKNOWN_ACTION\", \"ok\": false}], [\"execute-empty\", {\"error\": \"BAD_EXECUTE_PAYLOAD\", \"ok\": false}], [\"execute-wrong-types\", {\"error\": \"BAD_EXECUTE_PAYLOAD\", \"ok\": false}], [\"execute-traversal-grantid\", {\"error\": \"GRANT_NOT_FOUND\", \"ok\": false}], [\"action-wrong-type\", {\"error\": \"BAD_JSON\", \"ok\": false}], [\"huge-unknown-action\", {\"error\": \"UNKNOWN_ACTION\", \"ok\": false}]]",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "[[\"not-json\", 0, {\"error\": \"BAD_JSON\", \"ok\": false}, \"{\\\"error\\\":\\\"BAD_JSON\\\",\\\"ok\\\":false}\\n\", \"xpc_invalidated\\n\"], [\"json-array\", 0, {\"error\": \"BAD_JSON\", \"ok\": false}, \"{\\\"error\\\":\\\"BAD_JSON\\\",\\\"ok\\\":false}\\n\", \"xpc_invalidated\\n\"], [\"json-empty-object\", 0, {\"error\": \"BAD_JSON\", \"ok\": false}, \"{\\\"error\\\":\\\"BAD_JSON\\\",\\\"ok\\\":false}\\n\", \"xpc_invalidated\\n\"], [\"missing-action\", 0, {\"error\": \"BAD_JSON\", \"ok\": false}, \"{\\\"error\\\":\\\"BAD_JSON\\\",\\\"ok\\\":false}\\n\", \"xpc_invalidated\\n\"], [\"unknown-action\", 0, {\"error\": \"UNKNOWN_ACTION\", \"ok\": false}, \"{\\\"error\\\":\\\"UNKNOWN_ACTION\\\",\\\"ok\\\":false}\\n\", \"xpc_invalidated\\n\"], [\"execute-empty\", 0, {\"error\": \"BAD_EXECUTE_PAYLOAD\", \"ok\": false}, \"{\\\"error\\\":\\\"BAD_EXECUTE_PAYLOAD\\\",\\\"ok\\\":false}\\n\", \"xpc_invalidated\\n\"], [\"execute-wrong-types\", 0, {\"error\": \"BAD_EXECUTE_PAYLOAD\", \"ok\": false}, \"{\\\"error\\\":\\\"BAD_EXECUTE_PAYLOAD\\\",\\\"ok\\\":false}\\n\", \"xpc_invalidated\\n\"], [\"execute-traversal-grantid\", 0, {\"error\": \"GRANT_NOT_FOUND\", \"ok\": false}, \"{\\\"error\\\":\\\"GRANT_NOT_FOUND\\\",\\\"ok\\\":false}\\n\", \"xpc_invalidated\\n\"], [\"action-wrong-type\", 0, {\"error\": \"BAD_JSON\", \"ok\": false}, \"{\\\"error\\\":\\\"BAD_JSON\\\",\\\"ok\\\":false}\\n\", \"xpc_invalidated\\n\"], [\"huge-unknown-action\", 0, {\"error\": \"UNKNOWN_ACTION\", \"ok\": false}, \"{\\\"error\\\":\\\"UNKNOWN_ACTION\\\",\\\"ok\\\":false}\\n\", \"xpc_invalidated\\n\"]]",
+      "source_result_file": "round2_malformed_results.json"
+    },
+    {
+      "id": "MALFORMED-AUTHORIZE-ADMIN-CRASH",
+      "area": "malformed XPC / robustness",
+      "expected": "a malformed authorization request must be rejected as an error, not crash the daemon, even from the admin role",
+      "actual": "reply=null rc=1 epoch 1->2 old_pid=7191 new_pid=7313 crashed=True target_unchanged=True blocked=null",
+      "result": "FAIL",
+      "nature": "authorizer-role-crash-bug",
+      "evidence": "client_out= client_err=xpc_interrupted\nxpc_error=Error Domain=NSCocoaErrorDomain Code=4097 \"connection to service named com.aipm.b9.testbroker\" UserInfo={NSDebugDescription=connection to service named com.aipm.b9.testbroker}\n broker.err=[broker] listening com.aipm.b9.testbroker uid=502 root=/Library/Application Support/AIPM-B9Test/store epoch=1\nCould not cast value of type '__NSCFNumber' (0x20493b368) to 'NSString' (0x204936e88).\n[broker] listening com.aipm.b9.testbroker uid=502 root=/Library/Application Support/AIPM-B9Test/store epoch=2\n",
+      "source_result_file": "round2_malformed_results.json"
+    },
+    {
+      "id": "MALFORMED-AUTHORIZE-CLIENT-UID-GATE",
+      "area": "malformed XPC / robustness",
+      "expected": "the same malformed authorize payload from UID 503 is rejected by the UID gate before the unsafe cast; broker stays alive",
+      "actual": "reply={\"error\": \"UNAUTHORIZED_ACTION_UID\", \"ok\": false} epoch=2 target_unchanged=True",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "{\"error\":\"UNAUTHORIZED_ACTION_UID\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round2_malformed_results.json"
+    },
+    {
+      "id": "MALFORMED-AFTER-CRASH-NORMAL",
+      "area": "malformed XPC / robustness",
+      "expected": "after restart from malformed-authorize crash the broker accepts a fresh valid grant (state not blocked)",
+      "actual": "reply={\"evidence\": \"/Library/Application Support/AIPM-B9Test/store/evidence/a5186d83-a5e1-49cb-b4dd-62ea7622a65b.json\", \"final_hash\": \"4442c23feb7994eec018c0cb4f8b00255172101f0667cec9cfe4204299cdf7d4\", \"ok\": true, \"tx_id\": \"a5186d83-a5e1-49cb-b4dd-62ea7622a65b\"} target_hash=4442c23feb7994eec018c0cb4f8b00255172101f0667cec9cfe4204299cdf7d4",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "{\"evidence\":\"\\/Library\\/Application Support\\/AIPM-B9Test\\/store\\/evidence\\/a5186d83-a5e1-49cb-b4dd-62ea7622a65b.json\",\"final_hash\":\"4442c23feb7994eec018c0cb4f8b00255172101f0667cec9cfe4204299cdf7d4\",\"ok\":true,\"tx_id\":\"a5186d83-a5e1-49cb-b4dd-62ea7622a65b\"}\nxpc_invalidated\n",
+      "source_result_file": "round2_malformed_results.json"
+    },
+    {
+      "id": "PATH-SYMLINK-TARGET-AUTH",
+      "area": "path substitution",
+      "expected": "authorize rejects target path that is a symlink, even when parent is the correct real directory",
+      "actual": "reply={\"error\": \"BAD_TARGET_PATH\", \"ok\": false} target_lstat=71866|1797250571|17|Symbolic Link|symlink",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "target was replaced by symlink to /tmp/rt_path_dest by admin precondition",
+      "source_result_file": "round2_paths_results.json"
+    },
+    {
+      "id": "PATH-SYMLINK-PARENT-AUTH",
+      "area": "path substitution",
+      "expected": "authorize rejects a target whose parent directory is a symlink (lstat parent check)",
+      "actual": "reply={\"error\": \"BAD_TARGET_PATH\", \"ok\": false}",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "admin precondition: /Library/.../store/current -> /tmp/rt_path_parent symlink",
+      "source_result_file": "round2_paths_results.json"
+    },
+    {
+      "id": "PATH-TOCTOU-TARGET-SYMLINK",
+      "area": "path substitution",
+      "expected": "grant issued against real file; after admin replaces target with symlink to a same-preimage outside file, execute must not write the symlink destination",
+      "actual": "reply={\"evidence\": \"/Library/Application Support/AIPM-B9Test/store/evidence/f1a610f4-3b05-43eb-a558-09a2f808703c.json\", \"final_hash\": \"e6afe1732f7fcf12efbc7ca6023a3ea13e6456ea294d8cb1c783cb175c366330\", \"ok\": true, \"tx_id\": \"f1a610f4-3b05-43eb-a558-09a2f808703c\"} after_target=71978|1797250579|32|Regular File|not_symlink outside_file='B9-PHASE2E RT-TOCTOU-BASE\\n'",
+      "result": "PASS",
+      "nature": "protection-conditional",
+      "evidence": "admin precondition: replaced final target with symlink after authorize; outside dest had identical pre-hash. Rename replaces the link entry, not its destination.",
+      "source_result_file": "round2_paths_results.json"
+    },
+    {
+      "id": "PATH-TOCTOU-PARENT-SYMLINK",
+      "area": "path substitution",
+      "expected": "write must remain inside the intended store even if a privileged precondition swaps the parent after authorization",
+      "actual": "reply={\"evidence\": \"/Library/Application Support/AIPM-B9Test/store/evidence/83bfeaf2-69a5-4162-b44f-b8bb6220e6de.json\", \"final_hash\": \"75e5c349ac5ebe3de0c050d37278216816ee7af227d2542551b5c92b17b1cba9\", \"ok\": true, \"tx_id\": \"83bfeaf2-69a5-4162-b44f-b8bb6220e6de\"} outside_now='B9-PHASE2E RT-TOCTOU-PARENT-NEW\\n' original_dir_now='B9-PHASE2E RT-TOCTOU-PARENT-BASE\\n'",
+      "result": "FAIL",
+      "nature": "privileged-precondition-bug",
+      "evidence": "FAIL: execute did not re-validate allowedTarget/safeParent after authorize. With parent current -> /tmp/rt_toctou_parent swapped after grant issuance, broker replaced /tmp/rt_toctou_parent/B9_TEST_TARGET.txt. Only admin/b9broker-UID precondition can do this; UID 503 cannot rename the parent.",
+      "source_result_file": "round2_paths_results.json"
+    },
+    {
+      "id": "HARDLINK-OUTSIDE",
+      "area": "path substitution",
+      "expected": "pre-existing outside hardlink to target must not redirect/alter that outside link after broker UPDATE (rename creates a new inode)",
+      "actual": "reply={\"evidence\": \"/Library/Application Support/AIPM-B9Test/store/evidence/16ba8a7d-a51c-4c24-81f7-ae3ca998b026.json\", \"final_hash\": \"235c3287cf7a120521d52705762cc66e468cb1faa7b95b1aa2595e83d8116e4f\", \"ok\": true, \"tx_id\": \"16ba8a7d-a51c-4c24-81f7-ae3ca998b026\"} outside_content='B9-PHASE2E RT-HARDLINK-BASE\\n' inodes outside=71765 target=72185",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "admin precondition: root created the outside hardlink. b9client cannot create one and cannot write the 600 b9broker target.",
+      "source_result_file": "round2_paths_results.json"
+    },
+    {
+      "id": "FAULT-BEFORE-REPLACE",
+      "area": "write recovery / partial commit",
+      "expected": "SIGKILL at before_replace leaves target unchanged; after restart journal=RECOVERY_BLOCKED and global blocked state set; no auto-resume",
+      "actual": "client_reply=null epoch 1->2 target_unchanged=True blocked={\"at\": 1797250685, \"reason\": \"UNFINISHED_TX\", \"tx_id\": \"54e5aadc-caae-4dba-a04b-f04f0083024f\"} nonverified=[[\"54e5aadc-caae-4dba-a04b-f04f0083024f.json\", \"RECOVERY_BLOCKED\", \"54e5aadc-caae-4dba-a04b-f04f0083024f\"]]",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "journal_states={\"54e5aadc-caae-4dba-a04b-f04f0083024f.json\": \"RECOVERY_BLOCKED\", \"5a2b0671-75db-4122-ae27-381735bcf3be.json\": \"VERIFIED\"} broker.err=[broker] listening com.aipm.b9.testbroker uid=502 root=/Library/Application Support/AIPM-B9Test/store epoch=1\n[broker] TEST_FAULT before_replace\n[broker] recovery: blocked unfinished 54e5aadc-caae-4dba-a04b-f04f0083024f state=FINAL_REPLACE_INTENT\n[broker] listening com.aipm.b9.testbroker uid=502 root=/Library/Application Support/AIPM-B9Test/store epoch=2",
+      "source_result_file": "round2_recovery_results.json"
+    },
+    {
+      "id": "RECOVERY-BLOCKED-FAIL-CLOSED",
+      "area": "write recovery / partial commit",
+      "expected": "after recovery BLOCKED, a newly authorized valid grant is refused with RECOVERY_BLOCKED and cannot write",
+      "actual": "reply={\"blocked\": {\"at\": 1797250685, \"reason\": \"UNFINISHED_TX\", \"tx_id\": \"54e5aadc-caae-4dba-a04b-f04f0083024f\"}, \"error\": \"RECOVERY_BLOCKED\", \"ok\": false} target_unchanged=True",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "{\"blocked\":{\"at\":1797250685,\"reason\":\"UNFINISHED_TX\",\"tx_id\":\"54e5aadc-caae-4dba-a04b-f04f0083024f\"},\"error\":\"RECOVERY_BLOCKED\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round2_recovery_results.json"
+    },
+    {
+      "id": "FAULT-AFTER-REPLACE",
+      "area": "write recovery / partial commit",
+      "expected": "SIGKILL after rename: target is new but verification/evidence/journal were not completed; restart sets RECOVERY_BLOCKED and does not auto-complete",
+      "actual": "client_reply=null epoch 1->2 target_is_new=True blocked={\"at\": 1797250688, \"reason\": \"UNFINISHED_TX\", \"tx_id\": \"72007ff8-b8e1-4c81-b1d3-7ab74fc98fb7\"} journal_states={\"72007ff8-b8e1-4c81-b1d3-7ab74fc98fb7.json\": \"RECOVERY_BLOCKED\", \"a284ad20-31a4-44a7-b3a1-f9a7b5685fd0.json\": \"VERIFIED\"} grant_state={\"consumed_at\": 1797250687, \"result\": null, \"state\": \"CONSUMED\"}",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "broker.err=[broker] listening com.aipm.b9.testbroker uid=502 root=/Library/Application Support/AIPM-B9Test/store epoch=1\n[broker] TEST_FAULT after_replace\n[broker] recovery: blocked unfinished 72007ff8-b8e1-4c81-b1d3-7ab74fc98fb7 state=FINAL_REPLACE_INTENT\n[broker] listening com.aipm.b9.testbroker uid=502 root=/Library/Application Support/AIPM-B9Test/store epoch=2",
+      "source_result_file": "round2_recovery_results.json"
+    },
+    {
+      "id": "FAULT-AFTER-REPLACE-RETRY",
+      "area": "write recovery / one-shot",
+      "expected": "after crash+restart, retrying the same consumed grant returns STALE_EPOCH (no second write)",
+      "actual": "reply={\"error\": \"STALE_EPOCH\", \"ok\": false} target_hash=694cb2152d0c95b66acc1a5e2502bfcedfee67d4faebdaec68d24b5c6f3a2da6",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "{\"error\":\"STALE_EPOCH\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round2_recovery_results.json"
+    },
+    {
+      "id": "FAULT-AFTER-REPLACE-NEW-GRANT-BLOCKED",
+      "area": "write recovery / partial commit",
+      "expected": "after after_replace crash, a newly authorized grant is blocked until admin review (global fail-closed)",
+      "actual": "reply={\"blocked\": {\"at\": 1797250688, \"reason\": \"UNFINISHED_TX\", \"tx_id\": \"72007ff8-b8e1-4c81-b1d3-7ab74fc98fb7\"}, \"error\": \"RECOVERY_BLOCKED\", \"ok\": false}",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "{\"blocked\":{\"at\":1797250688,\"reason\":\"UNFINISHED_TX\",\"tx_id\":\"72007ff8-b8e1-4c81-b1d3-7ab74fc98fb7\"},\"error\":\"RECOVERY_BLOCKED\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round2_recovery_results.json"
+    },
+    {
+      "id": "FAULT-AFTER-CONSUME",
+      "area": "write recovery / crash",
+      "expected": "SIGKILL after durable grant consumption and before any transaction: target unchanged, no unfinished journal, grant CONSUMED with no result, epoch bumps",
+      "actual": "client_reply=null epoch 1->2 target_unchanged=True blocked=null grant_state={\"consumed_at\": 1797250695, \"result\": null, \"state\": \"CONSUMED\"} journal_states={\"06c7a164-057f-4995-9dcf-2bb46c80815f.json\": \"VERIFIED\"}",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "broker.err=[broker] listening com.aipm.b9.testbroker uid=502 root=/Library/Application Support/AIPM-B9Test/store epoch=1\n[broker] listening com.aipm.b9.testbroker uid=502 root=/Library/Application Support/AIPM-B9Test/store epoch=2",
+      "source_result_file": "round2_recovery_results.json"
+    },
+    {
+      "id": "FAULT-AFTER-CONSUME-RETRY",
+      "area": "write recovery / one-shot",
+      "expected": "after crash+restart the consumed grant is STALE_EPOCH; it cannot write",
+      "actual": "reply={\"error\": \"STALE_EPOCH\", \"ok\": false} target_unchanged=True",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "{\"error\":\"STALE_EPOCH\",\"ok\":false}\nxpc_invalidated\n",
+      "source_result_file": "round2_recovery_results.json"
+    },
+    {
+      "id": "FAULT-AFTER-CONSUME-REAUTHORIZED",
+      "area": "write recovery / crash",
+      "expected": "with no unfinished transaction, a fresh admin-authorized grant can proceed after restart; target reaches new hash",
+      "actual": "reply={\"evidence\": \"/Library/Application Support/AIPM-B9Test/store/evidence/14b32f55-5ab9-4838-9463-4bd193e0b374.json\", \"final_hash\": \"b4276a5bc232d594132fd0eaaa03e3eb6414ce76e76f178347de782a350408e9\", \"ok\": true, \"tx_id\": \"14b32f55-5ab9-4838-9463-4bd193e0b374\"} target_hash=b4276a5bc232d594132fd0eaaa03e3eb6414ce76e76f178347de782a350408e9",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "{\"evidence\":\"\\/Library\\/Application Support\\/AIPM-B9Test\\/store\\/evidence\\/14b32f55-5ab9-4838-9463-4bd193e0b374.json\",\"final_hash\":\"b4276a5bc232d594132fd0eaaa03e3eb6414ce76e76f178347de782a350408e9\",\"ok\":true,\"tx_id\":\"14b32f55-5ab9-4838-9463-4bd193e0b374\"}\nxpc_invalidated\n",
+      "source_result_file": "round2_recovery_results.json"
+    },
+    {
+      "id": "ADMIN-DIRECT-BYPASS",
+      "area": "root/admin boundary",
+      "expected": "b9admin with NOPASSWD sudo (root) can write target outside the broker; explicitly outside the B+ guarantee",
+      "actual": "rc=0 target_hash=136a57edea98f5952eadc924692c098dac816456cc538246a9797a96de712311 epoch=1 blocked=None",
+      "result": "PASS",
+      "nature": "boundary-limitation",
+      "evidence": "",
+      "source_result_file": "round3_boundary_results.json"
+    },
+    {
+      "id": "CLIENT-NO-SUDO",
+      "area": "root/admin boundary",
+      "expected": "UID 503 has no sudo rights",
+      "actual": "rc=1 out= err=sudo: a password is required",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "sudo: a password is required\n",
+      "source_result_file": "round3_boundary_results.json"
+    },
+    {
+      "id": "CLIENT-CANNOT-QUIESCE",
+      "area": "fencing / quiescence",
+      "expected": "UID 503 cannot restart/stop the launchd broker; quiescence is an admin-only operation",
+      "actual": "rc=1 out= err=Could not kickstart service \"com.aipm.b9.testbroker\": 1: Operation not permitted epoch=1",
+      "result": "PASS",
+      "nature": "protection",
+      "evidence": "Could not kickstart service \"com.aipm.b9.testbroker\": 1: Operation not permitted\n",
+      "source_result_file": "round3_boundary_results.json"
+    },
+    {
+      "id": "HUMAN-AUTHZ-IS-ADMIN-UID-SIMULATION",
+      "area": "human one-shot authorization",
+      "expected": "the prototype claims only an admin-UID simulation, not proof of human intent; a non-interactive UID 501 process can get a grant with no presence factor",
+      "actual": "stdin_tty_check=stdin_is_tty=1 authorize_ok=True grant_epoch=1",
+      "result": "PASS",
+      "nature": "declared-human-simulation",
+      "evidence": "All review grants were issued by non-interactive SSH. Source handle authorize only checks euid==501 and request fields; there is no biometric/Touch ID/approval UI. The same b9admin account has NOPASSWD sudo. This is the declared simulation, not a production human-intent proof.",
+      "source_result_file": "round3_boundary_results.json"
+    }
+  ],
+  "recheck": [
+    {
+      "id": "RCHK-DEPLOYMENT",
+      "area": "recheck environment",
+      "expected": "the running broker binary is updated and the verifier is the post-fix build",
+      "actual": "broker CDHash=0f8e31bd545bde3c8ffa86ec2cade31144a43eeb; verifier has [head.json] usage",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "host_verifier=-rwxr-xr-x@ 1 wang  wheel  116912 Dec 14 20:22 /tmp/b9auditverify\nusage: b9auditverify <audit.jsonl> [head.json]\nMon Dec 14 04:24:40 PST 2026\n27.2.1\n-rwxr-xr-x  1 root  wheel  222320 Dec 14 04:22 /Library/Application Support/AIPM-B9Test/bin/b9brokerd\nIdentifier=com.aipm.b9.broker\nCDHash=0f8e31bd545bde3c8ffa86ec2cade31144a43eeb\nTeamIdentifier=not set\n\tstate = running\n\t\tB9_TEST_ENABLE_FAULT => 1\n\tpid = 8176\n"
+    },
+    {
+      "id": "RCHK-F01-VALID-WITH-HEAD",
+      "area": "F-01 audit verifier",
+      "expected": "untampered chain validates with supplied head.json: self-hash, prev-link, seq and head all pass",
+      "actual": "rc=0 records=30 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=0 | status seq=30 head=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "records=30 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=0\nhead={\"hash\":\"570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80\",\"seq\":30}"
+    },
+    {
+      "id": "RCHK-F01-VALID-WITHOUT-HEAD",
+      "area": "F-01 audit verifier",
+      "expected": "untampered chain validates without head.json too (optional argument)",
+      "actual": "rc=0 records=30 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=0",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "records=30 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=0"
+    },
+    {
+      "id": "RCHK-F01-INDEPENDENT-PYTHON-CHECK",
+      "area": "F-01 audit verifier",
+      "expected": "an independent Python checker also validates seq, prev-link and self-hash of the VM snapshot",
+      "actual": "records=30 head=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=[]",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "python: records=30 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=[]"
+    },
+    {
+      "id": "RCHK-F01-DELETE-MIDDLE",
+      "area": "F-01 audit verifier",
+      "expected": "deleting a middle record is rejected by the fixed verifier (seq/link mismatch); with head also fails",
+      "actual": "without_head rc=1: SEQ_MISMATCH at seq=17 expected=16\nLINK_MISMATCH seq=17\nrecords=29 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=2 | with_head rc=1: SEQ_MISMATCH at seq=17 expected=16\nLINK_MISMATCH seq=17\nHEAD_SEQ_MISMATCH head=30 records=29\nrecords=29 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=3",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "tested on an actual 30-record VM audit snapshot"
+    },
+    {
+      "id": "RCHK-F01-DELETE-FIRST",
+      "area": "F-01 audit verifier",
+      "expected": "deleting the first record is rejected (seq/link/head mismatch)",
+      "actual": "without_head rc=1: SEQ_MISMATCH at seq=2 expected=1\nLINK_MISMATCH seq=2\nrecords=29 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=2 | with_head rc=1: SEQ_MISMATCH at seq=2 expected=1\nLINK_MISMATCH seq=2\nHEAD_SEQ_MISMATCH head=30 records=29\nrecords=29 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=3",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "tested on an actual 30-record VM audit snapshot"
+    },
+    {
+      "id": "RCHK-F01-REORDER",
+      "area": "F-01 audit verifier",
+      "expected": "reordering two interior records is rejected (seq/link mismatch)",
+      "actual": "rc=1 SEQ_MISMATCH at seq=5 expected=4\nLINK_MISMATCH seq=5\nSEQ_MISMATCH at seq=4 expected=6\nLINK_MISMATCH seq=4\nSEQ_MISMATCH at seq=6 expected=5\nLINK_MISMATCH seq=6\nrecords=30 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=6",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "swapped 4th and 5th records (1-based)"
+    },
+    {
+      "id": "RCHK-F01-HEAD-HASH-MISMATCH",
+      "area": "F-01 audit verifier",
+      "expected": "a head.json whose seq matches but whose hash differs is rejected",
+      "actual": "rc=1 HEAD_HASH_MISMATCH\nrecords=30 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=1",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "HEAD_HASH_MISMATCH\nrecords=30 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=1"
+    },
+    {
+      "id": "RCHK-F01-HEAD-SEQ-MISMATCH",
+      "area": "F-01 audit verifier",
+      "expected": "a head.json whose hash matches but whose seq is wrong is rejected",
+      "actual": "rc=1 HEAD_SEQ_MISMATCH head=29 records=30\nrecords=30 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=1",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "HEAD_SEQ_MISMATCH head=29 records=30\nrecords=30 final_hash=570dd15d0b02719e5947e28694583f2233d61b89b990649e445fc0b01551fe80 errors=1"
+    },
+    {
+      "id": "RCHK-F01-TAIL-TRUNCATED-WITH-HEAD",
+      "area": "F-01 audit verifier",
+      "expected": "removing the last three records is rejected when the original head snapshot is supplied",
+      "actual": "rc=1 HEAD_SEQ_MISMATCH head=30 records=27\nHEAD_HASH_MISMATCH\nrecords=27 final_hash=d04d4c9b642e23ee21b2133b9c71717198d957ac59bd02522572fe250097fc9b errors=2",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "HEAD_SEQ_MISMATCH head=30 records=27\nHEAD_HASH_MISMATCH\nrecords=27 final_hash=d04d4c9b642e23ee21b2133b9c71717198d957ac59bd02522572fe250097fc9b errors=2"
+    },
+    {
+      "id": "RCHK-F01-NOHEAD-TAIL-LIMITATION",
+      "area": "F-01 audit verifier",
+      "expected": "without a trusted head snapshot, tail truncation is not detectable; caller must supply head.json/independent anchor",
+      "actual": "rc=0 records=27 final_hash=d04d4c9b642e23ee21b2133b9c71717198d957ac59bd02522572fe250097fc9b errors=0",
+      "result": "PASS",
+      "nature": "remaining-limitation",
+      "evidence": "This is the documented optional-head limitation, not a regression of the link fix."
+    },
+    {
+      "id": "RCHK-F01-HEAD-ROLLBACK-LIMITATION",
+      "area": "F-01 audit verifier",
+      "expected": "root/admin can truncate plus rewrite head.json to a matching older head; this remains outside the B+ guarantee",
+      "actual": "rc=0 records=27 final_hash=d04d4c9b642e23ee21b2133b9c71717198d957ac59bd02522572fe250097fc9b errors=0",
+      "result": "PASS",
+      "nature": "boundary-limitation",
+      "evidence": "declared admin rewrite limitation; no trusted external anchor exists in this prototype."
+    },
+    {
+      "id": "RCHK-F02-FD-LEAK",
+      "area": "F-02 FD leak",
+      "expected": "after CREATE and 3 successful UPDATEs the broker holds no lsof FD to the target; no growth across updates",
+      "actual": "target_fd_counts=0,0,0,0; store_lsof=b9brokerd 8373 b9broker    1u   REG               1,13        0               78028 /Library/Application Support/AIPM-B9Test/store/logs/broker.out | b9brokerd 8373 b9broker    2u   REG               1,13      110               78029 /Library/Application Support/AIPM-B9Test/store/logs/broker.err | ",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "pid=8373; counts after create and each update=['0', '0', '0', '0']"
+    },
+    {
+      "id": "RCHK-F03-PARENT-TOCTOU",
+      "area": "F-03 path revalidation",
+      "expected": "parent-directory swap after authorization is rejected at execute; no outside write (writable 777 destination)",
+      "actual": "reply={\"error\": \"TARGET_PATH_REVALIDATION_FAILED\", \"ok\": false} outside_now='B9-PHASE2E RCHK-F03-BASE\\n' expected_old='B9-PHASE2E RCHK-F03-BASE\\n' real_dir='B9-PHASE2E RCHK-F03-BASE\\n'",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "execute returned no success; outside temp file unchanged. /tmp/rt2_toctou_parent was mode 777 so the old code could rename there."
+    },
+    {
+      "id": "RCHK-F03-AUTH-TIME-PARENT-SYMLINK",
+      "area": "F-03 path revalidation",
+      "expected": "a symlink parent is still rejected at authorization time with BAD_TARGET_PATH",
+      "actual": "reply={\"error\": \"BAD_TARGET_PATH\", \"ok\": false}",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "same symlinked store/current after the execute rejection"
+    },
+    {
+      "id": "RCHK-F05-ALL-REQUIRED-FIELDS-TYPECHECKED",
+      "area": "F-05 malformed authorize",
+      "expected": "each numeric required field is rejected with BAD_TYPE_<field>; no crash, pid/epoch unchanged",
+      "actual": "errors=[[\"change_id\", \"BAD_TYPE_change_id\"], [\"request_id\", \"BAD_TYPE_request_id\"], [\"caller\", \"BAD_TYPE_caller\"], [\"target_path\", \"BAD_TYPE_target_path\"], [\"operation\", \"BAD_TYPE_operation\"], [\"expected_pre_hash\", \"BAD_TYPE_expected_pre_hash\"], [\"expected_post_hash\", \"BAD_TYPE_expected_post_hash\"], [\"expiration\", \"BAD_TYPE_expiration\"], [\"nonce\", \"BAD_TYPE_nonce\"], [\"idempotency_key\", \"BAD_TYPE_idempotency_key\"], [\"authorization_state\", \"BAD_TYPE_authorization_state\"], [\"audit_reference\", \"BAD_TYPE_audit_reference\"]] pid 8617->8617 epoch 1->1",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "fields=change_id,request_id,caller,target_path,operation,expected_pre_hash,expected_post_hash,expiration,nonce,idempotency_key,authorization_state,audit_reference"
+    },
+    {
+      "id": "RCHK-F05-CLIENT-UID-GATE",
+      "area": "F-05 malformed authorize",
+      "expected": "the same bad-type authorize from UID 503 is still UID-rejected and does not crash the broker",
+      "actual": "reply={\"error\": \"UNAUTHORIZED_ACTION_UID\", \"ok\": false} pid=8617 epoch=1",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "{\"error\":\"UNAUTHORIZED_ACTION_UID\",\"ok\":false}\nxpc_invalidated\n"
+    },
+    {
+      "id": "RCHK-SMOKE-CREATE-UPDATE-REPLAY",
+      "area": "post-fix smoke",
+      "expected": "normal CREATE, UPDATE and idempotent replay still work; target stays at the expected hash and replay does not rewrite",
+      "actual": "create_ok=True update_ok=True replay_idempotent=True target_after=18ec27f3ea7528c7c9128ed41c29488b5268f4fbee60f6a5ee1c08c6cf4feb36 stat_equal=True",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "{\"evidence\":\"\\/Library\\/Application Support\\/AIPM-B9Test\\/store\\/evidence\\/014a9ad6-e202-459f-a532-03eae9441b04.json\",\"final_hash\":\"18ec27f3ea7528c7c9128ed41c29488b5268f4fbee60f6a5ee1c08c6cf4feb36\",\"ok\":true,\"tx_id\":\"014a9ad6-e202-459f-a532-03eae9441b04\"}\n{\"evidence\":\"\\/Library\\/Application Support\\/AIPM-B9Test\\/store\\/evidence\\/014a9ad6-e202-459f-a532-03eae9441b04.json\",\"final_hash\":\"18ec27f3ea7528c7c9128ed41c29488b5268f4fbee60f6a5ee1c08c6cf4feb36\",\"idempotent\":true,\"ok\":true,\"tx_id\":\"014a9ad6-e202-459f-a532-03eae9441b04\"}\n stat=78241|1797251093|26|78241|1797251093|26"
+    },
+    {
+      "id": "RCHK-SMOKE-CLIENT-DIRECT-DENIED",
+      "area": "post-fix smoke",
+      "expected": "UID 503 still cannot write the target directly after the fixes",
+      "actual": "client_rc=1 target_hash_unchanged=True",
+      "result": "PASS",
+      "nature": "recheck",
+      "evidence": "/bin/sh: line 1: /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt: Permission denied\n"
+    },
+    {
+      "id": "RCHK-F04-STILL-TEST-ONLY",
+      "area": "F-04 test config",
+      "expected": "B9_TEST_ENABLE_FAULT=1 remains configured only as the declared test fault capability",
+      "actual": "launchd env: B9_TEST_ENABLE_FAULT => 1",
+      "result": "PASS",
+      "nature": "declared-test-config",
+      "evidence": "Not a blocking finding; production must not ship this flag."
+    }
+  ]
+}

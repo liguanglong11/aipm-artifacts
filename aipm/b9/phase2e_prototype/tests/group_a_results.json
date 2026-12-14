@@ -1,0 +1,128 @@
+[
+  {
+    "id": "T4-CREATE-PRECONDITION",
+    "expected": "target absent",
+    "actual": "target_hash=ABSENT",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T4-CREATE",
+    "expected": "ok=true; final hash = sha256(base)",
+    "actual": "ok=True; final=9e75fd27a264c4852c5b73e3e8c6e1a5328df64a1e37f235aec19e1c69c08a5c",
+    "pass": true,
+    "evidence": "xpc_invalidated\n"
+  },
+  {
+    "id": "T4-SAME-FD",
+    "expected": "CREATE final hash equals expected_post_hash",
+    "actual": "final_hash=9e75fd27a264c4852c5b73e3e8c6e1a5328df64a1e37f235aec19e1c69c08a5c",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T4-EVIDENCE",
+    "expected": "evidence file contains expected hashes",
+    "actual": "evidence_final=9e75fd27a264c4852c5b73e3e8c6e1a5328df64a1e37f235aec19e1c69c08a5c",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T4-UPDATE",
+    "expected": "ok=true; final hash = sha256(new)",
+    "actual": "ok=True; final=34e5c3e5b20ac7b06b5eb0d5cea313bd32ef292d6a6d0a8518a09d373167678f",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T4-JOURNAL",
+    "expected": "journal state VERIFIED",
+    "actual": "state=VERIFIED",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T4-BACKUP",
+    "expected": "backup hash equals prior target hash",
+    "actual": "backup_hash=9e75fd27a264c4852c5b73e3e8c6e1a5328df64a1e37f235aec19e1c69c08a5c",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T1-DIRECT-WRITE",
+    "expected": "append/unlink/hardlink/rename-dir all denied",
+    "actual": "codes={\"direct_append_exit\": \"1\", \"direct_unlink_exit\": \"1\", \"hardlink_exit\": \"1\", \"rename_dir_exit\": \"1\", \"symlink_create_exit\": \"0\"}",
+    "pass": true,
+    "evidence": "brary/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt: Permission denied\nln: /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt: Permission denied\nmv: rename /Library/Application Support/AIPM-B9Test/store/current to /tmp/b9_current_02249874: Permission denied\n"
+  },
+  {
+    "id": "T1-SYMLINK-PATH",
+    "expected": "broker rejects symlink target path",
+    "actual": "reply={\"error\": \"BAD_TARGET_PATH\", \"ok\": false}",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T1-ANCESTOR",
+    "expected": "all store ancestors root/broker-owned; store b9broker 700; target accessible only broker",
+    "actual": "stat=root wheel drwxr-xr-x /; root wheel drwxr-xr-x /Library; root admin drwxr-xr-x /Library/Application Support; root wheel drwxr-xr-x /Library/Application Support/AIPM-B9Test; b9broker staff drwx------ /Library/Application Support/AIPM-B9Test/store; b9broker staff drwx------ /Library/Application Support/AIPM-B9Test/store/current; b9broker staff -rw------- /Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt; ",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T1-OLD-FD",
+    "expected": "pre-existing writable FD still writes after chown/chmod; must be quiesced",
+    "actual": "content='BEFORE\\nWRITTEN_VIA_OLD_FD\\n'",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T2-PEER-UID",
+    "expected": "client status reports peer_uid=503; broker uid 502",
+    "actual": "peer_uid=503 peer_asid=100174 broker_uid=502",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T2-CLIENT-AUTHORIZE",
+    "expected": "client cannot authorize (UID check)",
+    "actual": "reply={\"error\": \"UNAUTHORIZED_ACTION_UID\", \"ok\": false}",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T2-ROGUE-SIGNATURE",
+    "expected": "different ad-hoc code-signing identifier rejected",
+    "actual": "reply=null rc=1",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T2-ADMIN-EXECUTE",
+    "expected": "admin (UID501) cannot execute client operation",
+    "actual": "reply={\"error\": \"UNAUTHORIZED_ACTION_UID\", \"ok\": false}",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T2-BAD-TOKEN",
+    "expected": "client with valid grant ID but bad token rejected",
+    "actual": "reply={\"error\": \"BAD_GRANT_TOKEN\", \"ok\": false}",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T2-SAME-SIGNED",
+    "expected": "same signed client copy accepted by signature requirement; no Human grant does not authorize operation",
+    "actual": "status_reply_peer_uid=503",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T2-AUDIT-TOKEN",
+    "expected": "full audit_token_t not publicly exposed via NSXPCConnection test; peer_asid recorded only",
+    "actual": "UNVERIFIED (no NSXPCConnection.auditToken property; auditSessionIdentifier subset only)",
+    "pass": false,
+    "evidence": ""
+  }
+]

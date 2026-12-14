@@ -1,0 +1,37 @@
+[
+  {
+    "id": "T2-CDCHASH-CLIENT",
+    "expected": "authorized client cdhash accepted",
+    "actual": "peer_uid=503 broker_uid=502",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T2-CDCHASH-AUTHORIZER",
+    "expected": "authorized authorizer cdhash accepted",
+    "actual": "peer_uid=501",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T2-CDCHASH-ROGUE",
+    "expected": "different signature rejected under pinned cdhash requirement",
+    "actual": "reply=None rc=1",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T2-CDCHASH-SAME-IDENTIFIER-FAKE",
+    "expected": "same identifier but different cdhash rejected",
+    "actual": "reply=None rc=1",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T2-SAME-CDCHASH-COPY",
+    "expected": "exact copy of signed client accepted (same cdhash); signature is code identity, not Human intent",
+    "actual": "reply={\"audit_head\": \"905d3a1e37e076acdf02240ac2c0b91d68943f4dfb807f76eea0e2abeec61c84\", \"audit_seq\": 12, \"blocked\": null, \"broker_uid\": 502, \"epoch\": 3, \"journals\": [\"32337726-6470-48f0-99cf-076e63f99e77.json\"], \"ok\": true, \"peer_asid\": 100559, \"peer_pid\": 4223, \"peer_uid\": 503, \"target_hash\": \"f3a2d3be52bac3237fc2e1cfda3ed5b51435e407bb76c57a39468fd6c6a1e646\"}",
+    "pass": true,
+    "evidence": ""
+  }
+]

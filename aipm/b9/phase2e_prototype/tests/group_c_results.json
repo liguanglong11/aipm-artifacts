@@ -1,0 +1,51 @@
+[
+  {
+    "id": "T4-PREHASH",
+    "expected": "expected_pre_hash mismatch rejected; target unchanged",
+    "actual": "reply={\"error\": \"PRE_HASH_MISMATCH\", \"ok\": false} unchanged=True",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T4-CREATE-NOREPLACE",
+    "expected": "CREATE on existing target denied (no replace)",
+    "actual": "reply={\"error\": \"TARGET_EXISTS\", \"ok\": false}",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T4-POST-MISMATCH",
+    "expected": "authorize rejects content not matching expected_post_hash",
+    "actual": "reply={\"error\": \"AUTHORIZE_CONTENT_HASH_MISMATCH\", \"ok\": false}",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T4-FAULT-BEFORE-REPLACE",
+    "expected": "SIGKILL before rename: target unchanged; recovery BLOCKED; no auto resume",
+    "actual": "epoch=2 target_unchanged=True blocked=True journal=RECOVERY_BLOCKED",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T4-BLOCKED-FAIL-CLOSED",
+    "expected": "after recovery BLOCKED, new valid grant cannot write",
+    "actual": "reply={\"blocked\": {\"at\": 1797250037, \"reason\": \"UNFINISHED_TX\", \"tx_id\": \"bc8a359d-39e2-47fe-850f-6481950d5837\"}, \"error\": \"RECOVERY_BLOCKED\", \"ok\": false}",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T4-FAULT-AFTER-REPLACE",
+    "expected": "SIGKILL after rename: target is new; recovery BLOCKED; no auto-complete",
+    "actual": "epoch=2 target_changed=True blocked=True",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T4-FSYNC-POWERLOSS",
+    "expected": "fsync calls present but actual power loss/durability not simulated",
+    "actual": "UNVERIFIED — process-kill simulation only; no power loss/filesystem crash test",
+    "pass": false,
+    "evidence": ""
+  }
+]

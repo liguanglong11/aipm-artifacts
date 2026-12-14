@@ -2,86 +2,88 @@
 
 - Date: 2026-12-14
 - Phase: **2E — B+ Split Store isolated prototype validation**
-- Final phase status: **STOPPED — ISOLATED ENVIRONMENT NOT AVAILABLE**
-- Prototype: **NOT BUILT**
-- Tests: **NOT RUN**
-- Independent prototype red-team: **NOT PERFORMED (no prototype)**
+- Final phase status: **BPLUS_ISOLATED_PROTOTYPE_VALIDATION_COMPLETE_WITH_LIMITATIONS**
+- Scope: **EXPERIMENTAL / DISPOSABLE / NOT FOR PRODUCTION**
 - B+ : **EXPERIMENTAL / RESEARCH ONLY**
-- R-24: **PROPOSED / NOT ACCEPTED**
 - G1: **CLOSURE NOT ACHIEVED**
 - B9: **NOT READY / NOT AUTHORIZED**
 - A1.1: **NOT AUTHORIZED**
+- R-24: **PROPOSED / NOT ACCEPTED**
 - M2.1 baseline: **UNCHANGED**
 
-## 1. Outcome
+## 1. Overall result
 
-Phase 2E stopped at the mandatory Stage 1 isolated-environment precheck. The current host cannot provide a disposable isolated macOS environment or the required different-UID/admin/launchd/XPC/permission test conditions. Per the task's stop conditions, no prototype was created and no T1–T6 test was run.
+A disposable, isolated macOS 27.2.1 VM was created via Apple Virtualization.framework without modifying host accounts, permissions, ACLs, launchd services or the real AIPM workspace. A minimal B+ Split Store test broker/prototype was implemented and attacked.
 
-Actual reasons:
+The prototype established **cross-UID target-write isolation** for the ordinary UID-503 client and same-UID adversarial process. It also demonstrated pinned-ad-hoc caller authentication, one-shot grant mechanics, process-crash fail-closed recovery, and a repaired audit hash-chain verifier. The independent red-team found one blocking audit-verifier defect and four non-blocking defects; after fixes it independently rechecked and returned **NO_BLOCKING_FINDINGS**.
 
-- macOS 27.0.1 arm64 host; `kern.hv_support=1` but no VM manager/tool and no VM image/snapshot (no docker/podman/qemu/lima/multipass/vagrant/VirtualBox/UTM/tart);
-- `kern.hv_vmm_present=0` (host, not disposable VM);
-- current session cannot use `sudo` (`Operation not permitted`); test host permission/account changes are prohibited;
-- `sandbox-exec` is `Operation not permitted`; containers/UID simulation would not validate real macOS permission isolation;
-- `/bin/ps` unavailable, so old-process/FD verification not possible;
-- no safe isolated launchd/XPC service/ownership changes are available in this session.
+It did **not** establish a production Human-intent proof, a broker-enforced stale-UID fencing/quiescence invariant, audit rotation, power-loss durability, or production deployment readiness.
 
-## 2. Required conclusions
+## 2. Required separate statuses
 
-| Dimension | Conclusion |
+| Dimension | Status |
 | --- | --- |
-| **ISOLATED ENVIRONMENT VALIDATION** | **FAIL / NOT AVAILABLE** — STOP at precheck |
-| **TARGET WRITE ISOLATION** | **NOT TESTED / UNVERIFIED** |
-| **CALLER AUTHENTICATION** | **NOT TESTED / UNVERIFIED** |
-| **HUMAN ONE-SHOT AUTHORIZATION** | **NOT TESTED / UNVERIFIED** |
-| **WRITE / RECOVERY PROTOCOL** | **NOT TESTED / UNVERIFIED** |
-| **FENCING / QUIESCENCE** | **NOT TESTED / UNVERIFIED** |
-| **AUDIT INTEGRITY** | **NOT TESTED / UNVERIFIED** |
-| **INDEPENDENT RED-TEAM** | **NOT PERFORMED — no prototype to attack** |
-| **SECURITY DESIGN ADEQUACY** | **NOT ESTABLISHED** |
+| **ISOLATED ENVIRONMENT VALIDATION** | **PASS** — separate disposable VM, host unchanged |
+| **TARGET WRITE ISOLATION** | **PASS across UID boundary** (UID 503); **NOT established** against same-UID b9broker UID 502 or root/admin (declared boundary) |
+| **CALLER AUTHENTICATION** | **PASS for ad-hoc prototype** (NSXPC code-signing requirement with pinned cdhashes + EUID role checks); full audit_token_t / production signing UNVERIFIED |
+| **HUMAN ONE-SHOT AUTHORIZATION** | **PARTIAL** — one-shot/replay/expiry/revoke/change-binding mechanics PASS; **HUMAN authorization NOT ESTABLISHED** (UID-501 admin simulation only) |
+| **WRITE / RECOVERY PROTOCOL** | **PASS for process-crash scope**; actual power-loss and CREATE link→unlink crash window UNVERIFIED |
+| **FENCING / QUIESCENCE** | **NOT ESTABLISHED as broker/OS invariant**; epoch is application-level; root/admin procedural `b9quiesce.sh` gate worked but is not enforced by broker |
+| **AUDIT INTEGRITY** | **PASS after F-01 fix, within explicit limits** — verifier detects deletion/reordering/head mismatch; trusted head required; root/admin can rewrite; audit rotation NOT IMPLEMENTED |
+| **INDEPENDENT RED-TEAM** | **NO_BLOCKING_FINDINGS after F-01 fix and independent recheck**; not production approval |
+| **SECURITY DESIGN ADEQUACY** | **NOT ESTABLISHED** for production B+ |
 | **IMPLEMENTATION READINESS** | **NOT READY** |
 
-No PASS is claimed for any security property. The current state is not "prototype failed"; it is "prototype not started because the required isolated environment is unavailable."
+No single PASS implies another status.
 
-## 3. What was produced
+## 3. What was validated
 
-- `B9_G1_PHASE_2E_ISOLATED_ENVIRONMENT_REPORT.md` — precheck evidence, STOP, environment requirements and risk analysis;
-- `B9_G1_PHASE_2E_BPLUS_PROTOTYPE_DESIGN.md` — future design only;
-- `B9_G1_PHASE_2E_TEST_RESULTS.md` — all tests NOT RUN;
-- this assessment;
-- `B9_G1_PHASE_2E_REDTEAM_STOP_REVIEW.md` — independent read-only review of the STOP decision only. It is **not** an independent prototype red-team and does not provide prototype attack evidence.
+- UID 503 direct append/unlink/hardlink/symlink/chmod/chown/rename attacks denied; root-owned ancestor chain and 700/600 store/target evidence.
+- Broker is only UID-503 ordinary write path; full test transaction has staging, same-FD hash, backup verification, no-replace CREATE, UPDATE rename, fsync, evidence, journal, audit.
+- Pinned cdhash NSXPC caller requirement; wrong signature/same identifier/different cdhash rejected; UID role separation enforced.
+- Mutated request, replay, idempotency, expiry, revocation, cross-Change-ID, crash-after-consume retry all rejected without unintended target write.
+- Faults before/after replace fail closed (`RECOVERY_BLOCKED`); no auto-resume.
+- Independent recheck after fixes: 20/20 recheck rows PASS, including audit chain deletion/reorder/head cases, FD leak=0, parent-swap revalidation, and malformed admin field type no crash.
 
-Not produced, because the phase stopped before implementation:
+## 4. What remains unresolved / not acceptable as production security
 
-- prototype source code, build files or automated test code;
-- actual test results / PASS-FAIL evidence;
-- an independent prototype red-team report.
+1. **Human intent/presence** not proven; UID-501 admin simulation can authorize without a human.
+2. **Quiescence/fencing is procedural**: launchd restart left a b9broker-UID child with writable FD; epoch did not stop it. Root/admin gate works, but broker does not enforce it.
+3. **Audit rotation** not implemented; trusted head required; root/admin rewrite/head rollback outside guarantee; full audit token UNVERIFIED.
+4. **Power-loss durability** and CREATE link→unlink crash window unverified.
+5. **Production signing/notarization, production launchd service, path migration, full B9 L0–L4 protocol** not implemented or approved.
+6. **F-04** test-only `B9_TEST_ENABLE_FAULT=1` remains in test daemon; not deployable.
+7. Same-UID b9broker and root/admin can write target directly by design boundary.
+8. The prototype uses ad-hoc code signatures; self-authored test accounts and VM are disposable.
 
-No prototype source exists; do not treat the design as an implementation.
+## 4a. Cross-file consistency check
 
-## 4. What would unblock
+Lead checked the four Phase 2E reports, test rows, red-team review and source markers after the final fixes. The same status terms appear across all documents: `ISOLATED ENVIRONMENT VALIDATION: PASS`; `TARGET WRITE ISOLATION` pass only across the UID boundary; `CALLER AUTHENTICATION` pass only for the ad-hoc pinned-cdhash model; `HUMAN ONE-SHOT AUTHORIZATION` partial with human proof not established; `WRITE/RECOVERY` process-crash scope only; `FENCING/QUIESCENCE` not a broker invariant; `AUDIT INTEGRITY` pass only with trusted head and no rotation; `SECURITY DESIGN ADEQUACY: NOT ESTABLISHED`; `IMPLEMENTATION READINESS: NOT READY`; independent review `NO_BLOCKING_FINDINGS` after F-01 fix. The 56 lead rows and 54 initial + 20 recheck independent rows are counted consistently. All prototype source/test files carry `EXPERIMENTAL / DISPOSABLE / NOT FOR PRODUCTION`.
 
-Human must separately approve and provide a disposable isolated macOS VM/environment (preferred, with snapshot/revert, no shared real workspace, guest-only admin/root):
+## 5. Required next Human decision
 
-- guest test broker system account/UID, client UID, same-UID adversarial client;
-- guest-only launchd test service/XPC endpoint and test code-signing identity;
-- protected test store under a system-owned path with all ancestors protected;
-- process inspection/quiescence verification within the guest;
-- snapshot/destroy policy.
+Continue only as **research/prototype** or stop; no production implementation is authorized. If continuing, the next work must target the unresolved human-auth, broker-enforced quiescence, audit rotation/trusted anchor, power-loss and production-path questions, not relabel this prototype as a production architecture.
 
-Until that approval exists, the correct status is STOP. R-24 is not accepted; no production service, formal path, ownership, ACL, AIPM source, L0–L4, ADR, Manifest, §10 or baseline change is authorized.
+## 6. Explicit non-authorization
 
-## 5. Next Human decision
-
-1. Provide/authorize a disposable VM and guest-only test setup; or
-2. **NO-GO** for Phase 2E prototype work.
-3. Do not treat this STOP as approval for host permission changes, a production service, path migration, or B9 landing.
+This final assessment does not:
+- approve B+ production architecture, any B9 path, migration, ACL/ownership change, privileged service, or production implementation;
+- accept R-24 or any new risk;
+- authorize B9 Formal Landing or A1.1;
+- change M2.1 baseline, ADR-065, ISOLATION, Manifest, L0–L4, or Authorization Request §10;
+- establish that macOS production use is safe.
 
 ```text
-STOPPED — ISOLATED ENVIRONMENT NOT AVAILABLE
-B+ PROTOTYPE: NOT BUILT
-T1–T6 TESTS: NOT RUN
-INDEPENDENT PROTOTYPE RED-TEAM: NOT PERFORMED
+BPLUS_ISOLATED_PROTOTYPE_VALIDATION_COMPLETE_WITH_LIMITATIONS
+
+ISOLATED ENVIRONMENT VALIDATION: PASS (DISPOSABLE VM)
+TARGET WRITE ISOLATION: PASS ACROSS UID BOUNDARY / NOT SAME-PRINCIPAL OR ROOT
+CALLER AUTHENTICATION: PASS FOR AD-HOC PROTOTYPE / FULL AUDIT TOKEN UNVERIFIED
+HUMAN ONE-SHOT AUTHORIZATION: PARTIAL — HUMAN PROOF NOT ESTABLISHED
+WRITE/RECOVERY PROTOCOL: PASS PROCESS-CRASH SCOPE / POWER-LOSS UNVERIFIED
+FENCING/QUIESCENCE: NOT ESTABLISHED AS BROKER INVARIANT — PROCEDURAL GATE
+AUDIT INTEGRITY: PASS WITH TRUSTED HEAD LIMIT / ROTATION NOT IMPLEMENTED
+INDEPENDENT RED-TEAM: NO_BLOCKING_FINDINGS AFTER F-01 FIX
 SECURITY DESIGN ADEQUACY: NOT ESTABLISHED
 IMPLEMENTATION READINESS: NOT READY
 

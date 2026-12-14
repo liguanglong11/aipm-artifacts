@@ -1,0 +1,65 @@
+[
+  {
+    "id": "T6-FIX-CHAIN",
+    "expected": "new verifier validates self-hash + prev-link + seq + head",
+    "actual": "rc=0 records=20 final_hash=bd71ec6539bffe43499834164d9a6a0d6584fe17faa4c271ab6b604435a71370 errors=0 status_seq=20",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T6-FIX-MIDDLE-DELETE",
+    "expected": "deleting a middle record now fails linkage/seq",
+    "actual": "rc=1 SEQ_MISMATCH at seq=12 expected=11\nLINK_MISMATCH seq=12\nrecords=19 final_hash=bd71ec6539bffe43499834164d9a6a0d6584fe17faa4c271ab6b604435a71370 errors=2",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T6-FIX-FIRST-DELETE",
+    "expected": "deleting first record fails",
+    "actual": "rc=1 SEQ_MISMATCH at seq=2 expected=1\nLINK_MISMATCH seq=2\nrecords=19 final_hash=bd71ec6539bffe43499834164d9a6a0d6584fe17faa4c271ab6b604435a71370 errors=2",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T6-FIX-REORDER",
+    "expected": "reordering records fails",
+    "actual": "rc=1 SEQ_MISMATCH at seq=3 expected=2\nLINK_MISMATCH seq=3\nSEQ_MISMATCH at seq=2 expected=4\nLINK_MISMATCH seq=2\nSEQ_MISMATCH at seq=4 expected=3\nLINK_MISMATCH seq=4\nrecords=20 final_hash=bd71ec6539bffe43499834164d9a6a0d6584fe17faa4c271ab6b604435a71370 errors=6",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T6-FIX-TAIL-HEAD",
+    "expected": "tail truncation fails against supplied head",
+    "actual": "rc=1 HEAD_SEQ_MISMATCH head=20 records=18\nHEAD_HASH_MISMATCH\nrecords=18 final_hash=539a145b2ce9026d481342c614be1078ee94f321f3dc34b861c9b18aa1f64e99 errors=2",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T6-FIX-HEAD-ROLLBACK",
+    "expected": "tail truncation + matching head rewrite still passes: root/admin rewrite is outside guarantee",
+    "actual": "rc=0 records=18 final_hash=539a145b2ce9026d481342c614be1078ee94f321f3dc34b861c9b18aa1f64e99 errors=0",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "F-02-FD-LEAK-FIX",
+    "expected": "no target FDs leaked after 3 successful updates",
+    "actual": "lsof_target_fd_count=pid=8003\n       0",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "F-03-PARENT-TOCTOU-FIX",
+    "expected": "parent swap after authorization rejected at execute path revalidation",
+    "actual": "reply={\"error\": \"TARGET_PATH_REVALIDATION_FAILED\", \"ok\": false} outside_written=False",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "F-05-ADMIN-BADTYPE",
+    "expected": "numeric authorization_state returns error, broker stays up",
+    "actual": "reply={\"error\": \"BAD_TYPE_authorization_state\", \"ok\": false}",
+    "pass": true,
+    "evidence": ""
+  }
+]

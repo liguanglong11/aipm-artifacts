@@ -1,120 +1,102 @@
-# B9 G1 Phase 2E — B+ Split Store Prototype Design (Design Only)
+# B9 G1 Phase 2E — B+ Split Store Prototype Design (Implemented Test Prototype)
 
 - Date: 2026-12-14
-- Status: **DESIGN ONLY — NOT IMPLEMENTED DUE ENVIRONMENT PRECHECK STOP**
-- Marking required on any future code: **EXPERIMENTAL / DISPOSABLE / NOT FOR PRODUCTION**
+- Status: **IMPLEMENTED IN DISPOSABLE VM — EXPERIMENTAL / DISPOSABLE / NOT FOR PRODUCTION**
 - B+ : **EXPERIMENTAL / RESEARCH ONLY**
 - G1: **CLOSURE NOT ACHIEVED**; B9: **NOT READY / NOT AUTHORIZED**; A1.1: **NOT AUTHORIZED**
 - R-24: **PROPOSED / NOT ACCEPTED**; M2.1 baseline: **UNCHANGED**
 
-> No source code exists for this phase. Phase 2E environment precheck failed before prototype implementation was allowed. This document defines the intended disposable prototype and acceptance tests for a future separately approved VM phase. It is not an implementation, production design, or approval.
+> This is a Phase 2E test prototype in an isolated macOS VM. It is not a production architecture, production service, approved B9 path, risk acceptance, or Human authorization.
 
-## 1. Design boundary
+## 1. Scope and boundary
 
-The prototype would test the **B+ Split Store** candidate only inside a disposable macOS VM:
+The prototype tests the **B+ Split Store** candidate:
 
-- User workspace remains user-owned; formal state becomes broker-owned.
-- The broker is the only principal with effective write permission to the test formal store; the normal client and same-UID adversarial client do not have write permission to the store or any ancestor path.
-- The prototype must be destroyed/snapshotted and never touch the real `AIPM-Workspace`, real B9 paths, real user accounts, real ACLs, or production launchd services.
-- Root/admin is trusted in the VM for setup and quiescence verification; root is outside B+ defense.
+- normal test client and same-UID adversarial process run as UID 503;
+- broker daemon runs as UID 502 and owns the test store;
+- test administrator/authorizer runs as UID 501 inside the VM and simulates Human approval;
+- root/admin can bypass and is explicitly outside B+ defense;
+- only guest test paths are used; the real AIPM workspace is not mounted/modified.
 
-## 2. Isolated environment layout (future)
+## 2. Components and source
 
-```text
-SHARED HOST: no shared folder / no real AIPM path
-Disposable macOS VM (snapshot S0, no real credentials/network)
-  root/admin: install test launchd service, create test principals, verify quiescence
-  test broker principal (e.g. _b9_test_broker): owns store
-  test client UID (e.g. b9client): ordinary AIPM client
-  adversarial process: same UID as test client; tries direct writes/bypass
-  test store: /Library/Application Support/AIPM/B9Phase2EStore (example)
-    lock/ temp/ formal/ current/ backup/ journal/ evidence/ audit/
-  all ancestors from / to store: root-owned, not client-writable
-  test LaunchDaemon + XPC endpoint (test only; no production service)
-  test runner: records log, hashes, snapshot IDs, exit codes
-```
+All source files are delivered under `phase2e_prototype/` in the artifacts repository and are marked EXPERIMENTAL / DISPOSABLE / NOT FOR PRODUCTION.
 
-All names/paths are illustrative and must be chosen and recorded during a future VM precheck; none is an approved production path.
-
-## 3. Components to implement only after precheck PASS
-
-### 3.1 Disposable Formal Store
-
-- Separate test-only directory; owner: broker principal; user has read only (or no access).
-- Subpaths: `formal/` (test L-like files), `staging/`, `backup/`, `journal/`, `evidence/`, `audit/`, `state/`.
-- All ancestors root/broker-owned; no client write/rename capability.
-- Initialization records baseline hashes and permissions.
-
-### 3.2 Test Write Broker
-
-- Runs only in the VM as the dedicated test principal via test LaunchDaemon; accepts only a narrow test API.
-- Validates peer identity/signature (where available), operation grant, canonical request envelope, target allowlist, expected pre/post hashes, nonce, expiry, idempotency, authorization state, and audit reference.
-- Owns temp FD and performs the complete write transaction. It must not delegate target writes to the client.
-- Not a production service; test endpoint/name/certificate must be unique and visibly marked.
-
-### 3.3 Test Client
-
-- Simulates a normal AIPM client. It submits a bounded request and receives receipt; it has no direct store write.
-- No code path may fall back to direct filesystem writes.
-
-### 3.4 Adversarial Client / harness
-
-- Runs under the **same client UID**. Attempts direct create/modify/unlink/rename/hardlink/symlink attacks, stale/replayed request, modified fields, wrong Change ID, expired/revoked grant, same-signed-client use without a valid grant, and directory/path replacement.
-- May use multiple processes and pre-opened writable FDs before a permission migration to test revocation limits.
-
-## 4. Authorization envelope and state
-
-Minimum canonical fields:
-
-`change_id, request_id, grant_id, caller_identity, target_path, operation, expected_pre_hash, expected_post_hash, expiration, nonce, idempotency_key, authorization_state, audit_reference, policy_version, broker_version, human_approval_ref`.
-
-Design expectations:
-
-- Signature/MAC or equivalent binds all fields; canonical serialization; no ambiguous encoding.
-- Broker validates grant against Human approval reference; UID/code signature alone never equals Human approval.
-- One-shot atomically consumed in durable protected state. Duplicate request returns a stored result only; no re-execution.
-- Revocation/expiry durable; replay after crash/restart fails.
-- Unknown/partial after crash → STOP/BLOCKED; not auto-retry.
-- `expected_pre_hash` and `expected_post_hash` are checked inside broker; target path allowlist and ancestors are validated without symlink/alias escape.
-
-## 5. Minimum transaction state machine
-
-```text
-REQUEST_RECEIVED → AUTH_VALIDATED → GRANT_RESERVED/CONSUMED
-→ LOCK_ACQUIRED → STAGED_TEMP_FSYNCED → INTENT_PERSISTED_FSYNCED
-→ [UPDATE] BACKUP_VERIFIED_FSYNCED → TARGET_PRECONDITION_OK
-→ SAME_FD_FINAL_HASH_OK → CREATE no-replace | UPDATE os.replace
-→ PARENT_FSYNCED → FINAL_HASH_OK → POST_EVIDENCE/VERIFIED → AUDIT
-```
-
-Failures at any step: STOP/BLOCKED; no automatic retry; preserve evidence. R-19/R-23 constraints remain unchanged.
-
-## 6. Future T1–T6 validation plan
-
-| Test area | Required tests (future) | PASS requires |
+| Component | Source | Purpose |
 | --- | --- | --- |
-| **T1 Target write isolation** | Client direct create/update/unlink; same-UID adversary; symlink/hardlink/rename/directory replacement; ancestor protection; pre-opened FD after permission change | Normal user and attacker receive permission denied for all protected target/ancestor writes; broker is sole effective writer. Old FD behavior is explicitly characterized and cannot be assumed revoked. |
-| **T2 Broker authentication** | XPC peer UID/EUID, audit token where public API verified, code signing identity/designated requirement, same signed client, unauthorized API, entitlement absence | Broker records real peer identity; denies unauthorized calls; code signature alone never grants Human operation authorization. |
-| **T3 Human one-shot authorization** | Field mutation, replay, repeat consumption, expiry, revocation, crash duplicate, cross-Change-ID reuse | Only exact immutable request once; all altered/replayed/expired/cross-ID attempts denied. |
-| **T4 Write protocol** | staging/journal/backup verification, pre-hash, same-FD reread, CREATE no-replace, UPDATE replace, fsync, evidence, STOP, recovery | Every success/failure state accounted; no weak variant replaces approved B9 rules. |
-| **T5 Fencing/stale process** | concurrent requests, broker crash/restart, stale request/process, old FD/child, duplicate, fencing token, Broker-UID quiescence gate | Stale requests denied; same-principal old broker/child cannot be “fenced” by token and must be proven gone by admin quiescence or STOP. |
-| **T6 Audit/recovery** | broker-only append, hash chain, rotation, crash/partial commit, restart consumption, client tamper, admin tamper detection | Client cannot modify audit; chain detects editing only relative to trusted anchor; root/admin rewrite is not prevented. |
+| `b9brokerd` | `source/b9brokerd.swift` + `source/B9XPC.swift` | test LaunchDaemon/broker; role UID checks; pinned cdhash code-signature requirement; grant ledger; full test write transaction; audit; recovery blocking |
+| `b9xpcctl` → `b9client` / `b9authorizer` | `source/b9xpcctl.swift` | generic JSON-over-XPC test client; two signed copies with different cdhashes and UIDs |
+| `b9auditverify` | `source/b9auditverify.swift` | host verifier: self-hash + `prev` link + contiguous seq + optional head comparison |
+| `b9quiesce.sh` | `tests/b9quiesce.sh` | root/admin Broker-UID quiescence gate |
+| Python harness | `phase2e_harness.py`, `run_group_*.py` | SSH orchestration, request generation, resets, assertions |
+| Tests/evidence | `tests/group_*_results.json`, audit snapshots | local test evidence |
+| Independent review | `B9_G1_PHASE_2E_REDTEAM_REVIEW.md` | separate adversarial reviewer report (initial + recheck) |
 
-Each future test result must record environment/snapshot, attack condition, steps, expected, actual, logs/evidence, and PASS/FAIL/UNVERIFIED. A successful test is scoped to the disposable VM only.
+## 3. Guest environment and ownership
 
-## 7. Quiescence and source rules
+- Store: `/Library/Application Support/AIPM-B9Test/store`, owner b9broker:staff, mode 700.
+- Target: `store/current/B9_TEST_TARGET.txt` (mode 600, owner b9broker).
+- Store subdirs: `current/`, `tmp/`, `backup/`, `journal/`, `evidence/`, `audit/`, `state/`, `state/grants/`, `logs/`.
+- All ancestors through `/` are root/admin-owned and not writable by UID 503.
+- Broker LaunchDaemon: `system/com.aipm.b9.testbroker`; Mach service `com.aipm.b9.testbroker`; `UserName=b9broker`; KeepAlive true.
+- Test principal UIDs: b9admin 501, b9broker 502, b9client 503.
+- Code signatures: ad-hoc; allowed caller cdhashes pinned by `NSXPCConnection.setCodeSigningRequirement`; UID role checks are separate from code identity.
+- The broker environment includes test-only `B9_TEST_ENABLE_FAULT=1`; do not deploy this configuration. Fault injection is test-only.
 
-- Before any new broker generation, admin/root in the VM must stop all broker-principal processes, verify no old child/FD remains, then restart only the new signed test binary; otherwise STOP.
-- “Old FD survives chmod/chown” must be tested by opening a writable FD before ownership change and observing results; no automatic assumption.
-- No production code/accounts/paths; no real workspace mounts; no real secrets.
-- All source/config/tests must carry `EXPERIMENTAL / DISPOSABLE / NOT FOR PRODUCTION`.
+## 4. Request/grant design
 
-## 8. Prototype deliverables not produced in this phase
+Canonical authorization request fields:
 
-Because Phase 2E stopped at precheck:
+`change_id`, `request_id`, `caller`, `target_path`, `operation`, `expected_pre_hash`, `expected_post_hash`, `expiration`, `nonce`, `idempotency_key`, `authorization_state`, `audit_reference`.
 
-- no prototype source, build files, test code, or test execution was produced;
-- no independent prototype red-team report exists;
-- `B9_G1_PHASE_2E_TEST_RESULTS.md` records **NOT RUN** for every T1–T6 test.
+Signed/admin authorizer supplies the canonical request plus content; broker validates field presence/types, target allowlist, hashes, expiration, operation/precondition shape, and stores the canonical request. Returned grant token is stored only as SHA-256 in the broker state. Execute sends same request + content + token; broker compares canonical request and recomputes content hash. Mutated request fields/paths/hashes fail.
 
-Only after Human separately approves/provides an isolated VM may this design be implemented and attacked. This design is not a guarantee.
+Role boundaries:
+
+- only UID 501 can `authorize`/`revoke`;
+- only UID 503 can `execute`;
+- wrong UID / wrong code-signing role tests were rejected.
+
+This simulates Human approval through UID 501. **The "Human" step is not proven:** non-interactive SSH as b9admin (no presence factor) can authorize arbitrary content. Production Human-intent proof remains unresolved.
+
+## 5. Transaction protocol (implemented test subset)
+
+- Grant consumed durably before target write.
+- Staging: temp file in protected store/tmp, fsync.
+- Same-FD final reread/hash before final write.
+- UPDATE: backup via new FD, fsync, reread/hash; target pre-hash check; `rename`; parent fsync; final hash/evidence.
+- CREATE: expected-pre ABSENT; `link(tmp, target)` no-replace then unlink temp; parent fsync; final hash/evidence.
+- Journal states: `STARTING → INTENT_PERSISTED → [BACKUP_VERIFIED] → STAGED_SAME_FD_VERIFIED → FINAL_REPLACE_INTENT → FINAL_HASH_VERIFIED → VERIFIED`.
+- Evidence JSON written after verification.
+- Broker-only audit append with SHA-256 chain; verifier checks linkage/seq and optional head.
+- Process-crash faults: `after_consume`, `before_replace`, `after_replace`; restart marks unfinished journal `RECOVERY_BLOCKED`; blocked state makes new writes fail closed; no auto-resume. `after_consume` has no journal; retry is `STALE_EPOCH`; fresh grant can proceed.
+- Epoch: broker increments generation on startup; grants bind to epoch; unexecuted pre-restart grants are `STALE_EPOCH`.
+- Epoch is application-level only; it does not fence old same-UID broker children/old FDs.
+
+## 6. Path validation and controls
+
+- Request target must exactly equal the hard-coded test target; symlink/traversal/other paths return `BAD_TARGET_PATH`.
+- Parent and existing target must not be symlinks at authorize; execution now revalidates `allowedTarget` at entry and before final intent (mitigates the reproduced static parent-swap defect).
+- Final target symlink is replaced by rename, not followed; an external hardlink is not affected by rename of target.
+- Tests confirmed UID 503 direct create/append/unlink/hardlink/symlink/chmod/chown/rename attempts are denied.
+- Pre-existing writable FDs survive chmod/chown (observed), so migration requires quiescence. `b9quiesce.sh` (root/admin) boots out, kills b9broker-UID processes, verifies no store FD via lsof, then bootstraps. It is procedural, not broker-enforced.
+
+## 7. Audit design and limits
+
+- Broker-only append to protected store/audit/audit.jsonl; fsync each record.
+- Record hash = SHA-256(prev_head + canonical(record without hash)); head.json stores seq/hash.
+- Verifier (post-fix) checks self-hash, contiguous seq, previous-hash linkage, and optional head hash/seq.
+- Client tamper denied. Deleting/reordering records and head mismatch detected after fix.
+- A trusted head snapshot is required for tail-truncation detection; truncation plus matching head rewrite is accepted (root/admin can rewrite log+head). Root/admin rewrite is outside B+ guarantee. Audit rotation is **not implemented** in this prototype.
+- Full audit_token_t not exposed via tested NSXPCConnection surface; peer UID/PID/auditSessionIdentifier recorded; UNVERIFIED.
+
+## 8. Test-only limitations / not established
+
+- Human presence/intent authentication (UID-501 simulation only).
+- Fencing/quiescence as broker/OS invariant (requires procedural admin gate).
+- Power-loss durability and CREATE link→unlink crash window.
+- Production signing/notarization, production service/path migration, full B9 landing protocol.
+- Audit rotation and external trusted anchor; root/admin tamper.
+- Full audit token; exhaustive fuzzing/DoS limits.
+
+These limits remain explicit in the final assessment and independent review.

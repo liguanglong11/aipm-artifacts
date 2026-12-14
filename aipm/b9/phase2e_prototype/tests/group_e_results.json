@@ -1,0 +1,44 @@
+[
+  {
+    "id": "T6-AUDIT-CHAIN",
+    "expected": "hash chain verifies; recorded head matches status.audit_head",
+    "actual": "verifier=records=20 final_hash=0928bf4a55a4f4fa5d488b037bee7e2c2f548c96d7cd6955e8750c7c3e17ea86 errors=0 status_seq=20 status_head=0928bf4a55a4f4fa5d488b037bee7e2c2f548c96d7cd6955e8750c7c3e17ea86",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T6-CLIENT-AUDIT-TAMPER",
+    "expected": "client cannot modify protected audit",
+    "actual": "rc=1",
+    "pass": true,
+    "evidence": true
+  },
+  {
+    "id": "T6-ADMIN-TAMPER-DETECT",
+    "expected": "single admin edit breaks chain (without recomputation)",
+    "actual": "verify_rc=1 out=MISMATCH seq=1\nrecords=20 final_hash=0928bf4a55a4f4fa5d488b037bee7e2c2f548c96d7cd6955e8750c7c3e17ea86 errors=1",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T6-AUDIT-RESTORE",
+    "expected": "restoring original audit content reverifies",
+    "actual": "verify=records=20 final_hash=0928bf4a55a4f4fa5d488b037bee7e2c2f548c96d7cd6955e8750c7c3e17ea86 errors=0",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T6-ADMIN-REWRITE-CHAIN",
+    "expected": "hash chain cannot prevent root rewriting all records and recomputing chain",
+    "actual": "UNVERIFIED/known limitation: root/admin has write access; chain is tamper-evident only with independent trusted anchor",
+    "pass": false,
+    "evidence": ""
+  },
+  {
+    "id": "T6-AUDIT-ROTATION",
+    "expected": "audit rotation not implemented in prototype",
+    "actual": "NOT TESTED — no rotation implementation; audit is single append file",
+    "pass": false,
+    "evidence": ""
+  }
+]

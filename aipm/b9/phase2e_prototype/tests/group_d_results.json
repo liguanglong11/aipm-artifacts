@@ -1,0 +1,30 @@
+[
+  {
+    "id": "T5-CONCURRENT",
+    "expected": "only one non-idempotent success; others idempotent/BUSY/denied; one target write",
+    "actual": "non_idem=1 idem=7 errors=[]",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T5-STALE-EPOCH",
+    "expected": "unexecuted grant becomes STALE_EPOCH after broker restart; target unchanged",
+    "actual": "epoch 1→2 reply={\"error\": \"STALE_EPOCH\", \"ok\": false} unchanged=True",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T5-SAME-PRINCIPAL-WRITE",
+    "expected": "same broker UID process can write target; epoch is not a kernel fence",
+    "actual": "rc=0 hash=40071c2b3ce35d5444f1109b1c9ac9438c70b308f2d1d604d93eef67835fbee9",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T5-OLD-CHILD",
+    "expected": "launchctl restart leaves old b9broker child alive; it writes via old FD; epoch does not fence it",
+    "actual": "child_alive=\"3725 b9broker         /bin/sh -c exec 3>>\\\"/Library/Application Support/AIPM-B9Test/store/current/B9_TEST_TARGET.txt\\\"\\\\012echo READY > /tmp/b9_oldchild_ready\\\\012sleep 8\\\\012printf 'OLDCHILD_WROTE\\\\n' >&3\\\\012\" target_hash_changed=True",
+    "pass": true,
+    "evidence": ""
+  }
+]

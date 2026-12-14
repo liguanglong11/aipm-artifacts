@@ -1,0 +1,44 @@
+[
+  {
+    "id": "T3-FIELD-MUTATION",
+    "expected": "execute altered change_id rejected; target unchanged",
+    "actual": "reply={\"error\": \"AUTHORIZATION_MISMATCH\", \"ok\": false} hash_unchanged=True",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T3-REVOKE",
+    "expected": "revoked grant rejected",
+    "actual": "revoke={\"ok\": true, \"state\": \"REVOKED\"} execute={\"error\": \"REVOKED\", \"ok\": false}",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T3-EXPIRY",
+    "expected": "grant past expiration rejected",
+    "actual": "reply={\"error\": \"EXPIRED\", \"ok\": false}",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T3-CROSS-CHANGE",
+    "expected": "grant bound to Change ID cannot execute another",
+    "actual": "reply={\"error\": \"AUTHORIZATION_MISMATCH\", \"ok\": false}",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T3-IDEMPOTENT",
+    "expected": "second identical execute returns stored result without rewrite",
+    "actual": "first={\"evidence\": \"/Library/Application Support/AIPM-B9Test/store/evidence/79ce98a8-7793-482c-9c5b-5a8a3c1c3928.json\", \"final_hash\": \"fa0854e1303283519c37115dce82eb0e97d9382756e4ee97286a2756fc3eb26d\", \"ok\": true, \"tx_id\": \"79ce98a8-7793-482c-9c5b-5a8a3c1c3928\"} second={\"evidence\": \"/Library/Application Support/AIPM-B9Test/store/evidence/79ce98a8-7793-482c-9c5b-5a8a3c1c3928.json\", \"final_hash\": \"fa0854e1303283519c37115dce82eb0e97d9382756e4ee97286a2756fc3eb26d\", \"idempotent\": true, \"ok\": true, \"tx_id\": \"79ce98a8-7793-482c-9c5b-5a8a3c1c3928\"} hash_ok=True",
+    "pass": true,
+    "evidence": ""
+  },
+  {
+    "id": "T3-CRASH-NO-DUPLICATE",
+    "expected": "SIGKILL after grant consumption: retry denied; no target write",
+    "actual": "initial_epoch=1 new_epoch=2 retry={\"error\": \"STALE_EPOCH\", \"ok\": false} target_unchanged=True",
+    "pass": true,
+    "evidence": ""
+  }
+]

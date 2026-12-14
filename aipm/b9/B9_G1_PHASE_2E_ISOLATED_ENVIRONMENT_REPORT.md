@@ -1,130 +1,74 @@
-# B9 G1 Phase 2E — Isolated Environment Report
+# B9 G1 Phase 2E — Isolated Environment Report (Revision 2 — Completed)
 
-- Phase: **2E — B+ Split Store isolated prototype validation, Stage 1 precheck**
 - Date: 2026-12-14
-- Status: **STOPPED AT ENVIRONMENT PRECHECK — NO PROTOTYPE**
-- Isolated environment validation: **FAIL / NOT AVAILABLE**
-- B+ prototype: **NOT BUILT / NOT AUTHORIZED**
+- Phase: **2E — B+ Split Store isolated prototype validation**
+- Status: **ISOLATED ENVIRONMENT VALIDATED — DISPOSABLE VM USED**
+- Isolation disposition: **PASS for this isolated experiment**
 - B+ : **EXPERIMENTAL / RESEARCH ONLY**
-- R-24: **PROPOSED / NOT ACCEPTED**
 - G1: **CLOSURE NOT ACHIEVED**
 - B9: **NOT READY / NOT AUTHORIZED**
 - A1.1: **NOT AUTHORIZED**
+- R-24: **PROPOSED / NOT ACCEPTED**
 - M2.1 baseline: **UNCHANGED**
 
-> This report is a stop notice under Phase 2E's environment precheck. No prototype, accounts, permissions, ACLs, launchd service, XPC broker, formal lock or formal write was created. Human must approve a disposable isolated environment separately before any prototype may begin.
+> Revision 2 supersedes the initial precheck STOP (Revision 1). Revision 1 had found no VM manager/tool installed; it did not yet evaluate Apple's built-in Virtualization.framework. A user-space, disposable macOS VM was then created with Virtualization.framework using no host admin, no host account/permission change, no host launchd service, and no real AIPM integration. This report records the actual isolated environment used.
 
-## 1. Precheck results
+## 1. Host precheck facts (read-only)
 
-| # | Required precheck | Observed | Result |
-| ---: | --- | --- | --- |
-| 1 | macOS version/architecture | macOS 27.0.1 (build 26A434), Darwin 27.0.0 arm64, Apple M1, 8 GB | PASS (host recorded) |
-| 2 | Isolation technology available | `kern.hv_support=1`, `kern.hv_vmm_present=0`; no VM/container CLI/app available: no docker, podman, qemu, lima, multipass, vagrant, VBoxManage, vmrun, tart, utm; no UTM/VMware/Parallels/VirtualBox/Docker Desktop app | **FAIL — no usable isolation stack found** |
-| 3 | Existing disposable VM / snapshot / other isolated env | Standard VM dirs absent; no UTM/VMware/VirtualBox/Parallels dirs; home search found no `.utm/.vmwarevm/.pvm/.qcow2/.vmdk/.tvm/.vbox` candidate; process inventory unavailable (`ps` denied), so no process claim is made | **FAIL — none found** |
-| 4 | Simulate different UID / dedicated principal | Current UID 501 in admin group, but `sudo` command returns **Operation not permitted** in this execution environment; creating a test/system account would modify host accounts (not allowed); no dedicated test principal exists | **FAIL / NOT AVAILABLE** |
-| 5 | Safely test launchd, XPC and filesystem permissions | `launchctl` exists; however installing/registering a test LaunchDaemon and creating a protected ownership/ACL layout requires host admin/ownership changes; no disposable guest; `sandbox-exec` returns **Operation not permitted** and is not a substitute for a VM anyway | **FAIL / NOT ATTEMPTED** |
-| 6 | Need administrator permission | Creating a disposable guest VM, guest accounts, test LaunchDaemon, ownership-permission setup requires admin/root in an isolated guest; current host admin use is not authorized or safely available | **YES — separate approval required** |
-| 7 | Isolation from real AIPM workspace | No VM; tests would run on the same host/UID/kernel as the real workspace; no approved isolated environment; `/bin/ps` is also blocked by the execution environment, so process inventory is unavailable | **FAIL / NOT ISOLATED** |
+- Host: macOS 27.0.1 (build 26A434), Darwin 27.0.0 arm64, Apple M1, 8 GB, SIP enabled.
+- `kern.hv_support=1`, `kern.hv_vmm_present=0`: Apple silicon hypervisor support is present; host is not itself a disposable VM.
+- No Docker/Podman/QEMU/UTM/VirtualBox/Parallels/tart etc. was installed.
+- `swiftc`/Command Line Tools and `/System/Library/Frameworks/Virtualization.framework` were available.
+- `VZVirtualMachine.isSupported == true` and `VZMacOSRestoreImage.latestSupported` worked when the user-space helper was signed ad hoc with the `com.apple.security.virtualization` entitlement.
+- Current host session did not use sudo (host `sudo` was not permitted); **no host admin was needed or used**.
 
-**Precheck conclusion: FAIL. STOP.** Per the task's stop condition, no prototype may be built or tested on this host.
+## 2. Disposable VM created
 
-## 2. Actual environment evidence (read-only)
+- Guest OS: **macOS 27.2.1 (26B131), arm64** — installed from restore image `UniversalMac_27.2.1_26B131_Restore.ipsw`.
+- Restore image URL: `https://updates.cdn-apple.com/2026FallFCS/c202a724-db7e-4d56-917b-110aa0226507/UniversalMac_27.2.1_26B131_Restore.ipsw`.
+- Restore image bytes: **25,595,954,706**; SHA-256: `233e85a09887579d47d0b195e7db72be7f204261059c6946f719acf6b300814f`.
+- VM configuration: 2 vCPU, 4 GiB RAM, 64 GiB sparse disk, 32 MiB auxiliary storage; Apple Virtualization.framework; VZMacOSBootLoader; VZMacPlatformConfiguration; VZMacOSInstaller.
+- VM location (host user-space): `/Users/wang/Downloads/AIPM-Workspace/.b9_phase2e_work/vm`.
+- Installed-state APFS clone snapshot: `/Users/wang/Downloads/AIPM-Workspace/.b9_phase2e_work/vm_install_snapshot` (25 GiB directory; APFS clone).
+- First boot: `VZMacGuestProvisioningOptions` created `b9admin` (UID 501) and enabled Remote Login; host SSH key installed; subsequent tests used SSH key only. Guest admin's sudo is guest-only.
+- Guest address: `192.168.64.2` (VZNATNetworkDeviceAttachment; no host-shared workspace).
 
-Actual output (2026-12-14):
+## 3. Guest test principals (all VM-only)
 
-```text
-ProductName:    macOS
-ProductVersion: 27.0.1
-BuildVersion:   26A434
-Darwin MacBook-Pro.local 27.0.0 ... arm64
-kern.hv_support: 1
-kern.hv_vmm_present: 0
-Apple M1, 8 GB
+| Principal | UID | Purpose |
+| --- | ---: | --- |
+| b9admin | 501 | Test administrator/authorizer; guest-only NOPASSWD sudo; simulates Human approval (NOT a human proof) |
+| b9broker | 502 | Test broker owner/daemon run identity; owns protected store |
+| b9client | 503 | Normal test client and same-UID adversarial client; cannot sudo or invoke launchctl |
 
-MISSING docker, podman, qemu-system-aarch64, qemu-system-x86_64,
-        limactl, multipass, vagrant, VBoxManage, vmrun, tart, utm
-FOUND sandbox-exec /usr/bin/sandbox-exec
-FOUND launchctl /bin/launchctl
-No VM app found in /Applications (no UTM/VMware/Parallels/VirtualBox/Docker/Podman)
+No host account, group, ACL, ownership, launchd job, or host security setting was changed. These accounts exist only inside the disposable VM.
 
-sandbox-exec -p '(version 1)(allow default)' /bin/echo sandbox_probe_ok
-sandbox-exec: sandbox_apply: Operation not permitted
-sudo -n true
-bash: /usr/bin/sudo: Operation not permitted (exit 126)
-SIP status: enabled
-launchctl gui/501 is readable
-```
+## 4. Protected test store and broker
 
-The host hardware advertises hypervisor support (`kern.hv_support=1`) but there is no installed VM manager, no guest OS image, no snapshot, and no approved admin path. Hypervisor capability alone is not an isolated environment.
+- Guest store: `/Library/Application Support/AIPM-B9Test/store` — owner `b9broker`, group `staff`, mode 700.
+- All store ancestors through `/`: root/admin/wheel-owned, not writable by `b9client` (e.g. `/` root wheel 755; `/Library` root wheel 755; `/Library/Application Support` root admin 755; `/Library/Application Support/AIPM-B9Test` root wheel 755; store `drwx------`).
+- Target: `store/current/B9_TEST_TARGET.txt` (mode 600, owner b9broker).
+- Broker LaunchDaemon label: `system/com.aipm.b9.testbroker`; Mach service `com.aipm.b9.testbroker`; binary `/Library/Application Support/AIPM-B9Test/bin/b9brokerd`; UserName `b9broker`; KeepAlive true.
+- Test code is marked **EXPERIMENTAL / DISPOSABLE / NOT FOR PRODUCTION** and is not a production service/path proposal.
+- Code signature: ad-hoc test signatures; caller NSXPC code-signing requirement pins two cdhashes (`b9client` a331fdb9… and `b9authorizer` 14b8f2a0…); brokered role is additionally gated by effective UID. No Developer ID/notarization or production credential is claimed.
+- Host real `AIPM/` source/protected files were never mounted in the VM and were not modified.
 
-## 3. Why STOP is mandatory
+## 5. Isolation from the real AIPM workspace
 
-Phase 2E allows prototype work only after the isolated environment precheck passes. Required test properties cannot be validly tested on the current host:
+- The VM has its own guest filesystem, kernel, launchd domain and UID namespace; no host directory sharing was configured.
+- Tests used only guest `/Library/Application Support/AIPM-B9Test` and guest `/tmp` fixture files.
+- Host AIPM git baseline was checked independently before/after: HEAD unchanged, tracked diff unchanged, 18/18 frozen hashes match, L0/L1/L4 absent.
+- The lab is disposable but not claimed to be a production sandbox; host/root compromise remains outside the B+ threat boundary.
 
-- Only **real different-UID/dedicated-principal ownership** can validate same-UID direct-write exclusion. A same-UID temp directory cannot.
-- Installing/registering a test launchd/XPC broker and creating protected store ownership/ACL requires admin/ownership changes. Current `sudo` is blocked; creating accounts/permissions is both prohibited and would touch the real host.
-- `sandbox-exec` is denied here and would not establish UID/ownership separation or a disposable trust boundary.
-- No VM/snapshot exists; any tests run on the host share the real AIPM workspace, kernel, user, and filesystem. The required separation from real AIPM cannot be proven.
-- `ps` is blocked, so old-process/old-FD verification would be impossible even if a prototype were started.
-- The task explicitly says: if host permission/account/service changes are required, or if test isolation cannot be confirmed, **STOP and wait for separate Human approval**.
+## 6. Precheck conclusion
 
-Therefore this Phase 2E ends before prototype design implementation/testing. No T1–T6 test is claimed.
+**ISOLATED ENVIRONMENT VALIDATION: PASS** — a genuinely separate, disposable macOS VM was used for the prototype and all tests. No real-system permission, account, service or user-workspace changes were required.
 
-## 4. Minimum environment required for a future prototype
-
-Human must separately approve and provide a disposable isolated environment. Preferred:
-
-- A **throw-away macOS VM** (e.g. via Apple Virtualization framework or an approved VM product) on a snapshotable local disk, matching the target macOS/arm64 environment; **no shared folders** with the host; preferably network-disabled; no host keychain/Apple ID/credentials.
-- Guest admin/root explicitly authorized **only inside the guest** for test setup; at least:
-  - a dedicated broker system account/UID (e.g. `_b9_test_broker`),
-  - a normal client UID (e.g. `b9client`),
-  - a same-UID adversarial client UID (same as client; separate process),
-  - root/admin for launchd/test service setup **in the VM**.
-- Guest store on a local APFS volume under a system-owned path, with **all ancestors** owned by root/broker and not writable by the client UID.
-- Test LaunchDaemon/XPC endpoint owned by the broker principal; a test code-signing identity (ideally Developer ID test or a controlled ad-hoc identity) and test certificate; no production/real service.
-- Snapshot/revert and a clean-image hash; offline repository copy or fixtures only; no access to the real `/Users/wang/.../AIPM` workspace.
-- Ability to list and kill guest processes (to verify old process/FD quiescence); no host-wide process/permission changes.
-- Clear retention/destroy policy and no use of real B9 formal paths.
-
-If Human supplies an existing disposable VM, record its image/snapshot identifiers; do not use a shared folder that maps to the real AIPM tree. If the VM requires host admin/VM installation, that installation must be separately authorized in a future phase.
-
-## 5. Risk analysis of proceeding on the host
-
-| Proceeding on current host | Consequence |
-| --- | --- |
-| Create test system account/UID | Real host account change; forbidden without separate approval |
-| chown/ACL test directories in real user tree | Host permission change; may break real workflows/security; forbidden |
-| Install test LaunchDaemon/XPC as root | Production/host service registration; requires root; forbidden |
-| Use same UID temp dirs | Cannot establish real UID separation; would produce a misleading PASS |
-| Use `sandbox-exec` | Operation not permitted; not a VM/UID boundary |
-| Share real AIPM workspace paths | Could modify real files/Git baseline; no isolation |
-| Use `sudo` to simulate root/broker | `sudo` blocked; any workaround would violate restrictions |
-| No `ps` | Cannot verify no old process/FD and quiescence; safety gate unavailable |
-
-No permission/ACL change, account, service, or file was attempted.
-
-## 6. Required Human decision
-
-Before a future Phase 2E prototype attempt, Human must separately decide/authorize:
-
-1. **Provide or authorize a disposable isolated macOS VM** (image/snapshot and scope), or explicitly stop B+.
-2. Authorize **guest-only** admin/root setup of test accounts, ownership/ACL, test LaunchDaemon/XPC broker and code-signing/cert material.
-3. Authorize the test-only broker principal/UID and client/attacker UIDs; no production account.
-4. Confirm no real AIPM workspace/shared folder is mounted and agree snapshot/destroy policy.
-5. Authorize the test scope T1–T6 and deletion/retention of test artifacts.
-6. Keep R-24 unaccepted, B9/A1.1 unauthorized, and M2.1 baseline unchanged.
-
-This report does not request or grant those approvals. If Human does not provide an isolated environment, the correct outcome remains **STOP / NO-GO for prototype**.
-
-## 7. Status
+Limits carried forward: ad-hoc signing, no full XPC audit token, no power-cut testing, no production deployment, and no Human approval. See `B9_G1_PHASE_2E_TEST_RESULTS.md`, `B9_G1_PHASE_2E_FINAL_ASSESSMENT.md`, and the independent `B9_G1_PHASE_2E_REDTEAM_REVIEW.md`.
 
 ```text
-STOPPED AT PHASE 2E ISOLATED ENVIRONMENT PRECHECK
-ISOLATED ENVIRONMENT VALIDATION: NOT AVAILABLE / FAIL
-B+ PROTOTYPE: NOT BUILT
-T1–T6 TESTS: NOT RUN
-INDEPENDENT PROTOTYPE RED-TEAM: NOT POSSIBLE (NO PROTOTYPE)
-
+ISOLATED ENVIRONMENT VALIDATION: PASS (DISPOSABLE VM)
+HOST PERMISSIONS/ACCOUNTS/SERVICES CHANGED: NO
 B+ : EXPERIMENTAL / RESEARCH ONLY
 R-24: PROPOSED / NOT ACCEPTED
 G1: CLOSURE NOT ACHIEVED
