@@ -69,28 +69,28 @@
 ## 4. 阶段 2 — L0 CREATE
 
 - target：`docs/ADR_M2_064_ACCEPTANCE_RECORD.md`；pre_state=ABSENT。
-- 预检 target ABSENT；temp 写 → fsync(temp) → 读 temp 计算完整 SHA-256 = expected_post_hash；验证 staging hash。
-- journal intent：operation=CREATE、pre_state=ABSENT、target、expected_post_hash、temp_path/temp_identity、layer/change_id；fsync journal+dir。
+- 预检 target ABSENT；temp 写 → fsync(temp) → 保持同一 FD 重读完整内容/hash = expected_post_hash；验证 staging；不匹配 STOP。
+- journal intent：operation=CREATE、pre_state=ABSENT、target、expected_post_hash、temp_path/temp_identity、layer/change_id；fsync(journal_fd)（仅首次创建另 fsync parent）。
 - replace 前再次确认 target ABSENT；否则 STOP。
 - **CREATE no-replace**：`renamex_np(temp, final, RENAME_EXCL)`；EEXIST STOP；ENOTSUP/EINVAL 回退 `link` → fsync parent → unlink(temp) → fsync parent；两者失败/不可用 BLOCKED；不得降级 os.replace。
-- fsync(parent dir) → final hash == expected_post_hash → post-evidence fsync → journal POST_VERIFIED/VERIFIED fsync。
+- fsync(parent dir) → final hash == expected_post_hash → post-evidence fsync → journal POST_VERIFIED/VERIFIED → fsync(journal_fd)。
 - 失败：PARTIAL/BLOCKED；不自动删除 final。
 
 ## 5. 阶段 3 — L1 CREATE
 
 - target：`docs/ADR_M2_064_CHANGE_RECORD_CORE.md`；pre_state=ABSENT；内容引用 L0 final hash。
-- 同 L0 的 CREATE 协议；L1 的 expected_post_hash 在 replace 前持久化。
+- 同 L0 的 CREATE 协议；同一 temp FD 重读/hash 校验；L1 的 expected_post_hash 在 no-replace 前持久化；不匹配 STOP。
 - L0 已落地、L1 未完成 = PARTIAL；只清理可证明属于本次的 temp，不删除 final；未知/外部 BLOCKED。
 
 ## 6. 阶段 4 — L2 UPDATE
 
 - target：`docs/adr/ADR-M2-064.md`；pre_hash = `71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3`。
 - 读取 target，完整 SHA-256 必须等于 pre_hash；否则 STOP。
-- temp 写 → fsync → 读 temp 计算 expected_post_hash（ADR 1.0.0，MANDATORY 引用 L0/L1 hash）。
-- journal intent（operation=UPDATE, pre_state=PRESENT, pre_hash, expected_post_hash, temp identity）→ fsync。
-- backup → fsync → fsync backup parent → 重读 backup，SHA-256 == pre_hash → journal BACKUP_VERIFIED + backup hash → fsync。
+- temp 写 → fsync → 同一 FD 重读计算 expected_post_hash（ADR 1.0.0，MANDATORY 引用 L0/L1 hash）；不匹配 STOP。
+- journal intent（operation=UPDATE, pre_state=PRESENT, pre_hash, expected_post_hash, temp identity）→ fsync(journal_fd)。
+- backup → fsync → fsync backup parent → 重读 backup，SHA-256 == pre_hash → journal BACKUP_VERIFIED + backup hash → fsync(journal_fd)。
 - replace 前再次读取 target == pre_hash；否则 STOP。
-- os.replace → fsync(parent) → final == expected_post_hash → evidence fsync → journal verified fsync。
+- os.replace → fsync(parent) → final == expected_post_hash → evidence fsync → journal verified → fsync(journal_fd)。
 
 ## 7. 阶段 5 — L3 UPDATE
 
@@ -103,10 +103,17 @@
 
 - target：`docs/ADR_M2_064_LANDING_RECEIPT.md`；pre_state=ABSENT。
 - 内容引用 L0–L3 final hash 与 L3 external Manifest hash。
-- 执行 CREATE no-replace 协议；expected_post_hash 在写入前持久化；最终 Receipt 是终点。
+- 执行 CREATE no-replace 协议；同一 FD 重读/hash；不匹配 STOP；expected_post_hash 在 no-replace 前持久化；最终 Receipt 是终点。
 - 只有 L0–L4 五份正式文件全部存在且 10 条 hash 引用通过才可 LANDED；staging 不算。
 
 ## 8.1 Journal 字段（全层统一）
+
+**Journal durability rule**：
+
+- journal 首次创建：`fsync(journal_fd)` + `fsync(journal_parent_dir)`。
+- 后续 record append：`fsync(journal_fd)`；仅在 journal rename/rotate/unlink 或目录项变化时再 `fsync(parent)`。
+- `INTENT_PERSISTED`、`BACKUP_VERIFIED`、`POST_VERIFIED`、`VERIFIED` 均须 `fsync(journal_fd)` 后才算持久化。
+- 任一 journal fsync 失败：STOP；不得继续 no-replace/replace。
 
 ```text
 change_id, layer, operation, target_path
@@ -154,7 +161,7 @@ journal_state, execution_state, timestamp
 
 ## 10.2 Durability / R-19 gate
 
-- journal intent/evidence/verified 顺序执行并 fsync 文件+父目录；失败 STOP。
+- journal intent/evidence/verified 顺序执行：journal record 后 fsync(journal_fd)；journal 首次创建/rename/rotate 后 fsync(parent)；失败 STOP。
 - R-19 已由 Human 于 2026-12-14 接受；风险未消除。
 - 正式写入仍 PENDING HUMAN FINAL APPROVAL。
 - 外部写入/未知 hash：停止、保留 evidence、交 Human。
