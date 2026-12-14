@@ -1,0 +1,137 @@
+{
+  "audit": "G7 test evidence consolidation",
+  "baseline_commit": "c6fe4423329b2985bbda6f0718b44a6fc7e24545",
+  "status_vocabulary": [
+    "EXECUTED-PASS",
+    "EXECUTED-FAIL",
+    "PLANNED",
+    "NO EVIDENCE",
+    "NOT APPLICABLE"
+  ],
+  "groups": [
+    {
+      "group": "C3 adversarial matrix (13 cases)",
+      "count": 13,
+      "status": "EXECUTED-PASS",
+      "source": "Phase 1A report/evidence (prior phase); not rerun in 2A.2F/G",
+      "note": "13/13 PASS reported at Phase 1A"
+    },
+    {
+      "group": "C3 historical injections (87) + BASELINE",
+      "count": 88,
+      "status": "EXECUTED-PASS",
+      "source": "Phase 1A report/evidence (prior phase); exit distribution 1×65,2×20,0×2; baseline exit 0",
+      "note": "not rerun in 2A.2F/G"
+    },
+    {
+      "group": "POSITIVE_reorder_std / POSITIVE_reorder43",
+      "count": 2,
+      "status": "PLANNED",
+      "source": "2A.2A/2A.2B test plans"
+    },
+    {
+      "group": "G1/S002 bad_provenance tests",
+      "count": 5,
+      "status": "PLANNED",
+      "source": "2A.2A/2A.2B test plan"
+    },
+    {
+      "group": "G2/S007–S012 duplicate coverage tests",
+      "count": 12,
+      "status": "PLANNED",
+      "source": "2A.2B test plan (6 pos + 6 neg)"
+    },
+    {
+      "group": "Finding identity/collision tests (full SHA, prefix collisions, value_state)",
+      "count": 12,
+      "status": "PLANNED",
+      "source": "2A.2D CANONICAL_FINDING_SPEC §5"
+    },
+    {
+      "group": "70-site replacement gate tests GATE-S001..GATE-S070",
+      "count": 70,
+      "status": "PLANNED",
+      "source": "2A.2D/2A.2G gate matrix: test_status=PLANNED for all 70"
+    },
+    {
+      "group": "R13 Git evidence resolver tests",
+      "count": 10,
+      "status": "EXECUTED-PASS",
+      "source": "2A.2F/G GATE_LOGIC_TEST_RESULTS.json (42-test suite)"
+    },
+    {
+      "group": "R14 semantic evidence tests",
+      "count": 12,
+      "status": "EXECUTED-PASS",
+      "source": "2A.2F/G GATE_LOGIC_TEST_RESULTS.json"
+    },
+    {
+      "group": "R15 independent acceptance tests",
+      "count": 5,
+      "status": "EXECUTED-PASS",
+      "source": "2A.2F/G GATE_LOGIC_TEST_RESULTS.json"
+    },
+    {
+      "group": "Gate positive/negative tests T28–T30 (S900 fixture)",
+      "count": 3,
+      "status": "EXECUTED-PASS",
+      "source": "2A.2G GATE_LOGIC_TEST_RESULTS.json"
+    },
+    {
+      "group": "R16/R17 strict per-record binding tests",
+      "count": 12,
+      "status": "EXECUTED-PASS",
+      "source": "2A.2G GATE_LOGIC_TEST_RESULTS.json"
+    },
+    {
+      "group": "Mechanical validation checks (not tests)",
+      "count": 17,
+      "status": "EXECUTED-PASS",
+      "source": "2A.2G MECHANICAL_VALIDATION.json: errors=[]"
+    },
+    {
+      "group": "Phase/cross-file consistency checks (not tests)",
+      "count": 11,
+      "status": "EXECUTED-PASS",
+      "source": "2A.2G-R1a PHASE_CONSISTENCY_CHECK.json: errors=[]"
+    },
+    {
+      "group": "C4 canonical finding implementation regression (full migration; direct findings/dedup)",
+      "count": null,
+      "status": "NO EVIDENCE",
+      "source": "C4 migration not implemented; C4 candidate still has 70 legacy tuple sites"
+    },
+    {
+      "group": "SQLite runtime / B-1 external validation",
+      "count": null,
+      "status": "NOT APPLICABLE",
+      "source": "SPECIFICATION_REVIEW_ONLY; no runtime tests performed/authorized"
+    }
+  ],
+  "summary": {
+    "current_harness_tests_executed_passed": 42,
+    "current_mechanical_checks": 17,
+    "cross_file_checks": 11,
+    "planned_gate_tests": 70,
+    "counts_must_not_be_summed_across_groups": "yes; groups overlap in purpose (e.g. 42 includes R13–R17 and gate tests)"
+  },
+  "checks": [
+    {
+      "assertion": "42 current harness tests all passed",
+      "pass": true
+    },
+    {
+      "assertion": "17 mechanical checks errors=[]",
+      "pass": true
+    },
+    {
+      "assertion": "all 70 gate tests PLANNED",
+      "pass": true
+    },
+    {
+      "assertion": "no group marked EXECUTED-PASS for planned C4 migration",
+      "pass": true
+    }
+  ],
+  "verdict": "INSUFFICIENT_FOR_IMPLEMENTATION_READINESS"
+}
