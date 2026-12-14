@@ -176,8 +176,9 @@ L0 (ABSENT -> post)
 
 ## 12. 回滚/PARTIAL
 
-- L0 已落地、L1 未落地：`PARTIAL`；只回滚 L0（当前 hash == L0 post）；否则 `BLOCKED`。
-- L1/L2/L3/L4 部分：逆序检查；只恢复当前 hash == 本次 post 的文件；pre-hash/未知外部修改不覆盖。
+- L0 已落地、L1 未落地：`PARTIAL`；**不自动删除/回滚 final**；只有 Human 授权且 journal/backup/temp identity 可证时才恢复；否则 `BLOCKED`。
+- 仅 replace 前、identity/hash 全匹配的 temp 可清理。
+- L1/L2/L3/L4 部分：检查 journal/backup/identity；**不自动删除/覆盖/回滚 final**；只有 Human 授权且证据可证时才恢复；未知外部修改不覆盖。
 - 恢复后校验 pre_hash；成功 `ROLLED_BACK`；无法确认 `BLOCKED`。
 - 不自动重试；需 Human 授权。
 
