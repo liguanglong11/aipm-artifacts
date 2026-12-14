@@ -173,7 +173,7 @@ journal_state, execution_state, timestamp
 | D14 | 显式 principal ID allowlist；无法识别 fail closed；macOS ACL 未完成验证 |
 | D16 | ADR-065/ISOLATION doctor 修订是外部依赖；ADR-064 不重定义锁顺序 |
 | D17 | WAL/sync/isolation 参数 SPEC GAP；不补值、不宣称闭合 |
-| R-23 | temp 同 inode/size 内容可变；重读/最终 hash 只能检测，不能绝对防止；不匹配 BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。**Human acceptance PENDING** |
+| R-23 | temp 同 inode/size 内容可变；重读/最终 hash 只能检测，不能绝对防止；不匹配 BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。**Human acceptance ACCEPTED BY HUMAN — 2026-12-14; record verification PENDING** |
 | HDC-1…5 | 保持批准状态 |
 | HDC-6 | DEFERRED / SPEC GAP |
 
@@ -187,10 +187,11 @@ journal_state, execution_state, timestamp
 
 ## 6.2 R-23 Human Risk Acceptance Gate
 
-- 当前状态：**PENDING HUMAN RISK ACCEPTANCE**。
+- 当前状态：**ACCEPTED BY HUMAN — 2026-12-14 / RECORD_VERIFICATION_PENDING**。
 - 同用户/root 仍可改写 temp；FD/hash 只能检测。
 - 未获得明确 Human 接受：Precheck FAIL；正式落地不得开始。
 - 接受 R-23 不等于风险消失，也不等于正式落地授权。
+- R-23-v1 Human Acceptance Record: `aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md`；fixed commit `e9a4b3e044825a42266616f88cd71e42d96027e4`；URL https://github.com/liguanglong11/aipm-artifacts/blob/e9a4b3e044825a42266616f88cd71e42d96027e4/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md；SHA-256 `9538abebd9d4be460785b4ba678c14580039460fa61ad636b0227cadc1589628`；verification **PENDING CHATGPT INDEPENDENT VERIFICATION**。
 
 ## 7. D16/D17/A1 边界
 
@@ -244,7 +245,7 @@ Human 若授权执行，仅允许：
 ## 11. 状态
 
 - 审议材料：SELF_REVIEW_PASS
-- Precheck：**FAIL — R-23 PENDING HUMAN RISK ACCEPTANCE**
+- Precheck：**FAIL — R-23 RECORD_VERIFICATION_PENDING; FINAL B9 WRITE AUTHORIZATION NOT GRANTED**
 - B9 formal landing：PENDING HUMAN FINAL APPROVAL / NOT AUTHORIZED
 - A1.1：NOT AUTHORIZED
 
