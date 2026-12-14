@@ -1,0 +1,70 @@
+{
+  "audit": "G8 governance and authorization",
+  "baseline_commit": "c6fe4423329b2985bbda6f0718b44a6fc7e24545",
+  "adr": {
+    "path": "reports/ADR_B2_PES_V3_DRAFT.md",
+    "bytes": 113018,
+    "sha256": "fc2001fdcdb5573cab4d5ee280b9d68cdf5672cff99648acfa2ffc292b57dde3"
+  },
+  "review_notes": {
+    "path": "reports/ADR_B2_PES_V3_DRAFT_REVIEW_NOTES.md",
+    "bytes": 72698,
+    "sha256": "d457f16c8c764402a565b8b828edf26c837e5cf144dc3ff4675bd798b6aa45bb"
+  },
+  "statuses": {
+    "ADR State": "DRAFT",
+    "ADR Acceptance": "NOT ACCEPTED",
+    "Implementation Authorization": "NOT GRANTED",
+    "B-1": "BLOCKING",
+    "B-2": "BLOCKING",
+    "C2-F": "NOT APPROVED",
+    "PoC-1B": "NOT AUTHORIZED",
+    "SQLite runtime": "SPECIFICATION_REVIEW_ONLY",
+    "Phase 3": "NOT AUTHORIZED",
+    "Batch A–E": "NOT AUTHORIZED"
+  },
+  "checks": [
+    {
+      "assertion": "ADR header Status: DRAFT and Decision State: NOT ACCEPTED",
+      "pass": true
+    },
+    {
+      "assertion": "ADR Implementation Authorization: NOT GRANTED; B-1/B-2 BLOCKING; C2-F NOT APPROVED; PoC-1B NOT AUTHORIZED",
+      "pass": true
+    },
+    {
+      "assertion": "Review Notes repeats DRAFT/NOT ACCEPTED/NOT GRANTED and gates",
+      "pass": true
+    },
+    {
+      "assertion": "SQLite runtime remains SPECIFICATION_REVIEW_ONLY in documents",
+      "pass": true
+    },
+    {
+      "assertion": "all 70 gates human authorization NOT GRANTED; no READY/ALLOWED",
+      "pass": true
+    },
+    {
+      "assertion": "no implementation was authorized by this review (no new files outside review dir)",
+      "pass": true,
+      "detail": "this review only publishes review documents; no source/test/ADR changes"
+    }
+  ],
+  "working_tree": {
+    "git_head": "98acba8a136a3ff4b3e17c14ea4362e2c5a6b4fd",
+    "dirty": true,
+    "items": [
+      "M .gitignore",
+      "M 04_DEVELOPMENT_STATUS.md",
+      "M 05_HANDOFF.md",
+      "?? 10_POC_EXECUTION_SPEC.md",
+      "?? R20_IR_EVIDENCE_RECONCILIATION_REPORT.md",
+      "?? R20_REMEDIATION_REPORT.md",
+      "?? delivery/",
+      "?? evidence/",
+      "?? reports/"
+    ],
+    "note": "pre-existing workspace state observed read-only; this review publishes via GitHub Contents API only and makes no workspace writes."
+  },
+  "verdict": "PASS"
+}
