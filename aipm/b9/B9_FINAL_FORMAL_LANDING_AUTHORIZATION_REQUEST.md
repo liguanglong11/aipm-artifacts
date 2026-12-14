@@ -20,11 +20,11 @@
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `85dec314adf1befc1dd77fd7b9ffc2b8fe5ae965de77014297b97863b2d53a62` |
-| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `5ceb79d352cd9366ecb9faab28945ef1afe2d176aebc9b3d84fb1c8c1ffe8bdd` |
-| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `034595ad73578150ccca40432349d0e1375659ff662dc732ce7af1512dbc1e13` |
-| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `f89650a80c3e2824e67bcc059da5bffe8c3755f6c52355417ef84ae967cf830d` |
-| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `f9951baa4336402e38cfdebf370f1f7dc431fbb013db6fb126f61477586b87fe` |
+| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `b10aad9fc81c50cd5ad52de697bf3fea6002e7b727b731979947b370bab050c4` |
+| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `3ac995ac32f3890120a7d51687c3120d77a2b2177d997603abf8738c81755808` |
+| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `ae8fb07918d887430dab49d98d226330db9c2744044792fb2ebf20fc6a8f263b` |
+| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `b3be5ed6b0f484a1254e3b98072c6e5ca72b2d355041d70dc50ebea8e04c5270` |
+| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `ddaf4f1acbdb88933dda05cea4dcc89258c6125c45f3debbf9272f81cbfa4f98` |
 
 修复前的历史版本中的 `R-19 NOT ACCEPTED` 仅作为历史；修复后的五份文件与本请求均记录 2026-12-14 Human 的 R-19 接受决定。其他规则/路径/版本继续沿用。
 
@@ -39,7 +39,7 @@
 | L0–L4 五层正式文件路径 | **APPROVED** |
 | ADR Index #16 历史索引保留方案 | **APPROVED** |
 | R-19 residual risk acceptance | **ACCEPTED（Human 2026-12-14；残余不消除）** |
-| R-23 temp content residual risk acceptance | **PENDING HUMAN RISK ACCEPTANCE** |
+| R-23 temp content residual risk acceptance | **ACCEPTED BY HUMAN — 2026-12-14 / RECORD_VERIFICATION_PENDING** |
 | B9 formal landing write authorization | **PENDING HUMAN FINAL APPROVAL** |
 | A1.1 implementation authorization | **NOT AUTHORIZED** |
 | M2.1 freeze baseline | **UNCHANGED** |
@@ -63,14 +63,11 @@
 - 检测到 temp/final hash 与 expected_post_hash 不匹配：必须 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 - 接受 R-23 不代表风险消失。
 - 接受 R-23 不代表批准 B9 正式落地。
-- 未获得 Human 明确接受：**Precheck 必须 FAIL，正式落地不得开始。**
-- 当前状态：**PENDING HUMAN RISK ACCEPTANCE**（不得预填为接受）。
-
-```text
-[ ] I accept R-23 temp-content residual risk.
-[ ] I do not accept R-23 temp-content residual risk.
-Human: ____________________  Date: ____________________
-```
+- 若未获得 Human 明确接受：Precheck 必须 FAIL，正式落地不得开始。
+- **当前状态：ACCEPTED BY HUMAN — 2026-12-14 / RECORD_VERIFICATION_PENDING。**
+- Human 原始决定：**“我明确接受 R-23-v1 残余风险。该接受仅针对风险决策，不授权 B9 正式落地，也不授权 A1.1。请继续执行接受记录准备和后续独立核验。”**
+- 独立证据：`aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md`；fixed commit `e9a4b3e044825a42266616f88cd71e42d96027e4`；URL https://github.com/liguanglong11/aipm-artifacts/blob/e9a4b3e044825a42266616f88cd71e42d96027e4/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md；SHA-256 `9538abebd9d4be460785b4ba678c14580039460fa61ad636b0227cadc1589628`。
+- 记录已准备；**PENDING CHATGPT INDEPENDENT VERIFICATION**。Human 已接受 R-23，不等于风险消失，也不等于正式落地授权。
 
 ## 3. 正式落地文件清单
 
@@ -231,7 +228,7 @@ PREPARED → ABORTED
 
 - [ ] Human 已批准 B9 规则/Change ID/ADR 1.0.0/Manifest 1.2.6/五层路径/ADR 索引方案。
 - [ ] R-19 Human 接受已记录（2026-12-14）；仍理解风险未消除。
-- [ ] R-23 Human 风险接受已明确记录；未记录则 Precheck FAIL。
+- [x] R-23-v1 Human 风险接受已记录（2026-12-14）；接受记录核验仍 PENDING。
 - [ ] 候选源完整 hash：`22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f`。
 - [ ] L0/L1/L4：ABSENT。
 - [ ] L2 pre：`71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3`。
@@ -283,9 +280,9 @@ Scope: L0–L4 only; no A1.1; no ADR-065/ISOLATION changes; no baseline change.
 ## 11. Request Status
 
 - 审议材料：**SELF_REVIEW_PASS**
-- Precheck：**FAIL — R-23 PENDING HUMAN RISK ACCEPTANCE**
+- Precheck：**FAIL — R-23 RECORD_VERIFICATION_PENDING; FINAL B9 WRITE AUTHORIZATION NOT GRANTED**
 - R-19：**ACCEPTED（Human 2026-12-14；残余未消除）**
-- R-23：**PENDING HUMAN RISK ACCEPTANCE**
+- R-23：**ACCEPTED BY HUMAN — 2026-12-14 / RECORD_VERIFICATION_PENDING**
 - B9 formal landing：**PENDING HUMAN FINAL APPROVAL / NOT AUTHORIZED**
 - A1.1：**NOT AUTHORIZED**
 - M2.1 baseline：**UNCHANGED**
