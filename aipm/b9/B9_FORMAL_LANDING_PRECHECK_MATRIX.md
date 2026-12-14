@@ -7,7 +7,9 @@
 | Change ID | `M2.1-CHG-20261214-01-ADR064` |
 | ADR-064 | 1.0.0 |
 | Manifest | 1.2.6 |
-| 结论 | 准备预检通过；未执行正式写入 |
+| Preparation / Document Integrity | **PASS**（本文档/证据完整性） |
+| Formal Landing Precheck | **FAIL — R-23 PENDING HUMAN RISK ACCEPTANCE** |
+| 结论 | 未执行正式写入 |
 
 ---
 
@@ -69,7 +71,7 @@ L0→L4, L1→L4, L2→L4, L3→L4
 - 任一 journal fsync 失败：STOP；不得继续 no-replace/replace。
 
 - CREATE no-replace/UPDATE os.replace 前 journal intent 必须包含：change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity；UPDATE 还含 backup_path；backup_hash 在 BACKUP_VERIFIED 时写入。
-- temp fsync → 同 FD 读 temp 计算 expected_post_hash → journal intent → fsync(journal_fd)（仅首次创建另 fsync parent） → backup 生成/fsync/重读验证（UPDATE）→ target 复核 → CREATE `renamex_np RENAME_EXCL`（EEXIST STOP；fallback link + unlink temp + fsync parent；均不可用 BLOCKED）/ UPDATE os.replace。
+- temp write → temp fsync → initial hash → journal intent → fsync(journal_fd)（首次创建另 fsync parent）→ UPDATE backup → target precondition → **same-FD final reread/hash**（不匹配 STOP/BLOCKED）→ CREATE `renamex_np RENAME_EXCL`（EEXIST STOP；fallback link + unlink temp + fsync parent；均不可用 BLOCKED）/ UPDATE os.replace。
 - CREATE 的 no-replace 前必须从同一 temp FD 重读完整内容/hash；不匹配 STOP，不得 no-replace；不得仅凭 inode/size/FD 持有判断内容不变。
 - replace 后 parent fsync → final hash == expected_post_hash → post-evidence fsync → verified fsync(journal_fd)。
 - 任一 fsync/replace/post-hash/backup 验证失败 = STOP（PARTIAL/BLOCKED）。
