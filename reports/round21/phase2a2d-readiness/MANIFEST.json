@@ -1,0 +1,42 @@
+{
+  "phase": "Round 21 Phase 2A.2D",
+  "version": "v1.0",
+  "created": "2026-12-14T18:14:14+0800",
+  "files": [
+    {
+      "name": "EVIDENCE_GATE_CLOSURE_REPORT.md",
+      "bytes": 4206,
+      "sha256": "64454ab62727bfc4180f3134b1b5284194b3d6e9a844f1d4a5b13cf8d9a04413"
+    },
+    {
+      "name": "UPDATED_TEST_GATE_MATRIX.json",
+      "bytes": 210130,
+      "sha256": "7df56800b2cd751ceb4e1bee4dead4fe5026f3014e63ee7deb7a8c0a42810361"
+    },
+    {
+      "name": "UPDATED_MIGRATION_PLAN.md",
+      "bytes": 1524,
+      "sha256": "4501f49466d813a43947fa02170663f8967251b98db63aaa4aa098dd9dbd162d"
+    },
+    {
+      "name": "MECHANICAL_VALIDATION.json",
+      "bytes": 1581,
+      "sha256": "c6b2141e521ae3bd594b4d9af2fa99fbe264d081f02da67622375b1c23e86368"
+    },
+    {
+      "name": "TEST_AND_ADVERSARIAL_REPORT.md",
+      "bytes": 1398,
+      "sha256": "8dad124ba893d728c5de3347a4b058fa1549d1384b63453ace67238b7e18474e"
+    },
+    {
+      "name": "RED_TEAM_REPORT.md",
+      "bytes": 750,
+      "sha256": "4dfbc0a02bb199a2ab4629c5b2790404a4184facb877b4dae6755551ed6b06d4"
+    },
+    {
+      "name": "GATE_LOGIC_TEST_RESULTS.json",
+      "bytes": 3408,
+      "sha256": "613f2d133399e1dc3fcb837809c8515f581943f9483f35799aa0cdebc460a5d3"
+    }
+  ]
+}
