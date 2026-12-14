@@ -148,6 +148,17 @@ journal_state, execution_state, timestamp
 
 ## 9. 尚存风险/SPEC GAP
 
+### R-23 — temp content residual risk
+
+| 字段 | 内容 |
+| --- | --- |
+| 风险性质 | 同 inode/size 的 temp 内容可变；同用户/root 可在 hash 后改写 temp |
+| 当前状态 | **PENDING HUMAN RISK ACCEPTANCE**（R-23-v1） |
+| 缓解措施 | 保持同一 temp FD；no-replace 前同 FD 重读/hash；最终 final hash 校验；no-replace 防目标覆盖 |
+| 缓解限制 | FD 重读/最终 hash 只能检测，不能绝对阻止；inode/size 不保证内容不变 |
+| Precheck FAIL 条件 | R-23 未接受、接受记录缺失/不可核验、或版本不匹配 R-23-v1 |
+| Human 决策 | **尚未完成**；不得预填接受 |
+
 - D04/D19 有限身份/TOCTOU；
 - D13/D15 Sidecar 残余；
 - D14 ACL 实际 macOS 未验证；
@@ -161,10 +172,10 @@ journal_state, execution_state, timestamp
 
 | 文件 | 字节 | SHA-256 | URL |
 | --- | ---: | --- | --- |
-| 授权包 | 11,546 | `4877773fef03fe78c94d86212875169d514721f2a0f01c079d53fb43c64285e2` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@f4681bc5a3ff9f78fa66149bc32825167980b2fc/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
-| 预检矩阵 | 7,963 | `5f5e2e2b0411090f6f4cd32321fea544b82c6b6de983417e79840330f979cc8b` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@8ccbfdf27031026cc9822442a330a515cdb22f30/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
-| STOP/恢复方案 | 11,117 | `206d33184917b0e8d3f40c34a962933f8b8826a930ca66b144940f36acb05e7b` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@7d1f263badc99d06b3c5b3a2158c3d2aaf053965/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
-| 执行计划（支持文件） | 11,973 | `4a02bc65533c05a727efa89757785f44c42af4018962f918b743dbbf5a0628e8` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@2b5c052980c3a34849456d3ae5568b03028f2d9c/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
+| 授权包 | 11,854 | `afcacd71e9c2b1d83b6234cc6c5295015b229d0e05c5917169ff4faadc66ac3a` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@05a6b5809fd17309b1051171520bfb831de43c7c/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
+| 预检矩阵 | 8,118 | `d6153ac8d03a661e7b6752ceae7c643c59459e6fd4fe75cdd35cc53cf48ac8e7` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@c36e789e5b74db36034ce6b25808fd6b139b8d96/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
+| STOP/恢复方案 | 11,287 | `535953e65164c81a4fb5b116e97ecbbdcfab398c0c14984448d3181081ce6394` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@ad4e88d49e9e15721248d75c95e7723a76dd01ee/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
+| 执行计划（支持文件） | 12,557 | `1ac41d78a94cd6d4ad48ed65bbb4a81b6c51311af599138d3dd36ca2dd234336` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@8ee5e5865be3247813d416ea33e5d7eb3cc03101/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
 | 本报告 | — | — | 见最终交付记录（外部） |
 
 ## 10.1 本次引用修正
