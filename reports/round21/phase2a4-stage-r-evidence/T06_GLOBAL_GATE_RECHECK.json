@@ -1,0 +1,473 @@
+{
+ "task_id": "T06-12",
+ "baseline": {
+  "commit": "3505ba5decc162772c4c05d6187683b39de81144",
+  "gate_matrix_sha256": "1f03b679e81976cc255d690014a78d89c5e16e49a248167b6840a279156e5916"
+ },
+ "read_only": true,
+ "state_changed": false,
+ "counts": {
+  "sites": 70,
+  "site_readiness": {
+   "NOT_READY": 70
+  },
+  "legacy_deletion_gate": {
+   "BLOCKED": 70
+  },
+  "independent_acceptance_status": {
+   "NOT_STARTED": 70
+  },
+  "human_authorization_status": {
+   "NOT GRANTED": 70
+  },
+  "validation_slots_planned": 490,
+  "unresolved_field_count_total": 447,
+  "fully_verified_sites": 0
+ },
+ "gate_expression": "site_readiness=READY AND independent_acceptance=PASSED AND human_authorization=GRANTED",
+ "checks": [
+  {
+   "assertion": "all 70 NOT_READY and BLOCKED",
+   "pass": true
+  },
+  {
+   "assertion": "all independent NOT_STARTED",
+   "pass": true
+  },
+  {
+   "assertion": "all human NOT GRANTED",
+   "pass": true
+  },
+  {
+   "assertion": "490 validation slots PLANNED",
+   "pass": true
+  },
+  {
+   "assertion": "no ALLOWED; fully_verified_sites=0",
+   "pass": true
+  }
+ ],
+ "sites": [
+  {
+   "source_id": "S001",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 1
+  },
+  {
+   "source_id": "S002",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 5
+  },
+  {
+   "source_id": "S003",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 1
+  },
+  {
+   "source_id": "S004",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 2
+  },
+  {
+   "source_id": "S005",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 1
+  },
+  {
+   "source_id": "S006",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 1
+  },
+  {
+   "source_id": "S007",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 5
+  },
+  {
+   "source_id": "S008",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 5
+  },
+  {
+   "source_id": "S009",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 5
+  },
+  {
+   "source_id": "S010",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 5
+  },
+  {
+   "source_id": "S011",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 5
+  },
+  {
+   "source_id": "S012",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 5
+  },
+  {
+   "source_id": "S013",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S014",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S015",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S016",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S017",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S018",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S019",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S020",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S021",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S022",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S023",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S024",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S025",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S026",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S027",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S028",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S029",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S030",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S031",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S032",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S033",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S034",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S035",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S036",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S037",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S038",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S039",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S040",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S041",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S042",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S043",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S044",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S045",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S046",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S047",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S048",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S049",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S050",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S051",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S052",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S053",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S054",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S055",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S056",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S057",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S058",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S059",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S060",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S061",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S062",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S063",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S064",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S065",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S066",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S067",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S068",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S069",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  },
+  {
+   "source_id": "S070",
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "unresolved_field_count": 7
+  }
+ ],
+ "note": "Read-only check only. No state changed; 70 remain BLOCKED; no legacy deleted."
+}
