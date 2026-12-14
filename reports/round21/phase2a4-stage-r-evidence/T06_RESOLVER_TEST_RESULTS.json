@@ -1,0 +1,223 @@
+{
+  "task_id": "T06-11",
+  "baseline": {
+    "commit": "3505ba5decc162772c4c05d6187683b39de81144",
+    "c4_sha256": "940d567394b91702dece35ec1b3834a6819afcea2ac4334a746b40d707181854",
+    "c3_sha256": "0d540860cd95136f5eb7465e20ce0f643c35380690ae2da85ba2087ecc47a023"
+  },
+  "execution": {
+    "command": "cd /tmp/r21_phase2a4_run && python3 RUN_TESTS.py",
+    "python": "3.9.6",
+    "result": "errors=[] tests 42/42 checks 17",
+    "test_total": 42,
+    "resolver_test_total": 39,
+    "gate_test_total": 3,
+    "resolver_all_pass": true,
+    "gate_all_pass": true,
+    "check_count": 17,
+    "errors": []
+  },
+  "resolver_groups": {
+    "R13": {
+      "count": 10,
+      "passed": 10,
+      "tests": [
+        {
+          "name": "R13-T1 resolve real immutable evidence bytes+SHA",
+          "pass": true
+        },
+        {
+          "name": "R13-T2 same path two commits different bytes",
+          "pass": true
+        },
+        {
+          "name": "R13-T3 nonexistent commit rejected",
+          "pass": true
+        },
+        {
+          "name": "R13-T4 wrong path rejected",
+          "pass": true
+        },
+        {
+          "name": "R13-T5 directory rejected",
+          "pass": true
+        },
+        {
+          "name": "R13-T6 traversal rejected",
+          "pass": true
+        },
+        {
+          "name": "R13-T7 absolute path rejected",
+          "pass": true
+        },
+        {
+          "name": "R13-T8 worktree mutation does not alter object",
+          "pass": true
+        },
+        {
+          "name": "R13-T9 malformed commit rejected",
+          "pass": true
+        },
+        {
+          "name": "R13-T10 wrong SHA rejected",
+          "pass": true
+        }
+      ]
+    },
+    "R14": {
+      "count": 12,
+      "passed": 12,
+      "tests": [
+        {
+          "name": "R14-T11 real PASSED semantic true",
+          "pass": true
+        },
+        {
+          "name": "R14-T12 real FAILED rejected",
+          "pass": true
+        },
+        {
+          "name": "R14-T13 external source mismatch",
+          "pass": true
+        },
+        {
+          "name": "R14-T14 external validation mismatch",
+          "pass": true
+        },
+        {
+          "name": "R14-T15 external PASSED internal FAILED",
+          "pass": true
+        },
+        {
+          "name": "R14-T16 missing validation_result",
+          "pass": true
+        },
+        {
+          "name": "R14-T17 missing scope",
+          "pass": true
+        },
+        {
+          "name": "R14-T18 plain doc rejected",
+          "pass": true
+        },
+        {
+          "name": "R14-T19 wrong internal source",
+          "pass": true
+        },
+        {
+          "name": "R14-T20 wrong internal validation",
+          "pass": true
+        },
+        {
+          "name": "R14-T21 mixed FAILED record",
+          "pass": true
+        },
+        {
+          "name": "R14-T22 other-site records only",
+          "pass": true
+        }
+      ]
+    },
+    "R15": {
+      "count": 5,
+      "passed": 5,
+      "tests": [
+        {
+          "name": "R15-T23 acceptance valid",
+          "pass": true
+        },
+        {
+          "name": "R15-T25 internal records not all seven",
+          "pass": true
+        },
+        {
+          "name": "R15-T26 acceptance other source",
+          "pass": true
+        },
+        {
+          "name": "R15-T27 acceptance internal FAILED",
+          "pass": true
+        },
+        {
+          "name": "R15-T24 external covered_validations missing one",
+          "pass": true
+        }
+      ]
+    },
+    "R16": {
+      "count": 9,
+      "passed": 9,
+      "tests": [
+        {
+          "name": "R16-1 normal records mixed other source_id",
+          "pass": true
+        },
+        {
+          "name": "R16-2 correct record plus extra other source record",
+          "pass": true
+        },
+        {
+          "name": "R16-3 acceptance records mixed other source_id",
+          "pass": true
+        },
+        {
+          "name": "R16-4 normal records mixed other validation_id",
+          "pass": true
+        },
+        {
+          "name": "R16-5 acceptance duplicate validation_id",
+          "pass": true
+        },
+        {
+          "name": "R16-6 record missing record_id",
+          "pass": true
+        },
+        {
+          "name": "R16-7 record missing evidence",
+          "pass": true
+        },
+        {
+          "name": "R16-8 record_id empty",
+          "pass": true
+        },
+        {
+          "name": "R16-9 evidence empty",
+          "pass": true
+        }
+      ]
+    },
+    "R17": {
+      "count": 3,
+      "passed": 3,
+      "tests": [
+        {
+          "name": "R17-10 external PASSED internal FAILED",
+          "pass": true
+        },
+        {
+          "name": "R17-11 external FAILED internal PASSED",
+          "pass": true
+        },
+        {
+          "name": "R17-12 evidence_ref does not match evidence_path",
+          "pass": true
+        }
+      ]
+    }
+  },
+  "gate_tests_TG12": [
+    {
+      "name": "T28 full real evidence READY",
+      "pass": true
+    },
+    {
+      "name": "T29 any PLANNED blocks",
+      "pass": true
+    },
+    {
+      "name": "T30 human not granted blocks",
+      "pass": true
+    }
+  ],
+  "note": "Read-only re-execution of the existing fixed 2A.2G GATE_HARNESS (same source, no modification). 39 resolver tests R13–R17 are separate from 3 gate tests T28–T30 (TG-12). Synthetic S900 fixtures are not evidence for any of the 70 sites and do not change any gate state."
+}
