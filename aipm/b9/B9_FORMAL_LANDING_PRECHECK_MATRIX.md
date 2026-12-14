@@ -62,7 +62,8 @@ L0→L4, L1→L4, L2→L4, L3→L4
 ## 3.1 Durability / Journal 验收
 
 - CREATE no-replace/UPDATE os.replace 前 journal intent 必须包含：change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity；UPDATE 还含 backup_path；backup_hash 在 BACKUP_VERIFIED 时写入。
-- temp fsync → 同 FD 读 temp 计算 expected_post_hash → journal intent → fsync journal+dir → backup 生成/fsync/重读验证（UPDATE）→ target 复核 → CREATE `renamex_np RENAME_EXCL`（fallback link；EEXIST STOP；不可用 BLOCKED）/ UPDATE os.replace。
+- temp fsync → 同 FD 读 temp 计算 expected_post_hash → journal intent → fsync journal+dir → backup 生成/fsync/重读验证（UPDATE）→ target 复核 → CREATE `renamex_np RENAME_EXCL`（EEXIST STOP；fallback link + unlink temp + fsync parent；均不可用 BLOCKED）/ UPDATE os.replace。
+- no-replace 前从同一 FD 重读 hash；不匹配 STOP，不得 no-replace。
 - replace 后 parent fsync → final hash == expected_post_hash → post-evidence fsync → verified journal fsync。
 - 任一 fsync/replace/post-hash/backup 验证失败 = STOP（PARTIAL/BLOCKED）。
 - 不得在 replace 后才首次计算 expected_post_hash；其完整值必须在 replace 前写入并 fsync journal。
@@ -107,6 +108,7 @@ journal_state, execution_state, timestamp
 | 18 冻结/记录/ADR 索引变化 | STOP |
 | 权限/沙箱拒绝 | STOP |
 | fsync/replace/post-hash/parent fsync/backup 验证失败 | STOP；PARTIAL/BLOCKED |
+| CREATE renamex_np/link EEXIST/不可用 | STOP；BLOCKED；不覆盖 |
 | R-19 接受缺失（门禁保留；当前已记录接受） | STOP；NOT AUTHORIZED |
 | 恢复无法确认 pre-hash | STOP；BLOCKED |
 
@@ -118,6 +120,10 @@ journal_state, execution_state, timestamp
 | R-19 separate risk acceptance | **ACCEPTED / 2026-12-14 / 风险未消除** |
 | 可执行正式写入 | **NO — formal landing pending** |
 
+## 5.2 A1.1
+
+A1.1 implementation: **NOT AUTHORIZED**。
+
 ## 6. R-22 说明
 
 L0–L4 正式文件当前 **ABSENT**；无法对实际正式文件做字节级 hash 引用验证。本预检验证的是候选引用契约（5/4 与 5/10）及路径/保护状态；实际文件验证只能在授权落地时进行。
@@ -127,6 +133,3 @@ L0–L4 正式文件当前 **ABSENT**；无法对实际正式文件做字节级 
 **SELF_REVIEW_PASS（准备预检）/ NOT AUTHORIZED（执行）。**
 
 
-## 5.2 A1.1
-
-A1.1 implementation: **NOT AUTHORIZED**。
