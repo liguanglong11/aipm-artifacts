@@ -35,7 +35,7 @@ replace 前按以下顺序执行；任一步失败 STOP：
 4. journal `INTENT_PERSISTED`：写入 change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity/backup 信息；`fsync(journal)` + `fsync(journal_parent_dir)`。
 5. UPDATE：backup 创建 → `fsync(backup)` → `fsync(backup_parent_dir)` → 重新读取 backup 并验证 SHA-256 == 完整 `pre_hash` → journal `BACKUP_VERIFIED` + backup_path/backup_hash → fsync journal/dir。
 6. replace 前复核 target：CREATE 仍 ABSENT；UPDATE 仍等于完整 `pre_hash`；不匹配 STOP。
-7. 仅第 4–6 步全部成功后才允许 `os.replace`。
+7. 仅第 4–6 步全部成功后才允许：**CREATE `renamex_np(..., RENAME_EXCL)`（失败回退 `link`）；UPDATE `os.replace`**。
 8. `fsync(final_parent_dir)`；读取 final，SHA-256 == `expected_post_hash`。
 9. post-evidence → fsync evidence/父目录；journal `POST_VERIFIED`/`VERIFIED` → fsync journal/dir。
 
@@ -53,7 +53,7 @@ pre_hash (ABSENT|full 64)
 staging_hash (full 64)
 expected_post_hash (full 64)
 temp_path
-temp_identity (dev/ino/size)
+temp_identity (dev/ino/size + content hash + open FD)
 backup_path / backup_hash (UPDATE)
 journal_state (INTENT_PERSISTED|BACKUP_VERIFIED|POST_VERIFIED|VERIFIED)
 execution_state
@@ -72,7 +72,7 @@ timestamp
 3. 读取 temp，计算完整 SHA-256 = expected_post_hash；验证 staging hash。
 4. journal intent（operation=CREATE, pre_state=ABSENT, expected_post_hash, temp identity, layer, change_id）→ fsync。
 5. 再次确认 target 仍 ABSENT；否则 STOP。
-6. `os.replace` → fsync(parent dir) → 读 final，hash == expected_post_hash。
+6. **CREATE no-replace**（`renamex_np RENAME_EXCL`，失败回退 `link`；EEXIST STOP；均不可用 BLOCKED）→ fsync(parent dir) → 读 final，hash == expected_post_hash。
 7. post-evidence fsync；journal POST_VERIFIED/VERIFIED fsync。
 
 ### 3.2 更新 L2/L3
@@ -109,6 +109,7 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 | 10 | 外部写入未知 hash | 现有 journal/evidence | 非 pre/expected | 否 | 否 | BLOCKED |
 | 11 | backup 创建/验证失败 | intent | target=pre；backup 不完整 | 否 | 否 | STOP/BLOCKED |
 | 12 | journal/parent fsync 失败 | 无可靠新 intent | target=pre 或新 | 否 | 否 | STOP/BLOCKED |
+| 13 | CREATE no-replace EEXIST/不可用 | intent + expected + temp identity | final 外部已存在；temp 仍在 | 否 | 否 | STOP/BLOCKED |
 
 **禁止**：仅凭文件存在删除 CREATE final；自动覆盖未知 hash；无法证明归属时自动恢复；把无法证明归属的状态标为 LANDED。
 
@@ -171,7 +172,7 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 ## 7. R-19 并发残余
 
 - `flock` 仅协作式；外部写者可不遵守。
-- hash 检查与 `os.replace` 之间存在不可消除竞态；可能覆盖外部修改或写后才发现。
+- UPDATE 的 `os.replace` 仍有不可消除竞态；CREATE 目标覆盖由 RENAME_EXCL/link 防止，但 temp 内容仍受 R-23 约束。
 - 协议只能：单写者锁、hash 前后检查、temp/fsync/replace、evidence、`PARTIAL/BLOCKED`。
 - **不能声称彻底防止外部并发写入。**
 
