@@ -1,0 +1,1878 @@
+{
+ "phase": "Round 21 Phase 2A.3",
+ "baseline_commit": "7c2b102fbe1501246731b74c83fe09460a408d3a",
+ "nodes": [
+  {
+   "id": "T01-01",
+   "blocker": "BLK-01",
+   "title": "Define 490-slot evidence requirement catalogue (7 dimensions x 70 sites)",
+   "stage": "Stage R",
+   "status": "PLANNED",
+   "dependencies": [],
+   "inputs": [
+    "gate matrix field statuses",
+    "canonical specs"
+   ],
+   "outputs": [
+    "per-dimension evidence requirement definitions"
+   ],
+   "acceptance": [
+    "all 490 slots have a named evidence requirement and pass criterion"
+   ]
+  },
+  {
+   "id": "T01-02",
+   "blocker": "BLK-01",
+   "title": "Produce and register source-field evidence for the 447 unresolved fields",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T01-01",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-07"
+   ],
+   "inputs": [
+    "source files/code inspection",
+    "evidence protocol"
+   ],
+   "outputs": [
+    "VERIFIED field evidence records"
+   ],
+   "acceptance": [
+    "all 70 sites reach 7 source fields VERIFIED or justified NA"
+   ]
+  },
+  {
+   "id": "T01-03",
+   "blocker": "BLK-01",
+   "title": "Execute seven validation dimensions per site from actual evidence",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T01-02",
+    "T06-04",
+    "T06-05",
+    "T06-06",
+    "T06-07",
+    "T06-08",
+    "T06-10"
+   ],
+   "inputs": [
+    "site evidence",
+    "test results"
+   ],
+   "outputs": [
+    "490 PASSED validation records"
+   ],
+   "acceptance": [
+    "all 490 slots evidence-backed PASSED; exit tests pass"
+   ]
+  },
+  {
+   "id": "T01-04",
+   "blocker": "BLK-01",
+   "title": "Create independent acceptance record per site (70)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T01-03"
+   ],
+   "inputs": [
+    "validation results"
+   ],
+   "outputs": [
+    "independent acceptance evidence (R15)"
+   ],
+   "acceptance": [
+    "70 acceptance records PASSED with internal seven coverage"
+   ]
+  },
+  {
+   "id": "T01-05",
+   "blocker": "BLK-01",
+   "title": "Recompute gate state to READY after validations+acceptance",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T01-04",
+    "T06-12"
+   ],
+   "inputs": [
+    "acceptance records",
+    "gate logic"
+   ],
+   "outputs": [
+    "gate matrix update draft"
+   ],
+   "acceptance": [
+    "70 sites READY only when all conditions; otherwise BLOCKED"
+   ]
+  },
+  {
+   "id": "T02-01",
+   "blocker": "BLK-02",
+   "title": "Read-only re-confirm C4 bad_provenance code path and boundary behavior",
+   "stage": "Stage R",
+   "status": "PLANNED",
+   "dependencies": [],
+   "inputs": [
+    "C4 source 940d5673"
+   ],
+   "outputs": [
+    "boundary findings table"
+   ],
+   "acceptance": [
+    "exact code lines and expected behavior documented for missing/None/0/1/2/non-int/bool"
+   ]
+  },
+  {
+   "id": "T02-02",
+   "blocker": "BLK-02",
+   "title": "Implement fail-closed provenance collection and IR/provenance canonical finding",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T02-01",
+    "T05-01",
+    "T05-03",
+    "T05-07"
+   ],
+   "inputs": [
+    "provenance records",
+    "finding spec"
+   ],
+   "outputs": [
+    "IR/provenance mk_finding and missing-key-safe handling"
+   ],
+   "acceptance": [
+    "each bad provenance record yields structured finding; missing key no KeyError"
+   ]
+  },
+  {
+   "id": "T02-03",
+   "blocker": "BLK-02",
+   "title": "G1 boundary tests (missing/None/0/1/2/non-int/bool)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T02-02"
+   ],
+   "inputs": [
+    "fixtures"
+   ],
+   "outputs": [
+    "test evidence"
+   ],
+   "acceptance": [
+    "all boundary tests pass; no uncaught exit/KeyError"
+   ]
+  },
+  {
+   "id": "T02-04",
+   "blocker": "BLK-02",
+   "title": "G1 legacy equivalence test and 1:1 finding mapping proof",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T02-02",
+    "T02-03"
+   ],
+   "inputs": [
+    "legacy output",
+    "structured output"
+   ],
+   "outputs": [
+    "equivalence report"
+   ],
+   "acceptance": [
+    "old legacy tuple represented by 1:1 structured finding with no loss"
+   ]
+  },
+  {
+   "id": "T02-05",
+   "blocker": "BLK-02",
+   "title": "Retire S002 legacy after gate and human approval",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T02-04",
+    "T06-04",
+    "T01-05",
+    "H-03"
+   ],
+   "inputs": [
+    "accepted finding",
+    "approval"
+   ],
+   "outputs": [
+    "S002 legacy removed"
+   ],
+   "acceptance": [
+    "gate READY and Human approval recorded"
+   ]
+  },
+  {
+   "id": "T03-01",
+   "blocker": "BLK-03",
+   "title": "Trace six sites S007-S012 input->IR->comparison->output",
+   "stage": "Stage R",
+   "status": "PLANNED",
+   "dependencies": [],
+   "inputs": [
+    "2A.2A/2A.2B dataflow",
+    "C4 source"
+   ],
+   "outputs": [
+    "six-site trace table"
+   ],
+   "acceptance": [
+    "each site has isolated trace with line numbers and outputs"
+   ]
+  },
+  {
+   "id": "T03-02",
+   "blocker": "BLK-03",
+   "title": "Decide sole duplicate responsibility (duplicates vs ir_dups) with trace evidence",
+   "stage": "Stage R",
+   "status": "PLANNED",
+   "dependencies": [
+    "T03-01"
+   ],
+   "inputs": [
+    "trace"
+   ],
+   "outputs": [
+    "single-owner decision"
+   ],
+   "acceptance": [
+    "exactly one logical owner and no double report path"
+   ]
+  },
+  {
+   "id": "T03-04",
+   "blocker": "BLK-03",
+   "title": "Per-site duplicate test and equivalence pack S007 (§51.2 intent)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T03-01",
+    "T05-05"
+   ],
+   "inputs": [
+    "site-specific fixture",
+    "trace"
+   ],
+   "outputs": [
+    "per-site positive+negative tests and equivalence report"
+   ],
+   "acceptance": [
+    "isolated tests prove IR duplicate detection and exactly one finding after retirement"
+   ]
+  },
+  {
+   "id": "T03-05",
+   "blocker": "BLK-03",
+   "title": "Per-site duplicate test and equivalence pack S008 (§51.2 onlysig)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T03-01",
+    "T05-05"
+   ],
+   "inputs": [
+    "site-specific fixture",
+    "trace"
+   ],
+   "outputs": [
+    "per-site positive+negative tests and equivalence report"
+   ],
+   "acceptance": [
+    "isolated tests prove IR duplicate detection and exactly one finding after retirement"
+   ]
+  },
+  {
+   "id": "T03-06",
+   "blocker": "BLK-03",
+   "title": "Per-site duplicate test and equivalence pack S009 (§43 intent)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T03-01",
+    "T05-05"
+   ],
+   "inputs": [
+    "site-specific fixture",
+    "trace"
+   ],
+   "outputs": [
+    "per-site positive+negative tests and equivalence report"
+   ],
+   "acceptance": [
+    "isolated tests prove IR duplicate detection and exactly one finding after retirement"
+   ]
+  },
+  {
+   "id": "T03-07",
+   "blocker": "BLK-03",
+   "title": "Per-site duplicate test and equivalence pack S010 (§43 onlysig)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T03-01",
+    "T05-05"
+   ],
+   "inputs": [
+    "site-specific fixture",
+    "trace"
+   ],
+   "outputs": [
+    "per-site positive+negative tests and equivalence report"
+   ],
+   "acceptance": [
+    "isolated tests prove IR duplicate detection and exactly one finding after retirement"
+   ]
+  },
+  {
+   "id": "T03-08",
+   "blocker": "BLK-03",
+   "title": "Per-site duplicate test and equivalence pack S011 (§43 forbidden)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T03-01",
+    "T05-05"
+   ],
+   "inputs": [
+    "site-specific fixture",
+    "trace"
+   ],
+   "outputs": [
+    "per-site positive+negative tests and equivalence report"
+   ],
+   "acceptance": [
+    "isolated tests prove IR duplicate detection and exactly one finding after retirement"
+   ]
+  },
+  {
+   "id": "T03-09",
+   "blocker": "BLK-03",
+   "title": "Per-site duplicate test and equivalence pack S012 (§51.2 forbidden)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T03-01",
+    "T05-05"
+   ],
+   "inputs": [
+    "site-specific fixture",
+    "trace"
+   ],
+   "outputs": [
+    "per-site positive+negative tests and equivalence report"
+   ],
+   "acceptance": [
+    "isolated tests prove IR duplicate detection and exactly one finding after retirement"
+   ]
+  },
+  {
+   "id": "T03-10",
+   "blocker": "BLK-03",
+   "title": "Retire six legacy dup_report sites individually after per-site tests",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T03-04",
+    "T03-05",
+    "T03-06",
+    "T03-07",
+    "T03-08",
+    "T03-09",
+    "T06-05",
+    "T01-05",
+    "H-03"
+   ],
+   "inputs": [
+    "per-site tests",
+    "gate"
+   ],
+   "outputs": [
+    "per-site legacy deletion"
+   ],
+   "acceptance": [
+    "all six independently pass and approved"
+   ]
+  },
+  {
+   "id": "T04-01",
+   "blocker": "BLK-04",
+   "title": "Refresh exact 70-site line/location map and primary/sub-batch sets",
+   "stage": "Stage R",
+   "status": "PLANNED",
+   "dependencies": [],
+   "inputs": [
+    "sites_v3",
+    "C4 source"
+   ],
+   "outputs": [
+    "70-site map"
+   ],
+   "acceptance": [
+    "70 unique ids, batches A6/B10/C39/D15, sub-batches verified from current source"
+   ]
+  },
+  {
+   "id": "T04-02",
+   "blocker": "BLK-04",
+   "title": "Batch A1 migration (S003-S006)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-01",
+    "T05-04",
+    "T06-06"
+   ],
+   "inputs": [
+    "code map",
+    "finding spec"
+   ],
+   "outputs": [
+    "A1 canonical replacements"
+   ],
+   "acceptance": [
+    "4 sites replaced and tested; legacy removed only after gate"
+   ]
+  },
+  {
+   "id": "T04-03",
+   "blocker": "BLK-04",
+   "title": "Batch A1b migration (S001)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-01",
+    "T05-04",
+    "T02-04"
+   ],
+   "inputs": [
+    "code map",
+    "G1 tests"
+   ],
+   "outputs": [
+    "A1b replacements"
+   ],
+   "acceptance": [
+    "S001 equivalence tests pass; gate"
+   ]
+  },
+  {
+   "id": "T04-04",
+   "blocker": "BLK-04",
+   "title": "Batch A2 migration (S002)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-01",
+    "T05-04",
+    "T02-04"
+   ],
+   "inputs": [
+    "G1 implementation"
+   ],
+   "outputs": [
+    "A2 replacements"
+   ],
+   "acceptance": [
+    "S002 structured provenance finding equivalence pass"
+   ]
+  },
+  {
+   "id": "T04-05",
+   "blocker": "BLK-04",
+   "title": "Batch B migration (10 sites)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-01",
+    "T05-04"
+   ],
+   "inputs": [
+    "code map"
+   ],
+   "outputs": [
+    "B replacements"
+   ],
+   "acceptance": [
+    "10 sites tested and gate-accepted"
+   ]
+  },
+  {
+   "id": "T04-06",
+   "blocker": "BLK-04",
+   "title": "Batch C1 migration (33 sites)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-01",
+    "T05-04"
+   ],
+   "inputs": [
+    "code map"
+   ],
+   "outputs": [
+    "C1 replacements"
+   ],
+   "acceptance": [
+    "33 comparison sites tested and gate-accepted"
+   ]
+  },
+  {
+   "id": "T04-07",
+   "blocker": "BLK-04",
+   "title": "Batch C2 migration (S007-S012)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-01",
+    "T05-04",
+    "T03-04",
+    "T03-05",
+    "T03-06",
+    "T03-07",
+    "T03-08",
+    "T03-09"
+   ],
+   "inputs": [
+    "G2 per-site tests"
+   ],
+   "outputs": [
+    "C2 replacements"
+   ],
+   "acceptance": [
+    "six sites independently pass before legacy deletion"
+   ]
+  },
+  {
+   "id": "T04-08",
+   "blocker": "BLK-04",
+   "title": "Batch D migration (15 sites)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-01",
+    "T05-04"
+   ],
+   "inputs": [
+    "code map"
+   ],
+   "outputs": [
+    "D replacements"
+   ],
+   "acceptance": [
+    "15 sites tested and gate-accepted"
+   ]
+  },
+  {
+   "id": "T04-09",
+   "blocker": "BLK-04",
+   "title": "Batch E final deletion: remove remaining legacy, make_findings and diffs",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-02",
+    "T04-03",
+    "T04-04",
+    "T04-05",
+    "T04-06",
+    "T04-07",
+    "T04-08",
+    "T01-05",
+    "T06-01",
+    "T06-02",
+    "T06-03",
+    "T06-04",
+    "T06-05",
+    "T06-06",
+    "T06-07",
+    "T06-08",
+    "T06-09",
+    "T06-10",
+    "T06-11",
+    "T06-12",
+    "T06-13",
+    "H-03"
+   ],
+   "inputs": [
+    "all gate evidence"
+   ],
+   "outputs": [
+    "legacy removal commit"
+   ],
+   "acceptance": [
+    "diffs.append=0, make_findings=0 and all 70 gate acceptances; no silent drop"
+   ]
+  },
+  {
+   "id": "T04-10",
+   "blocker": "BLK-04",
+   "title": "Rollback checkpoint plan and fixture design for each batch",
+   "stage": "Stage R",
+   "status": "PLANNED",
+   "dependencies": [],
+   "inputs": [
+    "batch sets"
+   ],
+   "outputs": [
+    "checkpoint/rollback procedure"
+   ],
+   "acceptance": [
+    "per-batch checkpoint and restore criteria defined"
+   ]
+  },
+  {
+   "id": "T05-01",
+   "blocker": "BLK-05",
+   "title": "Implement value_state (PRESENT/NA/MISSING/INSUFFICIENT) and null rules",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T05-07"
+   ],
+   "inputs": [
+    "canonical spec"
+   ],
+   "outputs": [
+    "value_state in findings"
+   ],
+   "acceptance": [
+    "each expected/actual has explicit state; null only when state != PRESENT"
+   ]
+  },
+  {
+   "id": "T05-02",
+   "blocker": "BLK-05",
+   "title": "Implement source_evidence pointer population per finding",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T05-07"
+   ],
+   "inputs": [
+    "IR record structure"
+   ],
+   "outputs": [
+    "source_evidence arrays"
+   ],
+   "acceptance": [
+    "source_evidence points to immutable IR records with source section/row/token"
+   ]
+  },
+  {
+   "id": "T05-03",
+   "blocker": "BLK-05",
+   "title": "Implement full SHA-256 identity and deterministic prefix collision extension",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T05-07"
+   ],
+   "inputs": [
+    "identity spec"
+   ],
+   "outputs": [
+    "full_identity and difference_id"
+   ],
+   "acceptance": [
+    "canonical JSON sort_keys/NFC; collision extension tested; no merge of distinct findings"
+   ]
+  },
+  {
+   "id": "T05-04",
+   "blocker": "BLK-05",
+   "title": "Replace 70 legacy tuple diff construction with direct mk_finding on comparison objects",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-07",
+    "T04-01"
+   ],
+   "inputs": [
+    "C4 source",
+    "canonical spec"
+   ],
+   "outputs": [
+    "direct findings for all 70 sites"
+   ],
+   "acceptance": [
+    "each former legacy tuple maps 1:1/defined aggregation to canonical finding; no info loss"
+   ]
+  },
+  {
+   "id": "T05-05",
+   "blocker": "BLK-05",
+   "title": "Unify duplicate reporting responsibility and eliminate IR/duplicate vs IR/dup double emission",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T03-02"
+   ],
+   "inputs": [
+    "trace decision"
+   ],
+   "outputs": [
+    "single duplicate rule owner"
+   ],
+   "acceptance": [
+    "same defect emits exactly one finding; tests cover both duplicate paths"
+   ]
+  },
+  {
+   "id": "T05-06",
+   "blocker": "BLK-05",
+   "title": "Render JSON and human output from a single canonical findings list",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T05-04"
+   ],
+   "inputs": [
+    "canonical list"
+   ],
+   "outputs": [
+    "same list for JSON and human"
+   ],
+   "acceptance": [
+    "ids/count/order identical; no legacy mix"
+   ]
+  },
+  {
+   "id": "T05-07",
+   "blocker": "BLK-05",
+   "title": "Build field-level provenance map for expected/actual/condition/inheritance/source_token/source_evidence for all 70 sites",
+   "stage": "Stage R",
+   "status": "PLANNED",
+   "dependencies": [],
+   "inputs": [
+    "source field statuses",
+    "canonical spec"
+   ],
+   "outputs": [
+    "per-site provenance source map"
+   ],
+   "acceptance": [
+    "for each site each field value source has a verified or explicitly unknown origin"
+   ]
+  },
+  {
+   "id": "T06-01",
+   "blocker": "BLK-06",
+   "title": "C3 historical 13-case adversarial matrix",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-02",
+    "T04-03",
+    "T04-04",
+    "T04-05",
+    "T04-06",
+    "T04-07",
+    "T04-08",
+    "T05-06"
+   ],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-02",
+   "blocker": "BLK-06",
+   "title": "C3 historical 87 injection tests",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-02",
+    "T04-03",
+    "T04-04",
+    "T04-05",
+    "T04-06",
+    "T04-07",
+    "T04-08",
+    "T05-06"
+   ],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-03",
+   "blocker": "BLK-06",
+   "title": "C3 positive reorder tests (reorder_std, reorder43)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-02",
+    "T04-03",
+    "T04-04",
+    "T04-05",
+    "T04-06",
+    "T04-07",
+    "T04-08",
+    "T05-06"
+   ],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-04",
+   "blocker": "BLK-06",
+   "title": "G1/S002 tests",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T02-04"
+   ],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-05",
+   "blocker": "BLK-06",
+   "title": "G2/S007-S012 per-site tests",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T03-04",
+    "T03-05",
+    "T03-06",
+    "T03-07",
+    "T03-08",
+    "T03-09"
+   ],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-06",
+   "blocker": "BLK-06",
+   "title": "Canonical Finding schema tests",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T05-04",
+    "T05-06"
+   ],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-07",
+   "blocker": "BLK-06",
+   "title": "Finding identity and collision tests",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T05-03",
+    "T05-04"
+   ],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-08",
+   "blocker": "BLK-06",
+   "title": "source_evidence and value_state tests",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T05-01",
+    "T05-02",
+    "T05-04"
+   ],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-09",
+   "blocker": "BLK-06",
+   "title": "70-site independent replacement tests",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-02",
+    "T04-03",
+    "T04-04",
+    "T04-05",
+    "T04-06",
+    "T04-07",
+    "T04-08",
+    "T01-05"
+   ],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-10",
+   "blocker": "BLK-06",
+   "title": "JSON/human consistency tests",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T05-06"
+   ],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-11",
+   "blocker": "BLK-06",
+   "title": "Evidence resolver tests (R13-R17)",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-12",
+   "blocker": "BLK-06",
+   "title": "Global legacy deletion gate tests",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "T06-13",
+   "blocker": "BLK-06",
+   "title": "Batch rollback tests",
+   "stage": "Stage I",
+   "status": "PLANNED",
+   "dependencies": [
+    "T04-10",
+    "T04-02",
+    "T04-03",
+    "T04-04",
+    "T04-05",
+    "T04-06",
+    "T04-07",
+    "T04-08"
+   ],
+   "inputs": [
+    "fixtures",
+    "current harness"
+   ],
+   "outputs": [
+    "test execution results"
+   ],
+   "acceptance": [
+    "all tests pass with expected exits; failures block batch"
+   ]
+  },
+  {
+   "id": "H-01",
+   "blocker": "BLK-01..06",
+   "title": "Human decision: accept blocker-resolution plan and authorize implementation scope",
+   "stage": "Stage H",
+   "status": "PLANNED",
+   "dependencies": [
+    "T01-01",
+    "T02-01",
+    "T03-01",
+    "T03-02",
+    "T04-01",
+    "T04-10",
+    "T05-07"
+   ],
+   "inputs": [
+    "this planning package"
+   ],
+   "outputs": [
+    "Human decision record"
+   ],
+   "acceptance": [
+    "explicit decision recorded; no inferred consent"
+   ]
+  },
+  {
+   "id": "H-02",
+   "blocker": "BLK-01..06",
+   "title": "Human decision: accept residual risks/limitations and set authorized batches/scope",
+   "stage": "Stage H",
+   "status": "PLANNED",
+   "dependencies": [
+    "H-01"
+   ],
+   "inputs": [
+    "risk register"
+   ],
+   "outputs": [
+    "authorization scope"
+   ],
+   "acceptance": [
+    "explicit scope and accepted limits recorded"
+   ]
+  },
+  {
+   "id": "H-03",
+   "blocker": "BLK-02..06",
+   "title": "Human approval per batch before legacy deletion",
+   "stage": "Stage H",
+   "status": "PLANNED",
+   "dependencies": [
+    "H-02"
+   ],
+   "inputs": [
+    "gate evidence per batch"
+   ],
+   "outputs": [
+    "per-batch approval record"
+   ],
+   "acceptance": [
+    "only approved batch may delete its legacy"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "T01-01",
+   "to": "T01-02"
+  },
+  {
+   "from": "T05-01",
+   "to": "T01-02"
+  },
+  {
+   "from": "T05-02",
+   "to": "T01-02"
+  },
+  {
+   "from": "T05-03",
+   "to": "T01-02"
+  },
+  {
+   "from": "T05-07",
+   "to": "T01-02"
+  },
+  {
+   "from": "T01-02",
+   "to": "T01-03"
+  },
+  {
+   "from": "T06-04",
+   "to": "T01-03"
+  },
+  {
+   "from": "T06-05",
+   "to": "T01-03"
+  },
+  {
+   "from": "T06-06",
+   "to": "T01-03"
+  },
+  {
+   "from": "T06-07",
+   "to": "T01-03"
+  },
+  {
+   "from": "T06-08",
+   "to": "T01-03"
+  },
+  {
+   "from": "T06-10",
+   "to": "T01-03"
+  },
+  {
+   "from": "T01-03",
+   "to": "T01-04"
+  },
+  {
+   "from": "T01-04",
+   "to": "T01-05"
+  },
+  {
+   "from": "T06-12",
+   "to": "T01-05"
+  },
+  {
+   "from": "T02-01",
+   "to": "T02-02"
+  },
+  {
+   "from": "T05-01",
+   "to": "T02-02"
+  },
+  {
+   "from": "T05-03",
+   "to": "T02-02"
+  },
+  {
+   "from": "T05-07",
+   "to": "T02-02"
+  },
+  {
+   "from": "T02-02",
+   "to": "T02-03"
+  },
+  {
+   "from": "T02-02",
+   "to": "T02-04"
+  },
+  {
+   "from": "T02-03",
+   "to": "T02-04"
+  },
+  {
+   "from": "T02-04",
+   "to": "T02-05"
+  },
+  {
+   "from": "T06-04",
+   "to": "T02-05"
+  },
+  {
+   "from": "T01-05",
+   "to": "T02-05"
+  },
+  {
+   "from": "H-03",
+   "to": "T02-05"
+  },
+  {
+   "from": "T03-01",
+   "to": "T03-02"
+  },
+  {
+   "from": "T03-01",
+   "to": "T03-04"
+  },
+  {
+   "from": "T05-05",
+   "to": "T03-04"
+  },
+  {
+   "from": "T03-01",
+   "to": "T03-05"
+  },
+  {
+   "from": "T05-05",
+   "to": "T03-05"
+  },
+  {
+   "from": "T03-01",
+   "to": "T03-06"
+  },
+  {
+   "from": "T05-05",
+   "to": "T03-06"
+  },
+  {
+   "from": "T03-01",
+   "to": "T03-07"
+  },
+  {
+   "from": "T05-05",
+   "to": "T03-07"
+  },
+  {
+   "from": "T03-01",
+   "to": "T03-08"
+  },
+  {
+   "from": "T05-05",
+   "to": "T03-08"
+  },
+  {
+   "from": "T03-01",
+   "to": "T03-09"
+  },
+  {
+   "from": "T05-05",
+   "to": "T03-09"
+  },
+  {
+   "from": "T03-04",
+   "to": "T03-10"
+  },
+  {
+   "from": "T03-05",
+   "to": "T03-10"
+  },
+  {
+   "from": "T03-06",
+   "to": "T03-10"
+  },
+  {
+   "from": "T03-07",
+   "to": "T03-10"
+  },
+  {
+   "from": "T03-08",
+   "to": "T03-10"
+  },
+  {
+   "from": "T03-09",
+   "to": "T03-10"
+  },
+  {
+   "from": "T06-05",
+   "to": "T03-10"
+  },
+  {
+   "from": "T01-05",
+   "to": "T03-10"
+  },
+  {
+   "from": "H-03",
+   "to": "T03-10"
+  },
+  {
+   "from": "T04-01",
+   "to": "T04-02"
+  },
+  {
+   "from": "T05-04",
+   "to": "T04-02"
+  },
+  {
+   "from": "T06-06",
+   "to": "T04-02"
+  },
+  {
+   "from": "T04-01",
+   "to": "T04-03"
+  },
+  {
+   "from": "T05-04",
+   "to": "T04-03"
+  },
+  {
+   "from": "T02-04",
+   "to": "T04-03"
+  },
+  {
+   "from": "T04-01",
+   "to": "T04-04"
+  },
+  {
+   "from": "T05-04",
+   "to": "T04-04"
+  },
+  {
+   "from": "T02-04",
+   "to": "T04-04"
+  },
+  {
+   "from": "T04-01",
+   "to": "T04-05"
+  },
+  {
+   "from": "T05-04",
+   "to": "T04-05"
+  },
+  {
+   "from": "T04-01",
+   "to": "T04-06"
+  },
+  {
+   "from": "T05-04",
+   "to": "T04-06"
+  },
+  {
+   "from": "T04-01",
+   "to": "T04-07"
+  },
+  {
+   "from": "T05-04",
+   "to": "T04-07"
+  },
+  {
+   "from": "T03-04",
+   "to": "T04-07"
+  },
+  {
+   "from": "T03-05",
+   "to": "T04-07"
+  },
+  {
+   "from": "T03-06",
+   "to": "T04-07"
+  },
+  {
+   "from": "T03-07",
+   "to": "T04-07"
+  },
+  {
+   "from": "T03-08",
+   "to": "T04-07"
+  },
+  {
+   "from": "T03-09",
+   "to": "T04-07"
+  },
+  {
+   "from": "T04-01",
+   "to": "T04-08"
+  },
+  {
+   "from": "T05-04",
+   "to": "T04-08"
+  },
+  {
+   "from": "T04-02",
+   "to": "T04-09"
+  },
+  {
+   "from": "T04-03",
+   "to": "T04-09"
+  },
+  {
+   "from": "T04-04",
+   "to": "T04-09"
+  },
+  {
+   "from": "T04-05",
+   "to": "T04-09"
+  },
+  {
+   "from": "T04-06",
+   "to": "T04-09"
+  },
+  {
+   "from": "T04-07",
+   "to": "T04-09"
+  },
+  {
+   "from": "T04-08",
+   "to": "T04-09"
+  },
+  {
+   "from": "T01-05",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-01",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-02",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-03",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-04",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-05",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-06",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-07",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-08",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-09",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-10",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-11",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-12",
+   "to": "T04-09"
+  },
+  {
+   "from": "T06-13",
+   "to": "T04-09"
+  },
+  {
+   "from": "H-03",
+   "to": "T04-09"
+  },
+  {
+   "from": "T05-07",
+   "to": "T05-01"
+  },
+  {
+   "from": "T05-07",
+   "to": "T05-02"
+  },
+  {
+   "from": "T05-07",
+   "to": "T05-03"
+  },
+  {
+   "from": "T05-01",
+   "to": "T05-04"
+  },
+  {
+   "from": "T05-02",
+   "to": "T05-04"
+  },
+  {
+   "from": "T05-03",
+   "to": "T05-04"
+  },
+  {
+   "from": "T05-07",
+   "to": "T05-04"
+  },
+  {
+   "from": "T04-01",
+   "to": "T05-04"
+  },
+  {
+   "from": "T03-02",
+   "to": "T05-05"
+  },
+  {
+   "from": "T05-04",
+   "to": "T05-06"
+  },
+  {
+   "from": "T04-02",
+   "to": "T06-01"
+  },
+  {
+   "from": "T04-03",
+   "to": "T06-01"
+  },
+  {
+   "from": "T04-04",
+   "to": "T06-01"
+  },
+  {
+   "from": "T04-05",
+   "to": "T06-01"
+  },
+  {
+   "from": "T04-06",
+   "to": "T06-01"
+  },
+  {
+   "from": "T04-07",
+   "to": "T06-01"
+  },
+  {
+   "from": "T04-08",
+   "to": "T06-01"
+  },
+  {
+   "from": "T05-06",
+   "to": "T06-01"
+  },
+  {
+   "from": "T04-02",
+   "to": "T06-02"
+  },
+  {
+   "from": "T04-03",
+   "to": "T06-02"
+  },
+  {
+   "from": "T04-04",
+   "to": "T06-02"
+  },
+  {
+   "from": "T04-05",
+   "to": "T06-02"
+  },
+  {
+   "from": "T04-06",
+   "to": "T06-02"
+  },
+  {
+   "from": "T04-07",
+   "to": "T06-02"
+  },
+  {
+   "from": "T04-08",
+   "to": "T06-02"
+  },
+  {
+   "from": "T05-06",
+   "to": "T06-02"
+  },
+  {
+   "from": "T04-02",
+   "to": "T06-03"
+  },
+  {
+   "from": "T04-03",
+   "to": "T06-03"
+  },
+  {
+   "from": "T04-04",
+   "to": "T06-03"
+  },
+  {
+   "from": "T04-05",
+   "to": "T06-03"
+  },
+  {
+   "from": "T04-06",
+   "to": "T06-03"
+  },
+  {
+   "from": "T04-07",
+   "to": "T06-03"
+  },
+  {
+   "from": "T04-08",
+   "to": "T06-03"
+  },
+  {
+   "from": "T05-06",
+   "to": "T06-03"
+  },
+  {
+   "from": "T02-04",
+   "to": "T06-04"
+  },
+  {
+   "from": "T03-04",
+   "to": "T06-05"
+  },
+  {
+   "from": "T03-05",
+   "to": "T06-05"
+  },
+  {
+   "from": "T03-06",
+   "to": "T06-05"
+  },
+  {
+   "from": "T03-07",
+   "to": "T06-05"
+  },
+  {
+   "from": "T03-08",
+   "to": "T06-05"
+  },
+  {
+   "from": "T03-09",
+   "to": "T06-05"
+  },
+  {
+   "from": "T05-04",
+   "to": "T06-06"
+  },
+  {
+   "from": "T05-06",
+   "to": "T06-06"
+  },
+  {
+   "from": "T05-03",
+   "to": "T06-07"
+  },
+  {
+   "from": "T05-04",
+   "to": "T06-07"
+  },
+  {
+   "from": "T05-01",
+   "to": "T06-08"
+  },
+  {
+   "from": "T05-02",
+   "to": "T06-08"
+  },
+  {
+   "from": "T05-04",
+   "to": "T06-08"
+  },
+  {
+   "from": "T04-02",
+   "to": "T06-09"
+  },
+  {
+   "from": "T04-03",
+   "to": "T06-09"
+  },
+  {
+   "from": "T04-04",
+   "to": "T06-09"
+  },
+  {
+   "from": "T04-05",
+   "to": "T06-09"
+  },
+  {
+   "from": "T04-06",
+   "to": "T06-09"
+  },
+  {
+   "from": "T04-07",
+   "to": "T06-09"
+  },
+  {
+   "from": "T04-08",
+   "to": "T06-09"
+  },
+  {
+   "from": "T01-05",
+   "to": "T06-09"
+  },
+  {
+   "from": "T05-06",
+   "to": "T06-10"
+  },
+  {
+   "from": "T04-10",
+   "to": "T06-13"
+  },
+  {
+   "from": "T04-02",
+   "to": "T06-13"
+  },
+  {
+   "from": "T04-03",
+   "to": "T06-13"
+  },
+  {
+   "from": "T04-04",
+   "to": "T06-13"
+  },
+  {
+   "from": "T04-05",
+   "to": "T06-13"
+  },
+  {
+   "from": "T04-06",
+   "to": "T06-13"
+  },
+  {
+   "from": "T04-07",
+   "to": "T06-13"
+  },
+  {
+   "from": "T04-08",
+   "to": "T06-13"
+  },
+  {
+   "from": "T01-01",
+   "to": "H-01"
+  },
+  {
+   "from": "T02-01",
+   "to": "H-01"
+  },
+  {
+   "from": "T03-01",
+   "to": "H-01"
+  },
+  {
+   "from": "T03-02",
+   "to": "H-01"
+  },
+  {
+   "from": "T04-01",
+   "to": "H-01"
+  },
+  {
+   "from": "T04-10",
+   "to": "H-01"
+  },
+  {
+   "from": "T05-07",
+   "to": "H-01"
+  },
+  {
+   "from": "H-01",
+   "to": "H-02"
+  },
+  {
+   "from": "H-02",
+   "to": "H-03"
+  }
+ ],
+ "graph_validation": {
+  "node_count": 52,
+  "edge_count": 167,
+  "cycle": false,
+  "topological_order": [
+   "T01-01",
+   "T02-01",
+   "T03-01",
+   "T04-01",
+   "T04-10",
+   "T05-07",
+   "T06-11",
+   "T06-12",
+   "T03-02",
+   "T05-01",
+   "T05-02",
+   "T05-03",
+   "T05-05",
+   "H-01",
+   "T01-02",
+   "T02-02",
+   "T05-04",
+   "T03-04",
+   "T03-05",
+   "T03-06",
+   "T03-07",
+   "T03-08",
+   "T03-09",
+   "H-02",
+   "T02-03",
+   "T04-05",
+   "T04-06",
+   "T04-08",
+   "T05-06",
+   "T06-07",
+   "T06-08",
+   "T04-07",
+   "T06-05",
+   "H-03",
+   "T02-04",
+   "T06-06",
+   "T06-10",
+   "T04-03",
+   "T04-04",
+   "T06-04",
+   "T04-02",
+   "T01-03",
+   "T06-01",
+   "T06-02",
+   "T06-03",
+   "T06-13",
+   "T01-04",
+   "T01-05",
+   "T02-05",
+   "T03-10",
+   "T06-09",
+   "T04-09"
+  ],
+  "missing_dependency": false,
+  "stage_counts": {
+   "Stage R": 7,
+   "Stage H": 3,
+   "Stage I": 42
+  },
+  "ready_now_stage_R": [
+   "T01-01",
+   "T02-01",
+   "T03-01",
+   "T04-01",
+   "T04-10",
+   "T05-07"
+  ]
+ },
+ "status": "PLANNED (not executed)"
+}
