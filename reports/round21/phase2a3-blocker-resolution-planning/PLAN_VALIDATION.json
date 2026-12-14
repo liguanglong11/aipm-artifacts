@@ -1,0 +1,87 @@
+{
+  "phase": "Round 21 Phase 2A.3",
+  "checks": [
+    {
+      "check": "52 unique task ids",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all BLK-01..06 have tasks",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all tasks have required fields",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all task stages R/H/I",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all task statuses PLANNED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "deps all valid, no cycles",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "stage counts = R7/H3/I42",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "site matrix 70 unique ids all mapped to existing tasks",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "site unresolved totals 447, planned slots 490",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all 70 sites current NOT_READY/BLOCKED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "13 test groups, required fields present",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "authorization stages cover all tasks",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all Stage I tasks exist and not marked executed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "no Stage I/H task executed this phase",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "errors": [],
+  "summary": {
+    "tasks": 52,
+    "stage_counts": {
+      "Stage R": 7,
+      "Stage H": 3,
+      "Stage I": 42
+    },
+    "edges": 167,
+    "site_matrix": 70,
+    "test_groups": 13
+  }
+}
