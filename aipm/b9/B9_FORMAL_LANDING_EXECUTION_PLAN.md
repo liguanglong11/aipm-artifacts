@@ -72,10 +72,10 @@
 ## 4. 阶段 2 — L0 CREATE
 
 - target：`docs/ADR_M2_064_ACCEPTANCE_RECORD.md`；pre_state=ABSENT。
-- 预检 target ABSENT；temp 写 → fsync(temp) → 保持同一 FD 重读完整内容/hash = expected_post_hash；验证 staging；不匹配 STOP。
+- 预检 target ABSENT；temp 写 → fsync(temp) → 保持同一 FD 重读完整内容/hash = expected_post_hash；验证 staging；若 initial hash != expected_post_hash：STOP；不得继续 journal/最终写入。
 - journal intent：operation=CREATE、pre_state=ABSENT、target、expected_post_hash、temp_path/temp_identity、layer/change_id；fsync(journal_fd)（仅首次创建另 fsync parent）。
 - replace 前再次确认 target ABSENT；否则 STOP。
-- **same-FD final reread/hash**：从同一 temp FD 重读完整内容并计算 SHA-256，与 expected_post_hash 比较；不匹配 STOP/BLOCKED，不得 no-replace。
+- **same-FD final reread/hash**：从同一 temp FD 重读完整内容并计算 SHA-256，与 expected_post_hash 比较；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 - **CREATE no-replace**：`renamex_np(temp, final, RENAME_EXCL)`；EEXIST STOP；ENOTSUP/EINVAL 回退 `link` → fsync parent → unlink(temp) → fsync parent；两者失败/不可用 BLOCKED；不得降级 os.replace。
 - fsync(parent dir) → final hash == expected_post_hash → post-evidence fsync → journal POST_VERIFIED/VERIFIED → fsync(journal_fd)。
 - 失败：PARTIAL/BLOCKED；不自动删除 final。
@@ -83,32 +83,32 @@
 ## 5. 阶段 3 — L1 CREATE
 
 - target：`docs/ADR_M2_064_CHANGE_RECORD_CORE.md`；pre_state=ABSENT；内容引用 L0 final hash。
-- 同 L0 的 CREATE 协议；target precondition 后、no-replace 前执行同一 temp FD 重读/hash；不匹配 STOP；L1 的 expected_post_hash 在 no-replace 前持久化。
+- 同 L0 的 CREATE 协议；target precondition 后、no-replace 前执行同一 temp FD 重读/hash；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。 L1 的 expected_post_hash 在 no-replace 前持久化。
 - L0 已落地、L1 未完成 = PARTIAL；只清理可证明属于本次的 temp，不删除 final；未知/外部 BLOCKED。
 
 ## 6. 阶段 4 — L2 UPDATE
 
 - target：`docs/adr/ADR-M2-064.md`；pre_hash = `71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3`。
 - 读取 target，完整 SHA-256 必须等于 pre_hash；否则 STOP。
-- temp 写 → fsync → 同一 FD 重读计算 expected_post_hash（ADR 1.0.0，MANDATORY 引用 L0/L1 hash）；不匹配 STOP。
+- temp 写 → fsync → 同一 FD 重读计算 expected_post_hash（ADR 1.0.0，MANDATORY 引用 L0/L1 hash）；若 initial hash != expected_post_hash：STOP；不得继续 journal/最终写入。
 - journal intent（operation=UPDATE, pre_state=PRESENT, pre_hash, expected_post_hash, temp identity）→ fsync(journal_fd)。
 - backup → fsync → fsync backup parent → 重读 backup，SHA-256 == pre_hash → journal BACKUP_VERIFIED + backup hash → fsync(journal_fd)。
 - replace 前再次读取 target == pre_hash；否则 STOP。
-- **same-FD final reread/hash**：紧接着从持有的同一 temp FD 重读完整内容，重新计算 SHA-256 并验证等于 expected_post_hash；不匹配 STOP，不得 os.replace。
+- **same-FD final reread/hash**：紧接着从持有的同一 temp FD 重读完整内容，重新计算 SHA-256 并验证等于 expected_post_hash；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 - 只有上述步骤全部成功，才允许 os.replace → fsync(parent) → final == expected_post_hash → evidence fsync → journal verified → fsync(journal_fd)。
 
 ## 7. 阶段 5 — L3 UPDATE
 
 - target：`docs/M2_1_DESIGN_FREEZE_MANIFEST.md`；pre_hash = `b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a`。
 - 内容为 Manifest 1.2.6 overlay；引用 L2/L0/L1；不引用 L4/自身。
-- 执行同 L2 的 UPDATE 协议；target precondition 后、os.replace 前必须执行同一 temp FD 的 final reread/hash；不匹配 STOP。
+- 执行同 L2 的 UPDATE 协议；target precondition 后、os.replace 前必须执行同一 temp FD 的 final reread/hash；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 - 18 份冻结文件/记录不得修改。
 
 ## 8. 阶段 6 — L4 CREATE
 
 - target：`docs/ADR_M2_064_LANDING_RECEIPT.md`；pre_state=ABSENT。
 - 内容引用 L0–L3 final hash 与 L3 external Manifest hash。
-- 执行 CREATE no-replace 协议；target precondition 后、no-replace 前从同一 temp FD 重读/hash；不匹配 STOP；expected_post_hash 在 no-replace 前持久化；最终 Receipt 是终点。
+- 执行 CREATE no-replace 协议；target precondition 后、no-replace 前从同一 temp FD 重读/hash；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。 expected_post_hash 在 no-replace 前持久化；最终 Receipt 是终点。
 - 只有 L0–L4 五份正式文件全部存在且 10 条 hash 引用通过才可 LANDED；staging 不算。
 
 ## 8.1 Journal 字段（全层统一）
@@ -160,7 +160,7 @@ journal_state, execution_state, timestamp
 ## 10.1 macOS CREATE no-replace evidence
 
 - 实测 macOS 27.0.1：`renamex_np(..., RENAME_EXCL=4)` 对已存在目标 EEXIST；`os.link` 对已存在目标 EEXIST；`os.replace` 会覆盖（仅 UPDATE）。
-- CREATE 在 no-replace 前从同一 FD 重读 hash；若 != expected_post_hash，STOP，不得 no-replace。
+- CREATE 在 no-replace 前从同一 FD 重读 hash；若 != expected_post_hash，STOP/BLOCKED；禁止任何最终写入（CREATE no-replace 与 UPDATE os.replace）。
 - CREATE 使用 renamex_np；ENOTSUP/EINVAL 回退 link；两者不可用/失败 -> BLOCKED。
 - temp 与 final 同目录/同 FS；temp 保持 FD；R-23 内容不可变残余。
 
