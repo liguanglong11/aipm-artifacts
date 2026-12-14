@@ -187,10 +187,10 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 ### R-23-v1 Acceptance Record
 
 - Record: `aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md`
-- Fixed commit: `e9a4b3e044825a42266616f88cd71e42d96027e4`
-- URL: https://github.com/liguanglong11/aipm-artifacts/blob/e9a4b3e044825a42266616f88cd71e42d96027e4/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md
-- SHA-256: `9538abebd9d4be460785b4ba678c14580039460fa61ad636b0227cadc1589628`
-- Status: **ACCEPTED BY HUMAN — 2026-12-14**; verification **PENDING CHATGPT INDEPENDENT VERIFICATION**
+- Fixed commit: `ea66938376498fd6757a32cb3d7bb036aba8c3fd`
+- URL: https://github.com/liguanglong11/aipm-artifacts/blob/ea66938376498fd6757a32cb3d7bb036aba8c3fd/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md
+- SHA-256: `bd9b18e0800ea1e4a4a2b572de94c6ec844d90ab7a40fb049aae3222c4c63928`
+- Status: **ACCEPTED BY HUMAN — 2026-12-14**; verification **CHATGPT INDEPENDENT CONTENT VERIFICATION PASS — 2026-12-14**; ChatGPT checked fixed-commit online text and cross-file references; did not independently recompute the seven-file SHA-256.
 - Record prepared; not formal landing authorization.
 
 ## 7. R-19 并发残余
