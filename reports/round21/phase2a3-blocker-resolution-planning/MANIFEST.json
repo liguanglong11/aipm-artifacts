@@ -1,19 +1,19 @@
 {
-  "phase": "Round 21 Phase 2A.3 Blocker Resolution Planning",
-  "version": "v1.0",
-  "created": "2026-12-14T19:02:32+0800",
+  "phase": "Round 21 Phase 2A.3A planning consistency correction",
+  "version": "v1.1",
+  "created": "2026-12-14T19:09:47+0800",
   "baseline_commit": "7c2b102fbe1501246731b74c83fe09460a408d3a",
   "status": "PLANNING_ONLY",
   "files": [
     {
       "name": "BLOCKER_RESOLUTION_PLAN.md",
-      "bytes": 6996,
-      "sha256": "cb8ea832f5f89fa77c5a32853474eaacd824f549de098ca1f8d702dd01d8a5a9"
+      "bytes": 7549,
+      "sha256": "b4234b046fac3f20199e204d1e472026c357e2995c1e79ce2dec8829ff5a3f27"
     },
     {
       "name": "BLOCKER_DEPENDENCY_GRAPH.json",
-      "bytes": 32087,
-      "sha256": "2d87f8d18e38e673713f649804b6fb04effbdd871b2ee7e454825ee96618b7be"
+      "bytes": 37891,
+      "sha256": "483720e4e18eded90e8e7b39a7659d39b256805dce2e57ff8b503234becdddae"
     },
     {
       "name": "SITE_LEVEL_RESOLUTION_MATRIX.json",
@@ -27,13 +27,13 @@
     },
     {
       "name": "TEST_EXECUTION_ROADMAP.json",
-      "bytes": 6825,
-      "sha256": "c7750ef51e9824c8db2aeaf9e80ae6cb19325edca8db0089872b49dd09481fed"
+      "bytes": 8655,
+      "sha256": "81f44b84719aa23c03418e4f464a05a4ac2f6c5a4728924297703d4b8e2fc989"
     },
     {
       "name": "AUTHORIZATION_BOUNDARY_MATRIX.json",
-      "bytes": 2598,
-      "sha256": "600dbff4142bc273727e7ac142ab943580b178bccbe20ffcd05f2d83a4d340aa"
+      "bytes": 3623,
+      "sha256": "06837c56669c9ba367322f356010323d0d64eed3f9e17d4b2419054779f011bc"
     },
     {
       "name": "RISK_AND_ROLLBACK_PLAN.md",
@@ -42,13 +42,13 @@
     },
     {
       "name": "RED_TEAM_REPORT.md",
-      "bytes": 1541,
-      "sha256": "a18433e4f34d19ee209ffdb946ca5c7d8ba2144a0ab3825c15130e605dda248e"
+      "bytes": 1606,
+      "sha256": "d11713ba7bde78d95d7e864e7a5461d6d379ee438e62dea5c38d9df85d8a86e4"
     },
     {
       "name": "PLAN_VALIDATION.json",
-      "bytes": 1717,
-      "sha256": "8c68a91263d31291986f189bb3c0fb10223addfac1fa5ed706f86bc602418976"
+      "bytes": 2246,
+      "sha256": "08cada30e757a49d6673a178ce550bccb5c010bf419d652d5e612da7cd55b8de"
     }
   ]
 }
