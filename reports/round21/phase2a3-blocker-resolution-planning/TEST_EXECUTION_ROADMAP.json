@@ -1,0 +1,205 @@
+{
+ "phase": "Round 21 Phase 2A.3",
+ "baseline_commit": "7c2b102fbe1501246731b74c83fe09460a408d3a",
+ "test_groups": [
+  {
+   "id": "TG-01",
+   "name": "C3 historical 13-case adversarial matrix",
+   "current_status": "EXECUTED-PASS (prior phase; must re-run on final implementation)",
+   "count": 13,
+   "execution_preconditions": [
+    "final batch implementation",
+    "frozen C3 baseline"
+   ],
+   "read_only_executable": false,
+   "requires_source_change": true,
+   "requires_human_authorization": true,
+   "expected_evidence": "test output + exit codes",
+   "pass_criteria": "13/13 expected exits/PASS",
+   "failure_handling": "stop batch; preserve evidence; fix/rollback"
+  },
+  {
+   "id": "TG-02",
+   "name": "C3 historical 87 injection tests",
+   "current_status": "EXECUTED-PASS (prior phase; must re-run on final implementation)",
+   "count": 87,
+   "execution_preconditions": [
+    "final batch implementation"
+   ],
+   "read_only_executable": false,
+   "requires_source_change": true,
+   "requires_human_authorization": true,
+   "expected_evidence": "injection log expected/observed exit",
+   "pass_criteria": "all expected exits match (0×5,1×65,2×20 at prior run)",
+   "failure_handling": "stop batch; fix/rollback"
+  },
+  {
+   "id": "TG-03",
+   "name": "C3 positive reorder tests",
+   "current_status": "PLANNED",
+   "count": 2,
+   "execution_preconditions": [
+    "final batch implementation"
+   ],
+   "read_only_executable": false,
+   "requires_source_change": true,
+   "requires_human_authorization": true,
+   "expected_evidence": "POSITIVE_reorder_std/reorder43 exit 0",
+   "pass_criteria": "both exit 0",
+   "failure_handling": "stop; rollback"
+  },
+  {
+   "id": "TG-04",
+   "name": "G1/S002 tests",
+   "current_status": "PLANNED",
+   "count": 5,
+   "execution_preconditions": [
+    "T02-02 implementation"
+   ],
+   "read_only_executable": false,
+   "requires_source_change": true,
+   "requires_human_authorization": true,
+   "expected_evidence": "G1 boundary/equivalence test records",
+   "pass_criteria": "all boundary and legacy-equivalence tests pass",
+   "failure_handling": "keep legacy S002; stop"
+  },
+  {
+   "id": "TG-05",
+   "name": "G2/S007–S012 per-site tests",
+   "current_status": "PLANNED",
+   "count": 6,
+   "execution_preconditions": [
+    "T03 per-site implementation",
+    "dedupe owner"
+   ],
+   "read_only_executable": false,
+   "requires_source_change": true,
+   "requires_human_authorization": true,
+   "expected_evidence": "six isolated positive+negative test records",
+   "pass_criteria": "6/6 per-site pass, no double report",
+   "failure_handling": "block C2 only; keep legacy; stop"
+  },
+  {
+   "id": "TG-06",
+   "name": "Canonical Finding schema tests",
+   "current_status": "PLANNED",
+   "count": null,
+   "execution_preconditions": [
+    "T05-04 implementation"
+   ],
+   "read_only_executable": false,
+   "requires_source_change": true,
+   "requires_human_authorization": true,
+   "expected_evidence": "schema field assertions on real findings",
+   "pass_criteria": "all required fields and states correct",
+   "failure_handling": "stop; fix"
+  },
+  {
+   "id": "TG-07",
+   "name": "Finding identity and collision tests",
+   "current_status": "PLANNED",
+   "count": null,
+   "execution_preconditions": [
+    "T05-03 implementation"
+   ],
+   "read_only_executable": false,
+   "requires_source_change": true,
+   "requires_human_authorization": true,
+   "expected_evidence": "determinism/collision extension results",
+   "pass_criteria": "same input same ID; collision extension; no false merge",
+   "failure_handling": "stop"
+  },
+  {
+   "id": "TG-08",
+   "name": "source_evidence and value_state tests",
+   "current_status": "PLANNED",
+   "count": null,
+   "execution_preconditions": [
+    "T05-01,T05-02 implementation"
+   ],
+   "read_only_executable": false,
+   "requires_source_change": true,
+   "requires_human_authorization": true,
+   "expected_evidence": "state and provenance assertions",
+   "pass_criteria": "null only when state != PRESENT; source evidence points correct IR record",
+   "failure_handling": "stop"
+  },
+  {
+   "id": "TG-09",
+   "name": "70-site independent replacement tests",
+   "current_status": "PLANNED",
+   "count": 70,
+   "execution_preconditions": [
+    "batch tasks + T01-05"
+   ],
+   "read_only_executable": false,
+   "requires_source_change": true,
+   "requires_human_authorization": true,
+   "expected_evidence": "70 GATE-Sxxx results and independent acceptance",
+   "pass_criteria": "all 70 pass individually; gate READY requires human too",
+   "failure_handling": "stop; keep blocked"
+  },
+  {
+   "id": "TG-10",
+   "name": "JSON/human consistency tests",
+   "current_status": "PLANNED",
+   "count": null,
+   "execution_preconditions": [
+    "T05-06 implementation"
+   ],
+   "read_only_executable": false,
+   "requires_source_change": true,
+   "requires_human_authorization": true,
+   "expected_evidence": "id/count/order equality",
+   "pass_criteria": "identical sets/order",
+   "failure_handling": "stop"
+  },
+  {
+   "id": "TG-11",
+   "name": "Evidence resolver tests R13–R17",
+   "current_status": "EXECUTED-PASS (current 2A.2G harness)",
+   "count": "42 passed (10+12+5+3+12)",
+   "execution_preconditions": [
+    "GATE_HARNESS current"
+   ],
+   "read_only_executable": true,
+   "requires_source_change": false,
+   "requires_human_authorization": false,
+   "expected_evidence": "GATE_LOGIC_TEST_RESULTS.json",
+   "pass_criteria": "42/42 PASS, 17 checks errors=[]",
+   "failure_handling": "keep state blocked; do not count as site evidence"
+  },
+  {
+   "id": "TG-12",
+   "name": "Global legacy deletion gate tests",
+   "current_status": "EXECUTED-PASS (synthetic fixture gate logic; mechanical state checks current)",
+   "count": "3 gate logic + 17 mechanical checks + 70 blocked audit",
+   "execution_preconditions": [
+    "current gate logic"
+   ],
+   "read_only_executable": true,
+   "requires_source_change": false,
+   "requires_human_authorization": false,
+   "expected_evidence": "gate logic results / mechanical validation / g4 audit",
+   "pass_criteria": "no ALLOWED; 70 blocked; precedence holds",
+   "failure_handling": "stop"
+  },
+  {
+   "id": "TG-13",
+   "name": "Batch rollback tests",
+   "current_status": "NO EVIDENCE",
+   "count": null,
+   "execution_preconditions": [
+    "T04-10 design",
+    "implementation"
+   ],
+   "read_only_executable": false,
+   "requires_source_change": true,
+   "requires_human_authorization": true,
+   "expected_evidence": "rollback drill evidence",
+   "pass_criteria": "each batch can restore checkpoint and no partial migration state leaks",
+   "failure_handling": "stop; restore checkpoint"
+  }
+ ],
+ "note": "EXECUTED-PASS entries refer to their stated prior/current scope; prior-phase C3 tests are not current-version evidence and must be rerun. PLANNED/NO EVIDENCE are not passed."
+}
