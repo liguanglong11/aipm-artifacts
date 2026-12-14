@@ -72,7 +72,8 @@
 - 预检 target ABSENT；temp 写 → fsync(temp) → 读 temp 计算完整 SHA-256 = expected_post_hash；验证 staging hash。
 - journal intent：operation=CREATE、pre_state=ABSENT、target、expected_post_hash、temp_path/temp_identity、layer/change_id；fsync journal+dir。
 - replace 前再次确认 target ABSENT；否则 STOP。
-- `os.replace` → fsync(parent dir) → final hash == expected_post_hash → post-evidence fsync → journal POST_VERIFIED/VERIFIED fsync。
+- **CREATE no-replace**：`renamex_np(temp, final, RENAME_EXCL)`；失败回退 `link`；EEXIST STOP；均不可用 BLOCKED；不得降级 os.replace。
+- fsync(parent dir) → final hash == expected_post_hash → post-evidence fsync → journal POST_VERIFIED/VERIFIED fsync。
 - 失败：PARTIAL/BLOCKED；不自动删除 final。
 
 ## 5. 阶段 3 — L1 CREATE
@@ -102,7 +103,7 @@
 
 - target：`docs/ADR_M2_064_LANDING_RECEIPT.md`；pre_state=ABSENT。
 - 内容引用 L0–L3 final hash 与 L3 external Manifest hash。
-- 执行 CREATE 协议；expected_post_hash 在 replace 前持久化；最终 Receipt 是终点。
+- 执行 CREATE no-replace 协议；expected_post_hash 在写入前持久化；最终 Receipt 是终点。
 - 只有 L0–L4 五份正式文件全部存在且 10 条 hash 引用通过才可 LANDED；staging 不算。
 
 ## 8.1 Journal 字段（全层统一）
@@ -111,7 +112,7 @@
 change_id, layer, operation, target_path
 pre_state (ABSENT|PRESENT), pre_hash (ABSENT|full 64)
 staging_hash (full 64), expected_post_hash (full 64)
-temp_path, temp_identity (dev/ino/size)
+temp_path, temp_identity (dev/ino/size + content hash + open FD)
 backup_path (UPDATE; backup_hash at BACKUP_VERIFIED)
 journal_state, execution_state, timestamp
 ```
@@ -143,6 +144,12 @@ journal_state, execution_state, timestamp
 | `ROLLED_BACK` | 仅 UPDATE 有经校验 backup 且 Human 授权恢复 | 结束 |
 | `BLOCKED` | 无法安全恢复/校验 | Human |
 | `ABORTED` | 未写正式文件 | 结束 |
+
+## 9.0 macOS CREATE no-replace evidence
+
+- 实测 macOS 27.0.1：`renamex_np(..., RENAME_EXCL=4)` 对已存在目标 EEXIST；`os.link` 对已存在目标 EEXIST；`os.replace` 会覆盖（仅 UPDATE）。
+- CREATE 使用 renamex_np；ENOTSUP/EINVAL 回退 link；两者不可用/失败 -> BLOCKED。
+- temp 与 final 同目录/同 FS；temp 保持 FD；R-23 内容不可变残余。
 
 ## 9.1 Durability / R-19 gate
 
