@@ -1,0 +1,54 @@
+{
+  "phase": "Round 21 Phase 2A.3 Blocker Resolution Planning",
+  "version": "v1.0",
+  "created": "2026-12-14T19:02:32+0800",
+  "baseline_commit": "7c2b102fbe1501246731b74c83fe09460a408d3a",
+  "status": "PLANNING_ONLY",
+  "files": [
+    {
+      "name": "BLOCKER_RESOLUTION_PLAN.md",
+      "bytes": 6996,
+      "sha256": "cb8ea832f5f89fa77c5a32853474eaacd824f549de098ca1f8d702dd01d8a5a9"
+    },
+    {
+      "name": "BLOCKER_DEPENDENCY_GRAPH.json",
+      "bytes": 32087,
+      "sha256": "2d87f8d18e38e673713f649804b6fb04effbdd871b2ee7e454825ee96618b7be"
+    },
+    {
+      "name": "SITE_LEVEL_RESOLUTION_MATRIX.json",
+      "bytes": 44520,
+      "sha256": "e02fe94689107619837381aae5b76a62e70e69b25af52d37ea6d85aeef0a1126"
+    },
+    {
+      "name": "CANONICAL_FINDING_IMPLEMENTATION_PLAN.md",
+      "bytes": 4223,
+      "sha256": "3ffdb369e0c4eb95bf5d13603e504188530229ed7f444edb40affb0e891fcf82"
+    },
+    {
+      "name": "TEST_EXECUTION_ROADMAP.json",
+      "bytes": 6825,
+      "sha256": "c7750ef51e9824c8db2aeaf9e80ae6cb19325edca8db0089872b49dd09481fed"
+    },
+    {
+      "name": "AUTHORIZATION_BOUNDARY_MATRIX.json",
+      "bytes": 2598,
+      "sha256": "600dbff4142bc273727e7ac142ab943580b178bccbe20ffcd05f2d83a4d340aa"
+    },
+    {
+      "name": "RISK_AND_ROLLBACK_PLAN.md",
+      "bytes": 2748,
+      "sha256": "aaed787529c6d29413fa0dc39ff1db589e4cde37e06101585f638ba2c98cd21d"
+    },
+    {
+      "name": "RED_TEAM_REPORT.md",
+      "bytes": 1541,
+      "sha256": "a18433e4f34d19ee209ffdb946ca5c7d8ba2144a0ab3825c15130e605dda248e"
+    },
+    {
+      "name": "PLAN_VALIDATION.json",
+      "bytes": 1717,
+      "sha256": "8c68a91263d31291986f189bb3c0fb10223addfac1fa5ed706f86bc602418976"
+    }
+  ]
+}
