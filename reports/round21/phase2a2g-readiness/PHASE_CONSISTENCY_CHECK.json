@@ -1,0 +1,48 @@
+{
+  "phase": "Round 21 Phase 2A.2G",
+  "checked_at": "2026-12-14T18:39:48+0800",
+  "checks": [
+    {
+      "check": "all 8 primary manifest entries exist and bytes/sha match",
+      "pass": true
+    },
+    {
+      "check": "manifest phase 2A.2G and counts",
+      "pass": true
+    },
+    {
+      "check": "3 regenerated JSON phases == Round 21 Phase 2A.2G",
+      "pass": true
+    },
+    {
+      "check": "reports/docs mention 2A.2G",
+      "pass": true
+    },
+    {
+      "check": "adversarial_count=passed=42",
+      "pass": true
+    },
+    {
+      "check": "check_count=len(checks)=17",
+      "pass": true
+    },
+    {
+      "check": "mechanical errors empty",
+      "pass": true
+    },
+    {
+      "check": "70 sites NOT_READY BLOCKED NOT_STARTED NOT GRANTED",
+      "pass": true
+    },
+    {
+      "check": "490 validation slots PLANNED",
+      "pass": true
+    },
+    {
+      "check": "fully_verified_sites=0",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "note": "manifest verified before this file was appended; final manifest includes this file"
+}
