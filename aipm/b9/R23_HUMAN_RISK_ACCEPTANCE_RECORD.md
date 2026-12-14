@@ -7,7 +7,7 @@
 | Decision | ACCEPT RESIDUAL RISK |
 | Decision date | 2026-12-14 |
 | Decision source | Human 在当前 ChatGPT 对话中的明确决定 |
-| Verification status | **PENDING CHATGPT INDEPENDENT VERIFICATION** |
+| Verification status | **CHATGPT INDEPENDENT CONTENT VERIFICATION PASS — 2026-12-14** |
 
 > This is a B9 preparation evidence record. It is **not** an AIPM formal L0 record and does **not** create or modify `docs/ADR_M2_064_ACCEPTANCE_RECORD.md`.
 
@@ -47,12 +47,19 @@
 
 - The quoted text above is the Human decision supplied in the current ChatGPT conversation for this task; it is preserved verbatim.
 - No stable message identifier or signature was supplied or available; none is invented in this record.
-- The decision is recorded as an acceptance of the residual risk only. It is not a record of independent verification or of formal landing authorization.
+- The decision is recorded as an acceptance of the residual risk only; it is not formal landing authorization. Later content-verification status is recorded separately under Independent content verification and Verification status.
+
+## Independent content verification
+
+- ChatGPT independently opened and checked the fixed-commit online text of this record and the six B9 preparation files, and checked cross-file reference consistency, on 2026-12-14.
+- ChatGPT did **not** independently recompute the SHA-256 of the seven files.
 
 ## Verification status
 
-- **PENDING CHATGPT INDEPENDENT VERIFICATION**
-- `R-23-v1` Human acceptance is recorded, but independent verification of this record has not been completed.
+- **CHATGPT INDEPENDENT CONTENT VERIFICATION PASS — 2026-12-14**
+- ChatGPT 已独立打开并检查 fixed-commit 在线正文及跨文件引用一致性。
+- ChatGPT 未独立重新计算七份文件的 SHA-256；本记录不声称该重算已执行。
+- `R-23-v1` Human acceptance is recorded and content verification passed; formal landing is not authorized.
 - B9 Formal Landing: **NOT AUTHORIZED**.
 - A1.1: **NOT AUTHORIZED**.
 - M2.1 baseline: **UNCHANGED**.
