@@ -1,0 +1,105 @@
+{
+  "phase": "Round 21 Phase 2A.2C",
+  "checks": [
+    {
+      "check": "70 unique source_ids",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all 7 fields present per site",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "VERIFIED all have evidence",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "NA all have reason",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "UNKNOWN/PROPOSED => NOT_READY and BLOCKED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all 70 NOT_READY",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all 70 legacy BLOCKED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all 70 Human NOT GRANTED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "no DELETE_ALLOWED / ALLOWED in gates",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "sites_with_at_least_one_verified_field=12",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "fully_verified_sites=0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "gate/test coverage 70 unique",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all test statuses PLANNED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all independent acceptance NOT_STARTED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all gate_expression triple-AND present",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "unresolved count matches matrix statuses",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "seven_field summary matches",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "errors": [],
+  "status_counts": {
+    "site_readiness": {
+      "NOT_READY": 70
+    },
+    "legacy_deletion_gate": {
+      "BLOCKED": 70
+    },
+    "human_authorization": {
+      "NOT GRANTED": 70
+    }
+  },
+  "sites_with_at_least_one_verified_field": 12,
+  "fully_verified_sites": 0,
+  "readiness_rule": "READY iff all 7 fields are VERIFIED (with evidence) or NOT_APPLICABLE (with reason) AND independent acceptance PASSED AND human authorization GRANTED. Any UNKNOWN/PROPOSED => NOT_READY + legacy_deletion BLOCKED; batch-local precondition cannot override."
+}
