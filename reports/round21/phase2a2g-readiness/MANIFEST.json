@@ -1,14 +1,14 @@
 {
   "phase": "Round 21 Phase 2A.2G",
-  "version": "v1.0",
-  "created": "2026-12-14T18:34:09+0800",
+  "version": "v1.1",
+  "created": "2026-12-14T18:39:48+0800",
   "check_count": 17,
   "adversarial_count": 42,
   "files": [
     {
       "name": "SEMANTIC_BINDING_CLOSURE_REPORT.md",
-      "bytes": 3251,
-      "sha256": "20dd3ec5dc868625e35aad569547cb00eaf45b0b36bb533191f45fa609563e44"
+      "bytes": 4280,
+      "sha256": "136f1cc800d48fc8a8f0d69920a5e6ddebe4b9707ed507d1bfb89f9e6820ab4c"
     },
     {
       "name": "UPDATED_SEMANTIC_EVIDENCE_SPEC.md",
@@ -17,23 +17,23 @@
     },
     {
       "name": "GATE_HARNESS.py",
-      "bytes": 5509,
-      "sha256": "0083dd7a149791451281244f0241cd9242e63d24b2976106682fe250115adf38"
+      "bytes": 5532,
+      "sha256": "85bfe38ea6d32a99f727084a37601d2592b99858ffc0e33d6797aca1e1ee723f"
     },
     {
       "name": "GATE_LOGIC_TEST_RESULTS.json",
-      "bytes": 6097,
-      "sha256": "607d0fb27027c93319854aaff0945b233996556c1e8429288dfd817687e4ac0e"
+      "bytes": 6505,
+      "sha256": "de865782c9e92026a8b64514dda0672b66279109d249ae7d86934447abf3065e"
     },
     {
       "name": "MECHANICAL_VALIDATION.json",
-      "bytes": 6355,
-      "sha256": "d48efc53fd61edd8b2437c1253601afbd670e8e462ae57befd020a8f6b378f10"
+      "bytes": 6763,
+      "sha256": "debee88f11fc32bf6fae66d39223f5a4171049973f4c237d3eeb8e6159125795"
     },
     {
       "name": "UPDATED_TEST_GATE_MATRIX.json",
       "bytes": 449499,
-      "sha256": "7c205a24dcd1e1f274dd0f3f94ffbbf3339c76a5b5a2c0520025138b1af9873c"
+      "sha256": "1f03b679e81976cc255d690014a78d89c5e16e49a248167b6840a279156e5916"
     },
     {
       "name": "TEST_AND_ADVERSARIAL_REPORT.md",
@@ -44,6 +44,11 @@
       "name": "RED_TEAM_REPORT.md",
       "bytes": 775,
       "sha256": "6bc9e3a74611d755287e6b82f20d95861f86ca83fea7290d17d6e709658bf48c"
+    },
+    {
+      "name": "PHASE_CONSISTENCY_CHECK.json",
+      "bytes": 1059,
+      "sha256": "fa7326ade013824e00139f4e6dae5b8d210fd1b46578ae637418c1b43c97ed14"
     }
   ]
 }
