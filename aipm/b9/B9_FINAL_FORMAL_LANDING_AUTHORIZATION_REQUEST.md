@@ -22,9 +22,9 @@
 | --- | --- |
 | `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `afcacd71e9c2b1d83b6234cc6c5295015b229d0e05c5917169ff4faadc66ac3a` |
 | `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `d6153ac8d03a661e7b6752ceae7c643c59459e6fd4fe75cdd35cc53cf48ac8e7` |
-| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `535953e65164c81a4fb5b116e97ecbbdcfab398c0c14984448d3181081ce6394` |
+| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `83a9e917a322fd8530309d9b0bb5c0ca1217cb09bbfadc89ffa5230222883dcc` |
 | `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `1ac41d78a94cd6d4ad48ed65bbb4a81b6c51311af599138d3dd36ca2dd234336` |
-| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `8877fe2166abb5d98f9915ef32afdec6f438aaf327b098ad6da9a754adeeb8d8` |
+| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `c94a53e72b28de402c302ed8c49cd9d4cf64eedc1ed04c31d6dfb25c6eb8959a` |
 
 修复前的历史版本中的 `R-19 NOT ACCEPTED` 仅作为历史；修复后的五份文件与本请求均记录 2026-12-14 Human 的 R-19 接受决定。其他规则/路径/版本继续沿用。
 
@@ -214,6 +214,7 @@ PREPARED → ABORTED
 - 18 冻结/记录、ADR 索引 #16 或其他保护文件变化；
 - 权限不足/沙箱拒绝；
 - fsync/replace/post-hash/parent fsync 失败；
+- R-23 未接受；R-23 接受记录缺失；R-23 接受记录不可核验；R-23 接受记录与 R-23-v1 版本不匹配；
 - 恢复无法证明文件归属。
 
 ### 6.3 恢复
