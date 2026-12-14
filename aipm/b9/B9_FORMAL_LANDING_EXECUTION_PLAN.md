@@ -28,11 +28,11 @@
 | Manifest version 1.2.6 | **APPROVED** |
 | L0–L4 五层正式文件路径 | **APPROVED** |
 | ADR Index #16 历史索引保留方案 | **APPROVED** |
-| R-19 residual risk acceptance | **NOT ACCEPTED** |
+| R-19 residual risk acceptance | **ACCEPTED（2026-12-14；风险未消除）** |
 | B9 formal landing write authorization | **NOT AUTHORIZED** |
 | A1.1 implementation authorization | **NOT AUTHORIZED** |
 
-> 上述 APPROVED 仅表示规则、身份、版本或路径已获 Human 决策批准；**不代表正式文件已经写入，也不代表正式落地已获授权**。R-19 仍未接受，正式写入必须 STOP。
+> 上述 APPROVED 仅表示规则、身份、版本或路径已获 Human 决策批准；**不代表正式文件已经写入，也不代表正式落地已获授权**。R-19 已接受但风险未消除，正式写入仍 PENDING。
 
 ---
 
@@ -66,68 +66,57 @@
 - 状态：`PREPARED`。
 - **staging 存在不等于 L0/L1 正式落地**；不得进入 LANDED 判断。
 
-## 4. 阶段 2 — L0 正式落地
+## 4. 阶段 2 — L0 CREATE
 
-- 目标：`docs/ADR_M2_064_ACCEPTANCE_RECORD.md`。
-- 前置：目标 `ABSENT`；staging L0 hash 固定。
-- 写入：
-  1. 同目录 temp 文件写入 L0 内容；
-  2. `fsync(temp)`；
-  3. `os.replace(temp, final)`；
-  4. `fsync(final_parent_dir)`；
-  5. 读取 final 计算 post_hash；
-  6. `os.path.exists(final) == true` 且 `post_hash == staging_hash`；
-  7. journal `applied:L0`, `pre=ABSENT`, `post=...`；
-  8. 保存 post-image/证据。
-- 失败：`PARTIAL`；若 final 不是本次 post_hash，`BLOCKED`，不覆盖。
-- L0 未成功，禁止写 L1。
+- target：`docs/ADR_M2_064_ACCEPTANCE_RECORD.md`；pre_state=ABSENT。
+- 预检 target ABSENT；temp 写 → fsync(temp) → 读 temp 计算完整 SHA-256 = expected_post_hash；验证 staging hash。
+- journal intent：operation=CREATE、pre_state=ABSENT、target、expected_post_hash、temp_path/temp_identity、layer/change_id；fsync journal+dir。
+- replace 前再次确认 target ABSENT；否则 STOP。
+- `os.replace` → fsync(parent dir) → final hash == expected_post_hash → post-evidence fsync → journal POST_VERIFIED/VERIFIED fsync。
+- 失败：PARTIAL/BLOCKED；不自动删除 final。
 
-## 5. 阶段 3 — L1 正式落地
+## 5. 阶段 3 — L1 CREATE
 
-- 目标：`docs/ADR_M2_064_CHANGE_RECORD_CORE.md`。
-- 前置：L0 已正式存在且 hash 校验通过；L1 staging 内容包含 **L0 final hash**。
-- 写入：同目录 temp → fsync → `os.replace` → fsync parent dir → post_hash → exists → journal `applied:L1`。
-- L1 `pre=ABSENT`；post 必须等于 staging hash。
-- **L0 已落地、L1 未落地 = `PARTIAL`**。
-- 失败恢复：
-  - 若 L0 当前 hash == L0 post：可回滚 L0；
-  - 若 L0 被外部/未知修改：不覆盖，保留证据，`BLOCKED`；
-  - 未写 L0：`ABORTED`。
+- target：`docs/ADR_M2_064_CHANGE_RECORD_CORE.md`；pre_state=ABSENT；内容引用 L0 final hash。
+- 同 L0 的 CREATE 协议；L1 的 expected_post_hash 在 replace 前持久化。
+- L0 已落地、L1 未完成 = PARTIAL；只清理可证明属于本次的 temp，不删除 final；未知/外部 BLOCKED。
 
-## 6. 阶段 4 — L2 ADR final（强制引用 L0/L1）
+## 6. 阶段 4 — L2 UPDATE
 
-- 目标：`docs/adr/ADR-M2-064.md`。
-- 前置：L0/L1 正式存在并通过 hash；ADR 内容**必须**包含：
-  - L0 final SHA-256；
-  - L1 final SHA-256；
-  - Change ID / ADR 版本。
-- ADR 对 L0/L1 的引用是 **MANDATORY**，不是 optional。
-- 写入：备份原 ADR + fsync；同目录 temp → fsync → `os.replace` → fsync parent dir；post_hash；journal `applied:L2`。
-- 缺失/不匹配 L0/L1 hash → 不得写 ADR，`BLOCKED`。
-- 失败：`PARTIAL`；hash-gated 回滚。
+- target：`docs/adr/ADR-M2-064.md`；pre_hash = `71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3`。
+- 读取 target，完整 SHA-256 必须等于 pre_hash；否则 STOP。
+- temp 写 → fsync → 读 temp 计算 expected_post_hash（ADR 1.0.0，MANDATORY 引用 L0/L1 hash）。
+- journal intent（operation=UPDATE, pre_state=PRESENT, pre_hash, expected_post_hash, temp identity）→ fsync。
+- backup → fsync → fsync backup parent → 重读 backup，SHA-256 == pre_hash → journal BACKUP_VERIFIED + backup hash → fsync。
+- replace 前再次读取 target == pre_hash；否则 STOP。
+- os.replace → fsync(parent) → final == expected_post_hash → evidence fsync → journal verified fsync。
 
-## 7. 阶段 5 — L3 Manifest Overlay
+## 7. 阶段 5 — L3 UPDATE
 
-- 目标：`docs/M2_1_DESIGN_FREEZE_MANIFEST.md`（overlay，不改 18 份冻结文件）。
-- 前置：L0/L1/L2 正式存在且 hash 有效。
-- 内容引用：L2 final、L0 final、L1 final hash；**不引用 L4 Receipt**；不嵌入自身 hash。
-- 写入：备份 1.2.5 + fsync；temp → fsync → `os.replace` → fsync parent dir；post_hash；journal `applied:L3`。
-- 不得先于 ADR/Record 写入；不得忽略最终 hash。
+- target：`docs/M2_1_DESIGN_FREEZE_MANIFEST.md`；pre_hash = `b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a`。
+- 内容为 Manifest 1.2.6 overlay；引用 L2/L0/L1；不引用 L4/自身。
+- 执行同 L2 的 UPDATE 协议（完整 pre_hash、backup 重读验证、replace 前复核）。
+- 18 份冻结文件/记录不得修改。
 
-## 8. 阶段 6 — L4 Landing Receipt（终点）
+## 8. 阶段 6 — L4 CREATE
 
-- 目标：`docs/ADR_M2_064_LANDING_RECEIPT.md`。
-- 前置：L0–L3 正式存在且 hash 链有效。
-- Receipt 必须记录：
-  - L0/L1/L2/L3 正式路径与 final SHA-256；
-  - L3 的外部 Manifest hash；
-  - 每个文件的 `exists=true`；
-  - 验证时间/操作者/Change ID。
-- 写入：temp → fsync → `os.replace` → fsync parent dir；post_hash；journal `applied:L4`。
-- **Receipt 不引用自身 hash；Manifest 不引用 Receipt**。
-- Receipt 是终点；L4 失败 → `PARTIAL`/`BLOCKED`，不得称 LANDED。
+- target：`docs/ADR_M2_064_LANDING_RECEIPT.md`；pre_state=ABSENT。
+- 内容引用 L0–L3 final hash 与 L3 external Manifest hash。
+- 执行 CREATE 协议；expected_post_hash 在 replace 前持久化；最终 Receipt 是终点。
+- 只有 L0–L4 五份正式文件全部存在且 10 条 hash 引用通过才可 LANDED；staging 不算。
 
-## 9. LANDED 必要条件
+## 8.1 Journal 字段（全层统一）
+
+```text
+change_id, layer, operation, target_path
+pre_state (ABSENT|PRESENT), pre_hash (ABSENT|full 64)
+staging_hash (full 64), expected_post_hash (full 64)
+temp_path, temp_identity (dev/ino/size)
+backup_path / backup_hash (UPDATE)
+journal_state, execution_state, timestamp
+```
+
+## 9. LANDED 必要条件## 9. LANDED 必要条件
 
 `LANDED` 必须同时满足：
 
@@ -158,8 +147,8 @@
 ## 9.1 Durability / R-19 gate
 
 - journal intent/evidence/verified 顺序执行并 fsync 文件+父目录；失败 STOP。
-- R-19 需 Human 单独风险接受；B9 规则批准不等于接受。
-- 当前 R-19：NOT ACCEPTED；未接受不得正式写入。
+- R-19 已由 Human 于 2026-12-14 接受；风险未消除。
+- 正式写入仍 PENDING HUMAN FINAL APPROVAL。
 - 外部写入/未知 hash：停止、保留 evidence、交 Human。
 
 ## 10.1 两套图
@@ -213,5 +202,5 @@ L0 (ABSENT -> post)
 
 - L0/L1 的 staging→formal 步骤、hash、journal、PARTIAL/恢复、Receipt 验收已明确。
 - **R4 historical conclusion (2026-12-13)**：路径当时为 PROPOSAL / NOT APPROVED，未创建正式记录。
-- **Current**：路径已 APPROVED，但正式写入仍 NOT AUTHORIZED；R-19 NOT ACCEPTED。
+- **Current**：路径已 APPROVED；R-19 已接受；正式写入仍 PENDING / NOT AUTHORIZED。
 - `LANDED` 要求 L0–L4 五份正式文件全部存在，staging 不算。
