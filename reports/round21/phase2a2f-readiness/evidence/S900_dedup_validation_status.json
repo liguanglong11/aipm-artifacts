@@ -1,0 +1,20 @@
+{
+  "protocol_version": "EVIDENCE-v1",
+  "source_id": "S900",
+  "validation_id": "dedup_validation_status",
+  "validation_result": "PASSED",
+  "scope": "legacy site S900 dedup_validation_status verification",
+  "basis": [
+    "test fixture basis for dedup_validation_status"
+  ],
+  "records": [
+    {
+      "record_id": "R-S900-dedup_validation_status",
+      "source_id": "S900",
+      "validation_id": "dedup_validation_status",
+      "result": "PASSED",
+      "evidence": "fixture evidence for dedup_validation_status"
+    }
+  ],
+  "execution_record_id": "EXEC-S900-DEDUP_VALIDATION_STATUS-001"
+}
