@@ -123,25 +123,35 @@ replace 前必须持久化：
 change_id, layer, operation, target_path
 pre_state (ABSENT|PRESENT), pre_hash (ABSENT|64 hex)
 staging_hash (64 hex), expected_post_hash (64 hex)
-temp_path, temp_identity (dev/ino/size)
+temp_path, temp_identity (dev/ino/size + temp content hash + open FD)
 backup_path (UPDATE; backup_hash at BACKUP_VERIFIED)
 journal_state, execution_state, timestamp
 ```
+
+### 5.1.2a CREATE no-replace（macOS）
+
+- CREATE 禁止仅用“再次检查 ABSENT + os.replace”；必须原子 no-replace。
+- 首选 `renamex_np(temp, final, RENAME_EXCL)`；目标存在返回 `EEXIST`，STOP，不覆盖。
+- 若 `renamex_np` 不可用/不支持：回退 `link(temp, final)`；`EEXIST` 同样 STOP；成功后 `unlink(temp)`，并 fsync parent dir。
+- 二者均不可用或失败：CREATE **BLOCKED**，不得用 os.replace 降级。
+- macOS 实测（27.0.1）：`RENAME_EXCL=4` 对已存在目标返回 EEXIST；`os.link` 对已存在目标返回 EEXIST；`os.replace` 会覆盖（仅允许 UPDATE）。
+- 前提：temp 与 final 同一父目录/同一文件系统。
 
 ### 5.1.2 统一顺序
 
 1. 预检 target：CREATE 必须 ABSENT；UPDATE 当前 SHA-256 必须等于完整 `pre_hash`。
 2. 同目录 temp 写入，`fsync(temp_fd)`。
-3. 读取 temp 精确字节，计算完整 SHA-256，验证等于 staging 内容 hash；该值即 `expected_post_hash`。
+3. 从同一个打开的 temp FD 读取精确字节，计算完整 SHA-256，验证等于 staging 内容 hash；该值即 `expected_post_hash`；保持 FD 打开并在 no-replace 前再次 fstat/重读 hash。
 4. 写 journal `INTENT_PERSISTED`：包含 operation/pre_state/pre_hash/expected_post_hash/temp identity/backup_path（UPDATE；backup_hash 暂为 PENDING）；`fsync(journal)` + `fsync(journal_parent_dir)`。
 5. UPDATE：创建 backup，`fsync(backup)` + `fsync(backup_parent_dir)`；重新读取 backup，SHA-256 必须等于完整 `pre_hash`；journal `BACKUP_VERIFIED` + backup hash；fsync journal/dir。
 6. replace 前再次检查 target：CREATE 仍 ABSENT；UPDATE 仍等于完整 `pre_hash`；否则 STOP。
-7. 只有第 4/5/6 步全部成功，才允许 `os.replace(temp, final)`。
+7. 只有第 4/5/6 步全部成功，才允许 **CREATE：`renamex_np(temp, final, RENAME_EXCL)`（失败回退 `link`）**；UPDATE：`os.replace`。
 8. `fsync(final_parent_dir)`；读取 final，SHA-256 必须等于 `expected_post_hash`。
 9. 写 post-evidence，fsync evidence/父目录；journal `POST_VERIFIED`/`VERIFIED`，fsync journal/dir。
 
 - **不得在 replace 后才首次计算或持久化 expected_post_hash。**
 - hash 相等不构成绝对所有权；恢复必须结合 change_id/layer/operation/target/pre_hash/expected_post_hash/temp identity/backup/journal/actual hash。
+- **R-23**：同 inode/size 不保证 content 不变；同用户/root 外部写者可改写 temp。staging dir 0700、随机名、保持 FD、no-replace 前重读 hash 只能降低风险；最终 hash 不匹配时 BLOCKED，不能保证绝对不可变。
 - 无法证明归属：`BLOCKED`，不得自动删除/覆盖。
 - 多文件写入不是单一原子事务。
 
