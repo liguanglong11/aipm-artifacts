@@ -20,11 +20,11 @@
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `c09682b94b4461ed3b4110545eb2e4b54027887d92639e7aca11ce16ebb32f40` |
-| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `d96534bf8c8003ba32e81edf0709f62d4a675f699b044e2899b2adb6a6ca891a` |
-| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `2ba210ae6a7d3a037abdd1221b8b98cbc49307f57d8e6ef052e289b7c27b7941` |
-| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `4732a516a69a672fddff2f74990774e5e3b5661f22d80c6442c77655f2acfc76` |
-| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `c1a870b5c15956aacad0e9f4564a243ecdb2770d3ef99f4722f30645a9bf41e4` |
+| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `74c0604a95b13361f440cdb181bd178c7efddd1e2fe13ad85e39da123218d82e` |
+| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `ca8ff451dd43a297aefc000664cfa4aec86565d19761dbc8a37833f05849350f` |
+| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `9ac853bc2f3416e7c1032d5a6f59d0a5ec5e431e65ea4ed6ee24e9ca3f30b569` |
+| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `1a5c04644891ef64e010156b01919d109b2ba28901966c283e78f8627f0c6aff` |
+| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `efdb5637b01a6ac68d0e58649331952977dbc37120a03a202f6d9a2fd6e7799a` |
 
 修复前的历史版本中的 `R-19 NOT ACCEPTED` 仅作为历史；修复后的五份文件与本请求均记录 2026-12-14 Human 的 R-19 接受决定。其他规则/路径/版本继续沿用。
 
@@ -50,7 +50,7 @@
 - 决定日期：**2026-12-14**
 - 决定：Human **接受**以下残余风险，且明确理解风险未消除：
   1. `flock` 是协作式锁，无法约束不遵守协议的外部写入者。
-  2. Hash 检查与 `os.replace` 之间存在 TOCTOU 窗口。
+  2. Hash 检查与 UPDATE `os.replace` 之间存在 TOCTOU 窗口；CREATE 目标创建由 RENAME_EXCL/link 防止覆盖。
   3. 外部修改仍可能发生；现有机制只能检测、停止、保留证据并交由 Human 处理，不能彻底消除竞态。
 - 该接受不等于风险被消除，也不等于正式落地已获授权。
 - 正式写入仍必须满足本请求的 Precheck、Durability、STOP 和最终授权条件。
@@ -113,7 +113,7 @@ L0→L4, L1→L4, L2→L4, L3→L4
 change_id, layer, operation, target_path
 pre_state (ABSENT|PRESENT), pre_hash (ABSENT|full 64)
 staging_hash (full 64), expected_post_hash (full 64)
-temp_path, temp_identity (dev/ino/size + temp content hash + open FD)
+temp_path, temp_identity (dev/ino/size + temp content hash; open FD held in-process, not journaled)
 backup_path (UPDATE; backup_hash populated at BACKUP_VERIFIED)
 journal_state, execution_state, timestamp
 ```
@@ -137,7 +137,7 @@ journal_state, execution_state, timestamp
 - macOS 实测：`RENAME_EXCL=4` 对已存在目标返回 EEXIST；`os.link` 对已存在目标返回 EEXIST；`os.replace` 会覆盖。
 - CREATE 首选 `renamex_np(..., RENAME_EXCL)`；不可用回退 `link+unlink`；两者失败/不可用 -> **BLOCKED**，不得降级为 os.replace。
 - 目标被外部创建：EEXIST -> STOP/PARTIAL，保留 temp/evidence，不覆盖。
-- temp 与 final 必须同父目录/同文件系统；temp 保持打开 FD，no-replace 前重读 hash；同 inode/size 不保证内容不变（R-23）。
+- temp 与 final 必须同父目录/同文件系统；保持 temp FD 打开，no-replace 前从同一 FD 重读并验证 hash；若重读 hash != expected_post_hash，STOP，不得 no-replace。同 inode/size 不保证内容不变（R-23）。
 - 最终 hash 不匹配/无法证明归属 -> BLOCKED。
 
 ### 5.3 Crash-point Matrix
@@ -235,6 +235,7 @@ PREPARED → ABORTED
 - HDC-6：DEFERRED；
 - R-19：**Human 已接受**，但 flock 协作式/TOCTOU 风险未消除；
 - R-22：L0–L4 尚未存在，实际正式文件字节验证只能在授权落地时进行；
+- R-23：同 inode/size 不保证 temp 内容不变；重读/最终 hash 只能检测，不能绝对防止同用户/root 改写；不匹配 -> BLOCKED。
 - ADR-065 仍 Candidate；A1.1 NOT AUTHORIZED。
 
 ## 10. Human 最终授权声明
