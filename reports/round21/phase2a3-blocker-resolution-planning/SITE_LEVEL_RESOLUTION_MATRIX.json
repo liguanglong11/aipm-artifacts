@@ -1,0 +1,2513 @@
+{
+ "phase": "Round 21 Phase 2A.3",
+ "baseline_commit": "7c2b102fbe1501246731b74c83fe09460a408d3a",
+ "site_count": 70,
+ "validation_dimensions": [
+  "static_mapping_status",
+  "dataflow_verification_status",
+  "positive_test_status",
+  "negative_test_status",
+  "json_output_validation_status",
+  "human_output_validation_status",
+  "dedup_validation_status"
+ ],
+ "validation_evidence_requirements": {
+  "static_mapping_status": {
+   "requirement": "A verified source-level mapping from the legacy expression to the replacement canonical finding rule and fields, with code line/site evidence.",
+   "acceptance": "source-level mapping VERIFIED and deterministic, verified by independent reviewer"
+  },
+  "dataflow_verification_status": {
+   "requirement": "Trace from source IR record/comparison object to expected/actual/condition/inheritance/source_token/source_evidence; all requested fields present with correct source.",
+   "acceptance": "dataflow table matches actual source values and tests"
+  },
+  "positive_test_status": {
+   "requirement": "Positive behavioral test per site: mutation/input produces expected finding and exit code (1).",
+   "acceptance": "test PASSED with expected finding and exit code"
+  },
+  "negative_test_status": {
+   "requirement": "Negative behavioral test per site: no false positive for absent error / malformed case as defined; expected exit code.",
+   "acceptance": "test PASSED, no false finding"
+  },
+  "json_output_validation_status": {
+   "requirement": "JSON output contains canonical finding record with complete schema for this site.",
+   "acceptance": "JSON field-level assertions PASSED"
+  },
+  "human_output_validation_status": {
+   "requirement": "Human-readable output rendered from same canonical finding(s), id/order/text consistent.",
+   "acceptance": "human/JSON consistency assertions PASSED"
+  },
+  "dedup_validation_status": {
+   "requirement": "Exactly one finding for the logical issue; no legacy+structured or IR duplicate+ir_dups double report.",
+   "acceptance": "dedup assertions PASSED"
+  }
+ },
+ "task_mapping_rule": "all sites: T01-01,T01-02,T01-03,T01-04,T01-05,T05-01,T05-02,T05-03,T05-04,T05-06,T06-09,T06-10,T04-09; batch tasks per sub_batch; C2 adds per-site T03-0x; S002 adds T02-01..05/T06-04; S001 adds T02-01 audit context",
+ "summary": {
+  "source_ids_unique": true,
+  "all_sites_mapped": true,
+  "unresolved_field_total": 447,
+  "validation_slots_planned_total": 490
+ },
+ "sites": [
+  {
+   "source_id": "S001",
+   "primary_batch": "A",
+   "sub_batch": "A1b",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 5,
+    "NOT_APPLICABLE": 1,
+    "UNKNOWN": 1
+   },
+   "unresolved_field_count": 1,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T02-01",
+    "T04-03",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S002",
+   "primary_batch": "A",
+   "sub_batch": "A2",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06",
+    "BLK-02"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 1,
+    "PROPOSED": 5,
+    "NOT_APPLICABLE": 1
+   },
+   "unresolved_field_count": 5,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T02-01",
+    "T02-02",
+    "T02-03",
+    "T02-04",
+    "T02-05",
+    "T04-04",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-04",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S003",
+   "primary_batch": "A",
+   "sub_batch": "A1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 5,
+    "NOT_APPLICABLE": 1,
+    "UNKNOWN": 1
+   },
+   "unresolved_field_count": 1,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-02",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S004",
+   "primary_batch": "A",
+   "sub_batch": "A1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 4,
+    "NOT_APPLICABLE": 1,
+    "UNKNOWN": 2
+   },
+   "unresolved_field_count": 2,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-02",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S005",
+   "primary_batch": "A",
+   "sub_batch": "A1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 5,
+    "NOT_APPLICABLE": 1,
+    "UNKNOWN": 1
+   },
+   "unresolved_field_count": 1,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-02",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S006",
+   "primary_batch": "A",
+   "sub_batch": "A1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 5,
+    "NOT_APPLICABLE": 1,
+    "UNKNOWN": 1
+   },
+   "unresolved_field_count": 1,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-02",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S007",
+   "primary_batch": "C",
+   "sub_batch": "C2",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06",
+    "BLK-03"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 1,
+    "UNKNOWN": 4,
+    "NOT_APPLICABLE": 1,
+    "PROPOSED": 1
+   },
+   "unresolved_field_count": 5,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T03-01",
+    "T03-02",
+    "T03-04",
+    "T03-10",
+    "T04-07",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-05",
+    "T05-06",
+    "T06-05",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S008",
+   "primary_batch": "C",
+   "sub_batch": "C2",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06",
+    "BLK-03"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 1,
+    "UNKNOWN": 4,
+    "NOT_APPLICABLE": 1,
+    "PROPOSED": 1
+   },
+   "unresolved_field_count": 5,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T03-01",
+    "T03-02",
+    "T03-05",
+    "T03-10",
+    "T04-07",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-05",
+    "T05-06",
+    "T06-05",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S009",
+   "primary_batch": "C",
+   "sub_batch": "C2",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06",
+    "BLK-03"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 1,
+    "UNKNOWN": 4,
+    "NOT_APPLICABLE": 1,
+    "PROPOSED": 1
+   },
+   "unresolved_field_count": 5,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T03-01",
+    "T03-02",
+    "T03-06",
+    "T03-10",
+    "T04-07",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-05",
+    "T05-06",
+    "T06-05",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S010",
+   "primary_batch": "C",
+   "sub_batch": "C2",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06",
+    "BLK-03"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 1,
+    "UNKNOWN": 4,
+    "NOT_APPLICABLE": 1,
+    "PROPOSED": 1
+   },
+   "unresolved_field_count": 5,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T03-01",
+    "T03-02",
+    "T03-07",
+    "T03-10",
+    "T04-07",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-05",
+    "T05-06",
+    "T06-05",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S011",
+   "primary_batch": "C",
+   "sub_batch": "C2",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06",
+    "BLK-03"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 1,
+    "UNKNOWN": 4,
+    "NOT_APPLICABLE": 1,
+    "PROPOSED": 1
+   },
+   "unresolved_field_count": 5,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T03-01",
+    "T03-02",
+    "T03-08",
+    "T03-10",
+    "T04-07",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-05",
+    "T05-06",
+    "T06-05",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S012",
+   "primary_batch": "C",
+   "sub_batch": "C2",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06",
+    "BLK-03"
+   ],
+   "seven_field_status_summary": {
+    "VERIFIED": 1,
+    "UNKNOWN": 4,
+    "NOT_APPLICABLE": 1,
+    "PROPOSED": 1
+   },
+   "unresolved_field_count": 5,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T03-01",
+    "T03-02",
+    "T03-09",
+    "T03-10",
+    "T04-07",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-05",
+    "T05-06",
+    "T06-05",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S013",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S014",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S015",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S016",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S017",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S018",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S019",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S020",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S021",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S022",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S023",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S024",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S025",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S026",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S027",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S028",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S029",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S030",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S031",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S032",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S033",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S034",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S035",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S036",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S037",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S038",
+   "primary_batch": "D",
+   "sub_batch": "D",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-08",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S039",
+   "primary_batch": "B",
+   "sub_batch": "B",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-05",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S040",
+   "primary_batch": "B",
+   "sub_batch": "B",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-05",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S041",
+   "primary_batch": "B",
+   "sub_batch": "B",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-05",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S042",
+   "primary_batch": "B",
+   "sub_batch": "B",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-05",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S043",
+   "primary_batch": "B",
+   "sub_batch": "B",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-05",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S044",
+   "primary_batch": "B",
+   "sub_batch": "B",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-05",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S045",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S046",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S047",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S048",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S049",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S050",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S051",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S052",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S053",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S054",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S055",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S056",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S057",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S058",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S059",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S060",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S061",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S062",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S063",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S064",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S065",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S066",
+   "primary_batch": "C",
+   "sub_batch": "C1",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-06",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S067",
+   "primary_batch": "B",
+   "sub_batch": "B",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-05",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S068",
+   "primary_batch": "B",
+   "sub_batch": "B",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-05",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S069",
+   "primary_batch": "B",
+   "sub_batch": "B",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-05",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  },
+  {
+   "source_id": "S070",
+   "primary_batch": "B",
+   "sub_batch": "B",
+   "blockers": [
+    "BLK-01",
+    "BLK-04",
+    "BLK-05",
+    "BLK-06"
+   ],
+   "seven_field_status_summary": {
+    "UNKNOWN": 7
+   },
+   "unresolved_field_count": 7,
+   "site_readiness": "NOT_READY",
+   "legacy_deletion_gate": "BLOCKED",
+   "validation_slots_planned": 7,
+   "resolution_task_ids": [
+    "T01-01",
+    "T01-02",
+    "T01-03",
+    "T01-04",
+    "T01-05",
+    "T04-05",
+    "T04-09",
+    "T05-01",
+    "T05-02",
+    "T05-03",
+    "T05-04",
+    "T05-06",
+    "T06-09",
+    "T06-10"
+   ]
+  }
+ ]
+}
