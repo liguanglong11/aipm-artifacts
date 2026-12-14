@@ -115,6 +115,13 @@ Candidate 是 L0 外部输入，**不属于五节点 DAG**，不计节点/边。
 
 ## 5.1 Filesystem durability / journal contract
 
+**Journal durability rule**：
+
+- journal 首次创建：`fsync(journal_fd)` + `fsync(journal_parent_dir)`。
+- 后续 record append：`fsync(journal_fd)`；仅在 journal rename/rotate/unlink 或目录项变化时再 `fsync(parent)`。
+- `INTENT_PERSISTED`、`BACKUP_VERIFIED`、`POST_VERIFIED`、`VERIFIED` 均须 `fsync(journal_fd)` 后才算持久化。
+- 任一 journal fsync 失败：STOP；不得继续 no-replace/replace。
+
 ### 5.1.1 Journal intent 字段
 
 replace 前必须持久化：
@@ -142,12 +149,13 @@ journal_state, execution_state, timestamp
 1. 预检 target：CREATE 必须 ABSENT；UPDATE 当前 SHA-256 必须等于完整 `pre_hash`。
 2. 同目录 temp 写入，`fsync(temp_fd)`。
 3. 从同一个打开的 temp FD 读取精确字节，计算完整 SHA-256，验证等于 staging 内容 hash；该值即 `expected_post_hash`；保持 FD 打开，no-replace 前再次 fstat/重读 hash；若 hash != expected_post_hash，STOP，不得 no-replace。
-4. 写 journal `INTENT_PERSISTED`：包含 operation/pre_state/pre_hash/expected_post_hash/temp identity/backup_path（UPDATE；backup_hash 暂为 PENDING）；`fsync(journal)` + `fsync(journal_parent_dir)`。
-5. UPDATE：创建 backup，`fsync(backup)` + `fsync(backup_parent_dir)`；重新读取 backup，SHA-256 必须等于完整 `pre_hash`；journal `BACKUP_VERIFIED` + backup hash；fsync journal/dir。
+4. 写 journal `INTENT_PERSISTED`：包含 operation/pre_state/pre_hash/expected_post_hash/temp identity/backup_path（UPDATE；backup_hash 暂为 PENDING）；`fsync(journal_fd)`（仅首次创建 journal 时另 `fsync(journal_parent_dir)`）。
+5. UPDATE：创建 backup，`fsync(backup)` + `fsync(backup_parent_dir)`；重新读取 backup，SHA-256 必须等于完整 `pre_hash`；journal `BACKUP_VERIFIED` + backup hash；fsync(journal_fd)（仅目录项变化时 fsync parent）。
 6. replace 前再次检查 target：CREATE 仍 ABSENT；UPDATE 仍等于完整 `pre_hash`；否则 STOP。
 7. 只有第 4/5/6 步全部成功，才允许 **CREATE：`renamex_np(temp, final, RENAME_EXCL)`（失败回退 `link`）**；UPDATE：`os.replace`。
 8. `fsync(final_parent_dir)`；读取 final，SHA-256 必须等于 `expected_post_hash`。
-9. 写 post-evidence，fsync evidence/父目录；journal `POST_VERIFIED`/`VERIFIED`，fsync journal/dir。
+9. 写 post-evidence，fsync evidence/父目录；journal `POST_VERIFIED`/`VERIFIED`，fsync(journal_fd)（仅目录项变化时 fsync parent）。
+10. 若读取 final hash != expected_post_hash：STOP/BLOCKED；不得称成功。
 
 - **不得在 replace 后才首次计算或持久化 expected_post_hash。**
 - hash 相等不构成绝对所有权；恢复必须结合 change_id/layer/operation/target/pre_hash/expected_post_hash/temp identity/backup/journal/actual hash。
@@ -164,7 +172,7 @@ journal_state, execution_state, timestamp
 | D14 | 显式 principal ID allowlist；无法识别 fail closed；macOS ACL 未完成验证 |
 | D16 | ADR-065/ISOLATION doctor 修订是外部依赖；ADR-064 不重定义锁顺序 |
 | D17 | WAL/sync/isolation 参数 SPEC GAP；不补值、不宣称闭合 |
-| R-23 | temp 同 inode/size 内容可变；重读/最终 hash 只能检测，不能绝对防止；不匹配 BLOCKED |
+| R-23 | temp 同 inode/size 内容可变；重读/最终 hash 只能检测，不能绝对防止；不匹配 BLOCKED；**Human acceptance PENDING** |
 | HDC-1…5 | 保持批准状态 |
 | HDC-6 | DEFERRED / SPEC GAP |
 
@@ -175,6 +183,13 @@ journal_state, execution_state, timestamp
 - Human 已于 2026-12-14 接受该残余风险；风险未消除。
 - 未获得单独风险接受：不得执行正式写入；`STOP`。
 - 发生外部写入/未知 hash：停止、保留 evidence、交 Human；不得自行覆盖。
+
+## 6.2 R-23 Human Risk Acceptance Gate
+
+- 当前状态：**PENDING HUMAN RISK ACCEPTANCE**。
+- 同用户/root 仍可改写 temp；FD/hash 只能检测。
+- 未获得明确 Human 接受：Precheck FAIL；正式落地不得开始。
+- 接受 R-23 不等于风险消失，也不等于正式落地授权。
 
 ## 7. D16/D17/A1 边界
 
@@ -222,6 +237,11 @@ Human 若授权执行，仅允许：
 - 恢复无法确认 pre-hash。
 
 ## 11. 状态
+
+- 审议材料：SELF_REVIEW_PASS
+- Precheck：**FAIL — R-23 PENDING HUMAN RISK ACCEPTANCE**
+- B9 formal landing：PENDING HUMAN FINAL APPROVAL / NOT AUTHORIZED
+- A1.1：NOT AUTHORIZED
 
 **PREP ONLY / NOT AUTHORIZED。**
 本文件不是正式批准、不是正式落地记录、不是 L0–L4 文件。
