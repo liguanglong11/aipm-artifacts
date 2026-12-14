@@ -1,0 +1,422 @@
+[
+ {
+  "line": 732,
+  "func": "check",
+  "rule": "IR/",
+  "code": "for op,f,st,row in IR['duplicates']: diffs.append(('IR/'+op,f+' 同状态重复证据: '+st+' @row'+str(row)))"
+ },
+ {
+  "line": 733,
+  "func": "check",
+  "rule": "IR",
+  "code": "if IR['bad_provenance']: diffs.append(('IR','来源行号缺失/非法: '+str(len(IR['bad_provenance']))))"
+ },
+ {
+  "line": 734,
+  "func": "check",
+  "rule": "IR/dup",
+  "code": "for sec,op,f,st,r1,r2 in IR['ir_dups']: diffs.append(('IR/dup',f'{sec}/{op}/{f} 重复{st} 行{r1}与{r2}'))"
+ },
+ {
+  "line": 735,
+  "func": "check",
+  "rule": "IR/conflict",
+  "code": "for sec,op,f,s1,s2 in IR['ir_conf']: diffs.append(('IR/conflict',f'{sec}/{op}/{f} 状态冲突 {s1} vs {s2}'))"
+ },
+ {
+  "line": 737,
+  "func": "check",
+  "rule": "IR/condconf",
+  "code": "diffs.append(('IR/condconf',f'{op}/{f} 同字段多条件表达式冲突: {exprs} (src {sec}/{role})'))"
+ },
+ {
+  "line": 739,
+  "func": "check",
+  "rule": "IR/inherit",
+  "code": "diffs.append(('IR/inherit',f'{op}/{f} 继承状态 {st} 与权威 {expst} 不一致 (row {row}, origin {origin})'))"
+ },
+ {
+  "line": 742,
+  "func": "check",
+  "rule": "§51.2",
+  "code": "diffs+=dup_report(toks_ordered(e['intent']),'§51.2',op+'/intent')"
+ },
+ {
+  "line": 743,
+  "func": "check",
+  "rule": "§51.2",
+  "code": "diffs+=dup_report(toks_ordered(e['onlysig']),'§51.2',op+'/onlysig')"
+ },
+ {
+  "line": 745,
+  "func": "check",
+  "rule": "§43",
+  "code": "diffs+=dup_report(toks_ordered(' '.join(v['intent'])),'§43',op+'/intent')"
+ },
+ {
+  "line": 746,
+  "func": "check",
+  "rule": "§43",
+  "code": "diffs+=dup_report(toks_ordered(' '.join(v['onlysig'])),'§43',op+'/onlysig')"
+ },
+ {
+  "line": 747,
+  "func": "check",
+  "rule": "§43",
+  "code": "diffs+=dup_report(toks_ordered(' '.join(v['forbidden'])),'§43',op+'/forbidden')"
+ },
+ {
+  "line": 749,
+  "func": "check",
+  "rule": "§51.2",
+  "code": "diffs+=dup_report(toks_ordered(e['forbidden']),'§51.2',op+'/forbidden')"
+ },
+ {
+  "line": 752,
+  "func": "check",
+  "rule": "§51.2/",
+  "code": "if f in seen: diffs.append(('§51.2/'+op,'条件字段重复: '+f+' tokens '+seen[f]+' / '+tok))"
+ },
+ {
+  "line": 759,
+  "func": "check",
+  "rule": "enum/§51.1",
+  "code": "if fmt_enum(g['sign']) not in SIGN_VALS: diffs.append(('enum/§51.1',f+' 非法进签名值: '+repr(g['sign'])))"
+ },
+ {
+  "line": 760,
+  "func": "check",
+  "rule": "enum/§51.1",
+  "code": "if fmt_enum(g['intent']) not in INTENT_VALS: diffs.append(('enum/§51.1',f+' 非法进intent值: '+repr(g['intent'])))"
+ },
+ {
+  "line": 761,
+  "func": "check",
+  "rule": "enum/§51.1",
+  "code": "if fmt_enum(g['cat']) not in CAT_VALS: diffs.append(('enum/§51.1',f+' 非法类别: '+repr(g['cat'])))"
+ },
+ {
+  "line": 764,
+  "func": "check",
+  "rule": "§50.1",
+  "code": "if n not in g51_1: diffs.append(('§50.1','多字段: '+n))"
+ },
+ {
+  "line": 766,
+  "func": "check",
+  "rule": "§50.1",
+  "code": "if n not in g50: diffs.append(('§50.1','漏字段: '+n))"
+ },
+ {
+  "line": 769,
+  "func": "check",
+  "rule": "§50.1",
+  "code": "if fmt_enum(a['cat'])!=fmt_enum(b['cat']): diffs.append(('§50.1','类别错误: '+n))"
+ },
+ {
+  "line": 770,
+  "func": "check",
+  "rule": "§50.1",
+  "code": "if fmt_enum(a['sign'])!=fmt_enum(b['sign']): diffs.append(('§50.1','签名属性错误: '+n+' §51='+a['sign']+' §50='+b['sign']))"
+ },
+ {
+  "line": 771,
+  "func": "check",
+  "rule": "§50.1",
+  "code": "if fmt_enum(a['intent'])!=fmt_enum(b['intent']): diffs.append(('§50.1','intent属性错误: '+n+' §51='+a['intent']+' §50='+b['intent']))"
+ },
+ {
+  "line": 782,
+  "func": "check",
+  "rule": "§51.2/",
+  "code": "if COMMON-explicit: diffs.append(('§51.2/'+op,'公共字段未显式列出: '+','.join(sorted(COMMON-explicit))))"
+ },
+ {
+  "line": 783,
+  "func": "check",
+  "rule": "§51.2/",
+  "code": "if SIGNER & (req-COMMON): diffs.append(('§51.2/'+op,'签名者标识进入 intent'))"
+ },
+ {
+  "line": 784,
+  "func": "check",
+  "rule": "§51.2/",
+  "code": "if EXCL & (req-COMMON): diffs.append(('§51.2/'+op,'排除字段进入 intent'))"
+ },
+ {
+  "line": 785,
+  "func": "check",
+  "rule": "§51.2/",
+  "code": "if req & forb: diffs.append(('§51.2/'+op,'字段同时在 intent 与 forbidden: '+','.join(sorted(req&forb))))"
+ },
+ {
+  "line": 786,
+  "func": "check",
+  "rule": "§51.2/",
+  "code": "if osig & req: diffs.append(('§51.2/'+op,'字段同时在 intent 与 onlysig'))"
+ },
+ {
+  "line": 791,
+  "func": "check",
+  "rule": "global/",
+  "code": "if fmt_enum(g['sign'])!='是': diffs.append(('global/'+op,f+' 进intent 但 §51.1 进签名='+g['sign']))"
+ },
+ {
+  "line": 793,
+  "func": "check",
+  "rule": "global/",
+  "code": "if ic=='否': diffs.append(('global/'+op,f+' 进intent 但 §51.1 intent=否'))"
+ },
+ {
+  "line": 794,
+  "func": "check",
+  "rule": "global/",
+  "code": "if normcat_cat(g['cat']) & NO_INTENT_CATS: diffs.append(('global/'+op,f+' intent 但类别不允许 intent: '+g['cat']))"
+ },
+ {
+  "line": 796,
+  "func": "check",
+  "rule": "global/",
+  "code": "diffs.append(('global/'+op,'字段不在 §51.1: '+f))"
+ },
+ {
+  "line": 799,
+  "func": "check",
+  "rule": "global/",
+  "code": "if fmt_enum(g51_1[f]['sign']) not in ('是','是(可选)'): diffs.append(('global/'+op,f+' 仅签名但 §51.1 进签名='+g51_1[f]['sign']))"
+ },
+ {
+  "line": 800,
+  "func": "check",
+  "rule": "global/",
+  "code": "if fmt_enum(g51_1[f]['intent'])!='否': diffs.append(('global/'+op,f+' SIGNER_ONLY 但 §51.1 intent='+g51_1[f]['intent']))"
+ },
+ {
+  "line": 802,
+  "func": "check",
+  "rule": "global/",
+  "code": "diffs.append(('global/'+op,f+' SIGNER_ONLY 但类别不允许: '+g51_1[f]['cat']))"
+ },
+ {
+  "line": 804,
+  "func": "check",
+  "rule": "global/",
+  "code": "diffs.append(('global/'+op,'onlysig 字段不在 §51.1: '+f))"
+ },
+ {
+  "line": 810,
+  "func": "check",
+  "rule": "global/",
+  "code": "diffs.append(('global/'+op,'CONDITIONAL 字段不在 §51.1: '+f)); continue"
+ },
+ {
+  "line": 812,
+  "func": "check",
+  "rule": "global/",
+  "code": "if fmt_enum(g['sign']) not in ('是','是(可选)'): diffs.append(('global/'+op,f+' CONDITIONAL 但 §51.1 进签名='+g['sign']))"
+ },
+ {
+  "line": 813,
+  "func": "check",
+  "rule": "global/",
+  "code": "if fmt_enum(g['intent'])=='否': diffs.append(('global/'+op,f+' CONDITIONAL 但 §51.1 intent=否'))"
+ },
+ {
+  "line": 814,
+  "func": "check",
+  "rule": "global/",
+  "code": "if normcat_cat(g['cat']) & NO_INTENT_CATS: diffs.append(('global/'+op,f+' CONDITIONAL 但类别不允许 intent: '+g['cat']))"
+ },
+ {
+  "line": 816,
+  "func": "check",
+  "rule": "state/",
+  "code": "if req & forb: diffs.append(('state/'+op,'REQUIRED∩FORBIDDEN: '+','.join(sorted(req&forb))))"
+ },
+ {
+  "line": 817,
+  "func": "check",
+  "rule": "state/",
+  "code": "if req & osig: diffs.append(('state/'+op,'REQUIRED∩SIGNER_ONLY: '+','.join(sorted(req&osig))))"
+ },
+ {
+  "line": 818,
+  "func": "check",
+  "rule": "state/",
+  "code": "if req & condfields: diffs.append(('state/'+op,'REQUIRED∩CONDITIONAL: '+','.join(sorted(req&condfields))))"
+ },
+ {
+  "line": 819,
+  "func": "check",
+  "rule": "state/",
+  "code": "if osig & forb: diffs.append(('state/'+op,'SIGNER_ONLY∩FORBIDDEN: '+','.join(sorted(osig&forb))))"
+ },
+ {
+  "line": 820,
+  "func": "check",
+  "rule": "state/",
+  "code": "if osig & condfields: diffs.append(('state/'+op,'SIGNER_ONLY∩CONDITIONAL: '+','.join(sorted(osig&condfields))))"
+ },
+ {
+  "line": 821,
+  "func": "check",
+  "rule": "state/",
+  "code": "if condfields & forb: diffs.append(('state/'+op,'CONDITIONAL∩FORBIDDEN: '+','.join(sorted(condfields&forb))))"
+ },
+ {
+  "line": 828,
+  "func": "check",
+  "rule": "§43/",
+  "code": "if di-req: diffs.append(('§43/'+op,'intent 多余: '+','.join(sorted(di-req))))"
+ },
+ {
+  "line": 829,
+  "func": "check",
+  "rule": "§43/",
+  "code": "if req-di: diffs.append(('§43/'+op,'intent 缺失: '+','.join(sorted(req-di))))"
+ },
+ {
+  "line": 830,
+  "func": "check",
+  "rule": "§43/",
+  "code": "if do-osig: diffs.append(('§43/'+op,'onlysig 多余: '+','.join(sorted(do-osig))))"
+ },
+ {
+  "line": 831,
+  "func": "check",
+  "rule": "§43/",
+  "code": "if osig-do: diffs.append(('§43/'+op,'onlysig 缺失: '+','.join(sorted(osig-do))))"
+ },
+ {
+  "line": 832,
+  "func": "check",
+  "rule": "§43/",
+  "code": "if df-forb: diffs.append(('§43/'+op,'禁止多余: '+','.join(sorted(df-forb))))"
+ },
+ {
+  "line": 833,
+  "func": "check",
+  "rule": "§43/",
+  "code": "if forb-df: diffs.append(('§43/'+op,'禁止缺失: '+','.join(sorted(forb-df))))"
+ },
+ {
+  "line": 834,
+  "func": "check",
+  "rule": "§43/",
+  "code": "if set(c43)!=set(cond): diffs.append(('§43/'+op,'条件字段集差异'))"
+ },
+ {
+  "line": 835,
+  "func": "check",
+  "rule": "§43/",
+  "code": "if c43!=cond: diffs.append(('§43/'+op,'条件表达式差异'))"
+ },
+ {
+  "line": 836,
+  "func": "check",
+  "rule": "§43/",
+  "code": "if di&df: diffs.append(('§43/'+op,'intent∩禁止: '+','.join(sorted(di&df))))"
+ },
+ {
+  "line": 837,
+  "func": "check",
+  "rule": "§43/",
+  "code": "if di&do: diffs.append(('§43/'+op,'intent∩仅签名: '+','.join(sorted(di&do))))"
+ },
+ {
+  "line": 838,
+  "func": "check",
+  "rule": "§43/",
+  "code": "if do&df: diffs.append(('§43/'+op,'仅签名∩禁止: '+','.join(sorted(do&df))))"
+ },
+ {
+  "line": 840,
+  "func": "check",
+  "rule": "§43",
+  "code": "diffs.append(('§43','缺少操作 '+op))"
+ },
+ {
+  "line": 844,
+  "func": "check",
+  "rule": "§39/",
+  "code": "if pi-ei: diffs.append(('§39/'+op,'required 多余: '+','.join(sorted(pi-ei))))"
+ },
+ {
+  "line": 845,
+  "func": "check",
+  "rule": "§39/",
+  "code": "if ei-pi: diffs.append(('§39/'+op,'required 缺失: '+','.join(sorted(ei-pi))))"
+ },
+ {
+  "line": 847,
+  "func": "check",
+  "rule": "§39/",
+  "code": "if po-condfields: diffs.append(('§39/'+op,'optional 无对应条件: '+','.join(sorted(po-condfields))))"
+ },
+ {
+  "line": 848,
+  "func": "check",
+  "rule": "§39/",
+  "code": "if condfields-po: diffs.append(('§39/'+op,'条件字段在 §39 缺失 OPTIONAL: '+','.join(sorted(condfields-po))))"
+ },
+ {
+  "line": 850,
+  "func": "check",
+  "rule": "§39",
+  "code": "diffs.append(('§39','缺少操作 '+op))"
+ },
+ {
+  "line": 853,
+  "func": "check",
+  "rule": "§50.2/",
+  "code": "if so-osig: diffs.append(('§50.2/'+op,'签名独有多余: '+','.join(sorted(so-osig))))"
+ },
+ {
+  "line": 854,
+  "func": "check",
+  "rule": "§50.2/",
+  "code": "if osig-so: diffs.append(('§50.2/'+op,'签名独有缺失: '+','.join(sorted(osig-so))))"
+ },
+ {
+  "line": 855,
+  "func": "check",
+  "rule": "§50.2/",
+  "code": "if o50[op]['intent_extra']!='无': diffs.append(('§50.2/'+op,'intent特有应为\"无\", 实际: '+o50[op]['intent_extra']))"
+ },
+ {
+  "line": 856,
+  "func": "check",
+  "rule": "§50.2/",
+  "code": "if o50[op]['consistency']!='✅': diffs.append(('§50.2/'+op,'一致性应为✅, 实际: '+o50[op]['consistency']))"
+ },
+ {
+  "line": 858,
+  "func": "check",
+  "rule": "§50.2",
+  "code": "diffs.append(('§50.2','缺少操作 '+op))"
+ },
+ {
+  "line": 859,
+  "func": "check",
+  "rule": "ops",
+  "code": "if set(p43)!=set(exp): diffs.append(('ops','§43 集合差异'))"
+ },
+ {
+  "line": 860,
+  "func": "check",
+  "rule": "ops",
+  "code": "if set(p39)-{'query'}!=set(exp): diffs.append(('ops','§39 集合差异'))"
+ },
+ {
+  "line": 861,
+  "func": "check",
+  "rule": "ops",
+  "code": "if set(o50)!=set(exp): diffs.append(('ops','§50.2 集合差异'))"
+ },
+ {
+  "line": 865,
+  "func": "check",
+  "rule": "authority",
+  "code": "if phrase in r: diffs.append(('authority',f'{region} 含权威自称: {phrase}'))"
+ }
+]
