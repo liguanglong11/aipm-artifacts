@@ -1,0 +1,20 @@
+{
+  "protocol_version": "EVIDENCE-v1",
+  "source_id": "S900",
+  "validation_id": "static_mapping_status",
+  "validation_result": "PASSED",
+  "scope": "legacy site S900 static source mapping verification",
+  "basis": [
+    "legacy expression line 732 maps to IR duplicates tuple"
+  ],
+  "records": [
+    {
+      "record_id": "R-S900-static_mapping_status",
+      "source_id": "S900",
+      "validation_id": "static_mapping_status",
+      "result": "PASSED",
+      "evidence": "fixture evidence for static_mapping_status"
+    }
+  ],
+  "execution_record_id": "EXEC-S900-STATIC-001"
+}
