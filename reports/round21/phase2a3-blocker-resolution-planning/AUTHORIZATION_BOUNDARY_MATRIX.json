@@ -2,15 +2,15 @@
   "phase": "Round 21 Phase 2A.3",
   "stages": {
     "Stage R": {
-      "description": "Read-only preparation: source reading, test inventory, dataflow tracing, test design, migration sequencing, rollback design, evidence template design, risk analysis. No source modification.",
+      "description": "Read-only preparation: source reading, test inventory, dataflow tracing, test design, migration sequencing, rollback design, evidence template design, risk analysis. No source modification. Includes read-only validation of current fixed-version harness tests T06-11/T06-12.",
       "allowed_now": true
     },
     "Stage H": {
-      "description": "Human decision required: accept plan, accept risk, authorize implementation scope or batch or legacy deletion. This review is not authorization.",
+      "description": "Human decision required: accept plan (H-01), accept residual risk and explicitly authorize implementation scope (H-02), per-batch approval before legacy deletion (H-03). Not authorization.",
       "allowed_now": false
     },
     "Stage I": {
-      "description": "Future implementation only after explicit authorization: canonical finding implementation, G1/G2 fixes, 70-site migration, behavioral tests, legacy deletion.",
+      "description": "Future implementation only after explicit Human authorization (H-01 and H-02 for all Stage I; H-03 additionally for legacy deletion tasks); canonical finding implementation, G1/G2 fixes, 70-site migration, behavioural tests, legacy deletion.",
       "allowed_now": false
     }
   },
@@ -22,7 +22,9 @@
       "T03-02",
       "T04-01",
       "T04-10",
-      "T05-07"
+      "T05-07",
+      "T06-11",
+      "T06-12"
     ],
     "Stage H": [
       "H-01",
@@ -69,8 +71,6 @@
       "T06-08",
       "T06-09",
       "T06-10",
-      "T06-11",
-      "T06-12",
       "T06-13"
     ]
   },
@@ -79,6 +79,32 @@
     "H-02",
     "H-03"
   ],
+  "human_decision_roles": {
+    "H-01": "Human accepts the Phase 2A.3 blocker-resolution plan",
+    "H-02": "Human accepts residual risks and explicitly authorizes concrete implementation scope",
+    "H-03": "Human per-batch approval before legacy deletion (one per batch; not blanket)"
+  },
+  "authorization_dependencies": {
+    "all_stage_I_require": [
+      "H-01",
+      "H-02"
+    ],
+    "legacy_deletion_task_ids": [
+      "T02-05",
+      "T03-10",
+      "T04-02",
+      "T04-03",
+      "T04-04",
+      "T04-05",
+      "T04-06",
+      "T04-07",
+      "T04-08",
+      "T04-09"
+    ],
+    "legacy_deletion_additional_require": [
+      "H-03"
+    ]
+  },
   "prohibited_now": [
     "any C3/C4 source edit",
     "any Batch A–E",
@@ -96,16 +122,20 @@
       "pass": true
     },
     {
-      "assertion": "no Stage I/H task executed in this phase",
-      "pass": true,
-      "detail": "only planning documents produced"
-    },
-    {
-      "assertion": "Stage H decisions listed and not inferred",
+      "assertion": "all Stage I tasks depend on H-01 and H-02",
       "pass": true
     },
     {
-      "assertion": "all Stage I implementation tasks require Human authorization before execution",
+      "assertion": "all legacy deletion tasks depend on H-03",
+      "pass": true
+    },
+    {
+      "assertion": "no Stage I/H task executed in this phase",
+      "pass": true,
+      "detail": "only planning documents produced; all task statuses PLANNED"
+    },
+    {
+      "assertion": "Stage R read-only test tasks T06-11/T06-12 in Stage R and roadmap read_only=true/no source change/no human auth",
       "pass": true
     }
   ],
