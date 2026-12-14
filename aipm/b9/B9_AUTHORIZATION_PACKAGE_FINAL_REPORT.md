@@ -7,7 +7,7 @@
 | Change ID | `M2.1-CHG-20261214-01-ADR064` |
 | ADR-064 | 1.0.0 |
 | Manifest | 1.2.6 |
-| 状态 | **SELF_REVIEW_PASS（包）；R-19 已接受；正式落地 PENDING / NOT AUTHORIZED** |
+| 状态 | **SELF_REVIEW_PASS（包）；R-19 已接受；R-23 PENDING；正式落地 PENDING / NOT AUTHORIZED** |
 
 ---
 
@@ -67,19 +67,26 @@
 ## 5. L0/L1 正式落地
 
 - L0/L1 从 staging 写入正式路径；`pre=ABSENT`。
-- temp 写 → fsync → 读 temp 计算 expected_post_hash → journal fsync → `os.replace` → parent fsync → final hash == expected → journal verified。
+- temp 写 → fsync → 同一 FD 重读/hash → fsync(journal_fd) → CREATE `renamex_np RENAME_EXCL`（fallback link + unlink temp）/ UPDATE `os.replace` → parent fsync → final hash == expected → journal verified → fsync(journal_fd)。
 - L1 必须引用 L0 final hash。
 - L0 已落地、L1 未落地 = `PARTIAL`；CREATE 不自动回滚；UPDATE 仅在经校验 backup + Human 授权后 ROLLED_BACK；未知外部 hash `BLOCKED`。
 - **LANDED 要求 L0–L4 五份正式文件全部存在且 hash 链通过；staging 不算。**
 
 ## 5.1 Filesystem durability / journal
 
-- replace 前：temp fsync → 读 temp 计算完整 `expected_post_hash` → 验证 staging → journal intent（含 operation/pre_state/pre_hash/expected/temp identity）→ fsync journal+dir。
+**Journal durability rule**：
+
+- journal 首次创建：`fsync(journal_fd)` + `fsync(journal_parent_dir)`。
+- 后续 record append：`fsync(journal_fd)`；仅在 journal rename/rotate/unlink 或目录项变化时再 `fsync(parent)`。
+- `INTENT_PERSISTED`、`BACKUP_VERIFIED`、`POST_VERIFIED`、`VERIFIED` 均须 `fsync(journal_fd)` 后才算持久化。
+- 任一 journal fsync 失败：STOP；不得继续 no-replace/replace。
+
+- replace 前：temp fsync → 读 temp 计算完整 `expected_post_hash` → 验证 staging → journal intent（含 operation/pre_state/pre_hash/expected/temp identity）→ fsync(journal_fd)（仅首次创建另 fsync parent）。
 - UPDATE：backup → fsync → fsync parent → 重读 backup == 完整 pre_hash → journal BACKUP_VERIFIED → fsync。
 - replace 前复核 target；CREATE 使用 `renamex_np(RENAME_EXCL)`（失败回退 `link`；EEXIST STOP；均不可用 BLOCKED），UPDATE 使用 `os.replace`。
-- replace 后：parent fsync → final hash == expected_post_hash → post-evidence fsync → verified journal fsync。
+- replace 后：parent fsync → final hash == expected_post_hash → post-evidence fsync → verified fsync(journal_fd)。
 - 不得 replace 后才首次计算 expected_post_hash；多文件不是原子事务。
-- R-23：同 inode/size 不保证 temp 内容不变；最终 hash 不匹配/无法证明归属 -> BLOCKED。
+- R-23：同 inode/size 不保证 temp 内容不变；R-23 Human acceptance **PENDING**；CREATE 必须在同一 temp FD 重读/hash，不匹配 STOP；最终 hash 不匹配/无法证明归属 -> BLOCKED。
 - macOS 实测 RENAME_EXCL=4 与 link 对已存在目标 EEXIST；os.replace 会覆盖（仅 UPDATE）。
 - 无法证明归属或未知 hash：BLOCKED；不得仅凭存在删除 CREATE final。
 
@@ -154,10 +161,10 @@ journal_state, execution_state, timestamp
 
 | 文件 | 字节 | SHA-256 | URL |
 | --- | ---: | --- | --- |
-| 授权包 | 10,389 | `74c0604a95b13361f440cdb181bd178c7efddd1e2fe13ad85e39da123218d82e` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@4d2b14a4777e040ede95a4ce5b9903d9356cf789/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
-| 预检矩阵 | 7,095 | `ca8ff451dd43a297aefc000664cfa4aec86565d19761dbc8a37833f05849350f` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@74047d019a8e00b7167d8324f5619207bad7c1c2/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
-| STOP/恢复方案 | 10,371 | `9ac853bc2f3416e7c1032d5a6f59d0a5ec5e431e65ea4ed6ee24e9ca3f30b569` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@93758be88e406d1e038b2a3ed65bb625b4c03275/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
-| 执行计划（支持文件） | 11,230 | `1a5c04644891ef64e010156b01919d109b2ba28901966c283e78f8627f0c6aff` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@1808297cc821848fdbd16ab22868f4c5464c6cba/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
+| 授权包 | 11,546 | `4877773fef03fe78c94d86212875169d514721f2a0f01c079d53fb43c64285e2` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@f4681bc5a3ff9f78fa66149bc32825167980b2fc/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
+| 预检矩阵 | 7,963 | `5f5e2e2b0411090f6f4cd32321fea544b82c6b6de983417e79840330f979cc8b` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@8ccbfdf27031026cc9822442a330a515cdb22f30/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
+| STOP/恢复方案 | 11,117 | `206d33184917b0e8d3f40c34a962933f8b8826a930ca66b144940f36acb05e7b` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@7d1f263badc99d06b3c5b3a2158c3d2aaf053965/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
+| 执行计划（支持文件） | 11,973 | `4a02bc65533c05a727efa89757785f44c42af4018962f918b743dbbf5a0628e8` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@2b5c052980c3a34849456d3ae5568b03028f2d9c/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
 | 本报告 | — | — | 见最终交付记录（外部） |
 
 ## 10.1 本次引用修正
@@ -168,7 +175,9 @@ journal_state, execution_state, timestamp
 ## 11. 状态
 
 - 准备包：**SELF_REVIEW_PASS**
+- Precheck：**FAIL — R-23 PENDING HUMAN RISK ACCEPTANCE**
 - R-19：**ACCEPTED（2026-12-14；风险未消除）**
+- R-23：**PENDING HUMAN RISK ACCEPTANCE**
 - 执行：**PENDING HUMAN FINAL APPROVAL / NOT AUTHORIZED**
 - 是否满足提交 ChatGPT 独立审查：**YES**
 - 是否允许正式落地：**NO — 等待 Human 最终写入授权**
