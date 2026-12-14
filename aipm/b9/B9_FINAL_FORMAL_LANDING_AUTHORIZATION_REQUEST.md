@@ -20,11 +20,11 @@
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `74c0604a95b13361f440cdb181bd178c7efddd1e2fe13ad85e39da123218d82e` |
-| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `ca8ff451dd43a297aefc000664cfa4aec86565d19761dbc8a37833f05849350f` |
-| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `9ac853bc2f3416e7c1032d5a6f59d0a5ec5e431e65ea4ed6ee24e9ca3f30b569` |
-| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `1a5c04644891ef64e010156b01919d109b2ba28901966c283e78f8627f0c6aff` |
-| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `efdb5637b01a6ac68d0e58649331952977dbc37120a03a202f6d9a2fd6e7799a` |
+| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `4877773fef03fe78c94d86212875169d514721f2a0f01c079d53fb43c64285e2` |
+| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `5f5e2e2b0411090f6f4cd32321fea544b82c6b6de983417e79840330f979cc8b` |
+| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `206d33184917b0e8d3f40c34a962933f8b8826a930ca66b144940f36acb05e7b` |
+| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `4a02bc65533c05a727efa89757785f44c42af4018962f918b743dbbf5a0628e8` |
+| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `7f5fd23e62ce0926331a5200e26554c620d7fa7d7c9ae0a043e3e78f8a9f2139` |
 
 修复前的历史版本中的 `R-19 NOT ACCEPTED` 仅作为历史；修复后的五份文件与本请求均记录 2026-12-14 Human 的 R-19 接受决定。其他规则/路径/版本继续沿用。
 
@@ -39,6 +39,7 @@
 | L0–L4 五层正式文件路径 | **APPROVED** |
 | ADR Index #16 历史索引保留方案 | **APPROVED** |
 | R-19 residual risk acceptance | **ACCEPTED（Human 2026-12-14；残余不消除）** |
+| R-23 temp content residual risk acceptance | **PENDING HUMAN RISK ACCEPTANCE** |
 | B9 formal landing write authorization | **PENDING HUMAN FINAL APPROVAL** |
 | A1.1 implementation authorization | **NOT AUTHORIZED** |
 | M2.1 freeze baseline | **UNCHANGED** |
@@ -54,6 +55,21 @@
   3. 外部修改仍可能发生；现有机制只能检测、停止、保留证据并交由 Human 处理，不能彻底消除竞态。
 - 该接受不等于风险被消除，也不等于正式落地已获授权。
 - 正式写入仍必须满足本请求的 Precheck、Durability、STOP 和最终授权条件。
+
+## 2.1 R-23 Human Risk Acceptance Gate
+
+- R-23 性质：同用户/root 仍可能在 hash 计算后修改 temp；保持 temp FD、同 FD 重读、最终 hash 只能检测，不能绝对阻止。
+- 检测到 temp/final hash 与 expected_post_hash 不匹配：必须 STOP/BLOCKED。
+- 接受 R-23 不代表风险消失。
+- 接受 R-23 不代表批准 B9 正式落地。
+- 未获得 Human 明确接受：**Precheck 必须 FAIL，正式落地不得开始。**
+- 当前状态：**PENDING HUMAN RISK ACCEPTANCE**（不得预填为接受）。
+
+```text
+[ ] I accept R-23 temp-content residual risk.
+[ ] I do not accept R-23 temp-content residual risk.
+Human: ____________________  Date: ____________________
+```
 
 ## 3. 正式落地文件清单
 
@@ -107,6 +123,13 @@ L0→L4, L1→L4, L2→L4, L3→L4
 
 ## 5. Durability / Journal 顺序
 
+**Journal durability rule**：
+
+- journal 首次创建：`fsync(journal_fd)` + `fsync(journal_parent_dir)`。
+- 后续 record append：`fsync(journal_fd)`；仅在 journal rename/rotate/unlink 或目录项变化时再 `fsync(parent)`。
+- `INTENT_PERSISTED`、`BACKUP_VERIFIED`、`POST_VERIFIED`、`VERIFIED` 均须 `fsync(journal_fd)` 后才算持久化。
+- 任一 journal fsync 失败：STOP；不得继续 no-replace/replace。
+
 ### 5.1 Journal intent（replace 前必须持久化）
 
 ```text
@@ -123,12 +146,12 @@ journal_state, execution_state, timestamp
 1. 预检 target：CREATE 必须 ABSENT；UPDATE 完整 SHA-256 必须等于 `pre_hash`。
 2. temp 写入 → `fsync(temp_fd)`。
 3. 读 temp 精确字节，计算完整 SHA-256，验证等于 staging hash；该值 = `expected_post_hash`。
-4. journal `INTENT_PERSISTED`，写入全部字段和 expected_post_hash；`fsync(journal)` + `fsync(journal_parent_dir)`。
-5. UPDATE：backup → `fsync(backup)` + `fsync(backup_parent_dir)` → 重读 backup，SHA-256 == `pre_hash` → journal `BACKUP_VERIFIED` + backup hash → fsync journal/dir。
+4. journal `INTENT_PERSISTED`，写入全部字段和 expected_post_hash；`fsync(journal_fd)`（仅首次创建 journal 时另 `fsync(journal_parent_dir)`）。
+5. UPDATE：backup → `fsync(backup)` + `fsync(backup_parent_dir)` → 重读 backup，SHA-256 == `pre_hash` → journal `BACKUP_VERIFIED` + backup hash → fsync(journal_fd)（仅目录项变化时 fsync parent）。
 6. replace 前复核 target：CREATE 仍 ABSENT；UPDATE 仍等于 `pre_hash`；不匹配 STOP。
 7. 仅第 4–6 步全部成功后才写入：**CREATE 用 `renamex_np(temp, final, RENAME_EXCL)`（失败回退 `link`）；UPDATE 用 `os.replace`**。
 8. `fsync(final_parent_dir)`；读 final，SHA-256 == `expected_post_hash`。
-9. post-evidence fsync；journal `POST_VERIFIED`/`VERIFIED` fsync。
+9. post-evidence fsync；journal `POST_VERIFIED`/`VERIFIED` → fsync(journal_fd)。
 
 **不得在 replace 后才首次计算/持久化 expected_post_hash。多文件不是单一原子事务。**
 
@@ -205,6 +228,7 @@ PREPARED → ABORTED
 
 - [ ] Human 已批准 B9 规则/Change ID/ADR 1.0.0/Manifest 1.2.6/五层路径/ADR 索引方案。
 - [ ] R-19 Human 接受已记录（2026-12-14）；仍理解风险未消除。
+- [ ] R-23 Human 风险接受已明确记录；未记录则 Precheck FAIL。
 - [ ] 候选源完整 hash：`22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f`。
 - [ ] L0/L1/L4：ABSENT。
 - [ ] L2 pre：`71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3`。
@@ -256,8 +280,10 @@ Scope: L0–L4 only; no A1.1; no ADR-065/ISOLATION changes; no baseline change.
 ## 11. Request Status
 
 - 审议材料：**SELF_REVIEW_PASS**
+- Precheck：**FAIL — R-23 PENDING HUMAN RISK ACCEPTANCE**
 - R-19：**ACCEPTED（Human 2026-12-14；残余未消除）**
-- B9 formal landing：**PENDING HUMAN FINAL APPROVAL**
+- R-23：**PENDING HUMAN RISK ACCEPTANCE**
+- B9 formal landing：**PENDING HUMAN FINAL APPROVAL / NOT AUTHORIZED**
 - A1.1：**NOT AUTHORIZED**
 - M2.1 baseline：**UNCHANGED**
 - 本文件不是正式批准、不是 L0–L4 文件、不是正式落地记录。
