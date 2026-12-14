@@ -61,13 +61,15 @@ L0→L4, L1→L4, L2→L4, L3→L4
 
 ## 3.1 Durability / Journal 验收
 
-- os.replace 前 journal intent 必须包含：change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity；UPDATE 还含 backup_path；backup_hash 在 BACKUP_VERIFIED 时写入。
-- temp fsync → 读 temp 计算完整 expected_post_hash → journal intent → fsync journal+dir → backup 生成/fsync/重读验证（UPDATE）→ replace 前复核 target → 才 replace。
+- CREATE no-replace/UPDATE os.replace 前 journal intent 必须包含：change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity；UPDATE 还含 backup_path；backup_hash 在 BACKUP_VERIFIED 时写入。
+- temp fsync → 同 FD 读 temp 计算 expected_post_hash → journal intent → fsync journal+dir → backup 生成/fsync/重读验证（UPDATE）→ target 复核 → CREATE `renamex_np RENAME_EXCL`（fallback link；EEXIST STOP；不可用 BLOCKED）/ UPDATE os.replace。
 - replace 后 parent fsync → final hash == expected_post_hash → post-evidence fsync → verified journal fsync。
 - 任一 fsync/replace/post-hash/backup 验证失败 = STOP（PARTIAL/BLOCKED）。
 - 不得在 replace 后才首次计算 expected_post_hash；其完整值必须在 replace 前写入并 fsync journal。
 - 多文件不是原子事务。
 - 无法证明文件归属 = BLOCKED，不得自动删除/覆盖。
+- CREATE no-replace：macOS 实测 RENAME_EXCL=4 与 link 均 EEXIST；不得用 os.replace 降级。
+- temp 同 inode/size 不保证内容不变（R-23）；保持 FD 并重读 hash。
 
 Journal 字段统一为：
 
