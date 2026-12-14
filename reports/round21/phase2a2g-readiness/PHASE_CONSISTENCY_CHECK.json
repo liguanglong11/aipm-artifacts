@@ -1,13 +1,14 @@
 {
   "phase": "Round 21 Phase 2A.2G",
-  "checked_at": "2026-12-14T18:39:48+0800",
+  "version": "v1.1",
+  "checked_at": "2026-12-14T18:45:00+0800",
   "checks": [
     {
       "check": "all 8 primary manifest entries exist and bytes/sha match",
       "pass": true
     },
     {
-      "check": "manifest phase 2A.2G and counts",
+      "check": "manifest phase 2A.2G and counts/version v1.1",
       "pass": true
     },
     {
@@ -16,6 +17,10 @@
     },
     {
       "check": "reports/docs mention 2A.2G",
+      "pass": true
+    },
+    {
+      "check": "report version == manifest version (v1.1)",
       "pass": true
     },
     {
@@ -44,5 +49,7 @@
     }
   ],
   "errors": [],
-  "note": "manifest verified before this file was appended; final manifest includes this file"
+  "note": "manifest verified before this file was appended; final manifest includes this file",
+  "report_version": "v1.1",
+  "manifest_version": "v1.1"
 }
