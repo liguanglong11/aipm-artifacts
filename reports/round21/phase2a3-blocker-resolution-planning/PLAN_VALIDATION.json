@@ -1,5 +1,5 @@
 {
-  "phase": "Round 21 Phase 2A.3",
+  "phase": "Round 21 Phase 2A.3A",
   "checks": [
     {
       "check": "52 unique task ids",
@@ -7,81 +7,103 @@
       "detail": ""
     },
     {
-      "check": "all BLK-01..06 have tasks",
+      "check": "all tasks status PLANNED",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "all tasks have required fields",
+      "check": "all tasks have one valid stage",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "all task stages R/H/I",
+      "check": "DAG acyclic and deps exist",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "all task statuses PLANNED",
+      "check": "counts 52 nodes / 256 edges / 52 topo / stages 9-3-40",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "deps all valid, no cycles",
+      "check": "all 40 Stage I tasks depend on H-01 and H-02",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "stage counts = R7/H3/I42",
+      "check": "all legacy deletion tasks depend H-03",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "site matrix 70 unique ids all mapped to existing tasks",
+      "check": "T06-11/T06-12 Stage R",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "site unresolved totals 447, planned slots 490",
+      "check": "roadmap TG-11/TG-12 read-only flags consistent",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "all 70 sites current NOT_READY/BLOCKED",
+      "check": "auth matrix stage lists match graph",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "13 test groups, required fields present",
+      "check": "70 site matrix unchanged and covered",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "authorization stages cover all tasks",
+      "check": "70 site readiness unchanged",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "all Stage I tasks exist and not marked executed",
+      "check": "all 52 tasks still present and original ids",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "no Stage I/H task executed this phase",
+      "check": "red team states 256 edges/stages consistent",
       "pass": true,
       "detail": ""
     }
   ],
   "errors": [],
   "summary": {
-    "tasks": 52,
+    "nodes": 52,
+    "edges": 256,
     "stage_counts": {
-      "Stage R": 7,
+      "Stage R": 9,
       "Stage H": 3,
-      "Stage I": 42
+      "Stage I": 40
     },
-    "edges": 167,
-    "site_matrix": 70,
-    "test_groups": 13
-  }
+    "topological_order": 52,
+    "ready_now_stage_R": [
+      "T01-01",
+      "T02-01",
+      "T03-01",
+      "T04-01",
+      "T04-10",
+      "T05-07",
+      "T06-11",
+      "T06-12"
+    ],
+    "legacy_deletion_tasks": [
+      "T02-05",
+      "T03-10",
+      "T04-02",
+      "T04-03",
+      "T04-04",
+      "T04-05",
+      "T04-06",
+      "T04-07",
+      "T04-08",
+      "T04-09"
+    ]
+  },
+  "note": "R1 authorization closure: every Stage I depends H-01,H-02; legacy deletion tasks additionally H-03. R2 T06-11/T06-12 Stage R read-only. R3 edge count 256."
 }
