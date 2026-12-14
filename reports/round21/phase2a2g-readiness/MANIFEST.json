@@ -1,14 +1,14 @@
 {
   "phase": "Round 21 Phase 2A.2G",
   "version": "v1.1",
-  "created": "2026-12-14T18:39:48+0800",
+  "created": "2026-12-14T18:45:00+0800",
   "check_count": 17,
   "adversarial_count": 42,
   "files": [
     {
       "name": "SEMANTIC_BINDING_CLOSURE_REPORT.md",
       "bytes": 4280,
-      "sha256": "136f1cc800d48fc8a8f0d69920a5e6ddebe4b9707ed507d1bfb89f9e6820ab4c"
+      "sha256": "219703c48e6863d0667537f320ec996531daa02ff8abbd058eb737eac6913a98"
     },
     {
       "name": "UPDATED_SEMANTIC_EVIDENCE_SPEC.md",
@@ -47,8 +47,8 @@
     },
     {
       "name": "PHASE_CONSISTENCY_CHECK.json",
-      "bytes": 1059,
-      "sha256": "fa7326ade013824e00139f4e6dae5b8d210fd1b46578ae637418c1b43c97ed14"
+      "bytes": 1243,
+      "sha256": "e29eb0e99ffb9da6c8a85529ea063ff88edaac774bd95ac12c9bb1f6c9712538"
     }
   ]
 }
