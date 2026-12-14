@@ -1,0 +1,166 @@
+{
+  "phase": "Round 21 Phase 2A.2D",
+  "checks": [
+    {
+      "check": "70 unique source_ids",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "7 validation statuses present each",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "validation domain valid",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all validation PLANNED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all independent NOT_STARTED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all 70 NOT_READY",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all 70 BLOCKED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all human NOT GRANTED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "no ALLOWED/DELETE_ALLOWED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "derived matches stored",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "10 adversarial tests pass",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "fully_verified_sites=0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "sites_with_at_least_one_verified_field=12",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all seven validation keys participate",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "errors": [],
+  "adversarial_tests": [
+    {
+      "test": "T1 all pass + acceptance + human grant",
+      "pass": true,
+      "indep": "PASSED",
+      "readiness": "READY",
+      "gate": "ALLOWED"
+    },
+    {
+      "test": "T2 any PLANNED",
+      "pass": true,
+      "indep": "NOT_STARTED",
+      "readiness": "NOT_READY",
+      "gate": "BLOCKED"
+    },
+    {
+      "test": "T3 any FAILED",
+      "pass": true,
+      "indep": "FAILED",
+      "readiness": "NOT_READY",
+      "gate": "BLOCKED"
+    },
+    {
+      "test": "T4 any validation missing",
+      "pass": true,
+      "indep": "NOT_STARTED",
+      "readiness": "NOT_READY",
+      "gate": "BLOCKED"
+    },
+    {
+      "test": "T5 PASSED no evidence",
+      "pass": true,
+      "indep": "NOT_STARTED",
+      "readiness": "NOT_READY",
+      "gate": "BLOCKED"
+    },
+    {
+      "test": "T6 NA no reason",
+      "pass": true,
+      "indep": "NOT_STARTED",
+      "readiness": "NOT_READY",
+      "gate": "BLOCKED"
+    },
+    {
+      "test": "T7 manual independent PASSED rejected",
+      "pass": true,
+      "indep": "NOT_STARTED",
+      "readiness": "NOT_READY",
+      "gate": "BLOCKED"
+    },
+    {
+      "test": "T8 human NOT GRANTED",
+      "pass": true,
+      "indep": "PASSED",
+      "readiness": "NOT_READY",
+      "gate": "BLOCKED"
+    },
+    {
+      "test": "T9 batch local cannot override global",
+      "pass": true,
+      "indep": "NOT_STARTED",
+      "readiness": "NOT_READY",
+      "gate": "BLOCKED"
+    },
+    {
+      "test": "T10 JSON/human status consistent",
+      "pass": true,
+      "indep": "NOT_STARTED",
+      "readiness": "NOT_READY",
+      "gate": "BLOCKED"
+    }
+  ],
+  "status_counts": {
+    "site_readiness": {
+      "NOT_READY": 70
+    },
+    "legacy_deletion_gate": {
+      "BLOCKED": 70
+    },
+    "independent_acceptance": {
+      "NOT_STARTED": 70
+    },
+    "human_authorization": {
+      "NOT GRANTED": 70
+    }
+  },
+  "terminology": {
+    "sites_with_at_least_one_verified_field": 12,
+    "fully_verified_sites": 0
+  }
+}
