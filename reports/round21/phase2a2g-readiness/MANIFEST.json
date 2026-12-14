@@ -1,0 +1,49 @@
+{
+  "phase": "Round 21 Phase 2A.2G",
+  "version": "v1.0",
+  "created": "2026-12-14T18:34:09+0800",
+  "check_count": 17,
+  "adversarial_count": 42,
+  "files": [
+    {
+      "name": "SEMANTIC_BINDING_CLOSURE_REPORT.md",
+      "bytes": 3251,
+      "sha256": "20dd3ec5dc868625e35aad569547cb00eaf45b0b36bb533191f45fa609563e44"
+    },
+    {
+      "name": "UPDATED_SEMANTIC_EVIDENCE_SPEC.md",
+      "bytes": 1810,
+      "sha256": "c24737a84170e5f318a161c3d3830cb113f8a18b327140a4f45e01791ca567ee"
+    },
+    {
+      "name": "GATE_HARNESS.py",
+      "bytes": 5509,
+      "sha256": "0083dd7a149791451281244f0241cd9242e63d24b2976106682fe250115adf38"
+    },
+    {
+      "name": "GATE_LOGIC_TEST_RESULTS.json",
+      "bytes": 6097,
+      "sha256": "607d0fb27027c93319854aaff0945b233996556c1e8429288dfd817687e4ac0e"
+    },
+    {
+      "name": "MECHANICAL_VALIDATION.json",
+      "bytes": 6355,
+      "sha256": "d48efc53fd61edd8b2437c1253601afbd670e8e462ae57befd020a8f6b378f10"
+    },
+    {
+      "name": "UPDATED_TEST_GATE_MATRIX.json",
+      "bytes": 449499,
+      "sha256": "7c205a24dcd1e1f274dd0f3f94ffbbf3339c76a5b5a2c0520025138b1af9873c"
+    },
+    {
+      "name": "TEST_AND_ADVERSARIAL_REPORT.md",
+      "bytes": 726,
+      "sha256": "99e4daaa9df96670e47661a2e44386ffdbde483dada3939912306416cebe12bf"
+    },
+    {
+      "name": "RED_TEAM_REPORT.md",
+      "bytes": 775,
+      "sha256": "6bc9e3a74611d755287e6b82f20d95861f86ca83fea7290d17d6e709658bf48c"
+    }
+  ]
+}
