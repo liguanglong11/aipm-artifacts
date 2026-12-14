@@ -72,7 +72,7 @@
 - 预检 target ABSENT；temp 写 → fsync(temp) → 读 temp 计算完整 SHA-256 = expected_post_hash；验证 staging hash。
 - journal intent：operation=CREATE、pre_state=ABSENT、target、expected_post_hash、temp_path/temp_identity、layer/change_id；fsync journal+dir。
 - replace 前再次确认 target ABSENT；否则 STOP。
-- **CREATE no-replace**：`renamex_np(temp, final, RENAME_EXCL)`；失败回退 `link`；EEXIST STOP；均不可用 BLOCKED；不得降级 os.replace。
+- **CREATE no-replace**：`renamex_np(temp, final, RENAME_EXCL)`；EEXIST STOP；ENOTSUP/EINVAL 回退 `link` → fsync parent → unlink(temp) → fsync parent；两者失败/不可用 BLOCKED；不得降级 os.replace。
 - fsync(parent dir) → final hash == expected_post_hash → post-evidence fsync → journal POST_VERIFIED/VERIFIED fsync。
 - 失败：PARTIAL/BLOCKED；不自动删除 final。
 
@@ -112,12 +112,12 @@
 change_id, layer, operation, target_path
 pre_state (ABSENT|PRESENT), pre_hash (ABSENT|full 64)
 staging_hash (full 64), expected_post_hash (full 64)
-temp_path, temp_identity (dev/ino/size + content hash + open FD)
+temp_path, temp_identity (dev/ino/size + content hash; open FD held in-process, not journaled)
 backup_path (UPDATE; backup_hash at BACKUP_VERIFIED)
 journal_state, execution_state, timestamp
 ```
 
-## 9. LANDED 必要条件## 9. LANDED 必要条件
+## 9. LANDED 必要条件
 
 `LANDED` 必须同时满足：
 
@@ -145,20 +145,21 @@ journal_state, execution_state, timestamp
 | `BLOCKED` | 无法安全恢复/校验 | Human |
 | `ABORTED` | 未写正式文件 | 结束 |
 
-## 9.0 macOS CREATE no-replace evidence
+## 10.1 macOS CREATE no-replace evidence
 
 - 实测 macOS 27.0.1：`renamex_np(..., RENAME_EXCL=4)` 对已存在目标 EEXIST；`os.link` 对已存在目标 EEXIST；`os.replace` 会覆盖（仅 UPDATE）。
+- CREATE 在 no-replace 前从同一 FD 重读 hash；若 != expected_post_hash，STOP，不得 no-replace。
 - CREATE 使用 renamex_np；ENOTSUP/EINVAL 回退 link；两者不可用/失败 -> BLOCKED。
 - temp 与 final 同目录/同 FS；temp 保持 FD；R-23 内容不可变残余。
 
-## 9.1 Durability / R-19 gate
+## 10.2 Durability / R-19 gate
 
 - journal intent/evidence/verified 顺序执行并 fsync 文件+父目录；失败 STOP。
 - R-19 已由 Human 于 2026-12-14 接受；风险未消除。
 - 正式写入仍 PENDING HUMAN FINAL APPROVAL。
 - 外部写入/未知 hash：停止、保留 evidence、交 Human。
 
-## 10.1 两套图
+## 10.3 两套图
 
 - **Primary Execution Sequence**：5 节点、4 边；只用于写入顺序。
 - **Complete Hash Reference DAG**：5 节点、10 边；用于 hash 验证。
@@ -192,7 +193,7 @@ L0 (ABSENT -> post)
 ## 13. 并发边界
 
 - `flock` 协作式；外部写者可能绕过。
-- 单文件 temp+fsync+`os.replace`；多文件非原子。
+- UPDATE：单文件 temp+fsync+`os.replace`；CREATE：no-replace renamex_np/link；多文件非原子。
 - hash 检查与 replace 之间竞态不可消除；R-19。
 - 冲突：停止、保留 evidence、`PARTIAL`；恢复不覆盖未知 hash。
 
