@@ -67,7 +67,7 @@
 ## 5. L0/L1 正式落地
 
 - L0/L1 从 staging 写入正式路径；`pre=ABSENT`。
-- temp 写 → fsync → 同一 FD 重读/hash → fsync(journal_fd) → CREATE `renamex_np RENAME_EXCL`（fallback link + unlink temp）/ UPDATE `os.replace` → parent fsync → final hash == expected → journal verified → fsync(journal_fd)。
+- temp 写 → fsync → 同一 FD 初始 hash → journal intent → fsync(journal_fd) → UPDATE backup → target precondition → **same-FD final reread/hash**（不匹配 STOP）→ CREATE `renamex_np RENAME_EXCL`（fallback link + unlink temp）/ UPDATE `os.replace` → parent fsync → final hash == expected → journal verified → fsync(journal_fd)。
 - L1 必须引用 L0 final hash。
 - L0 已落地、L1 未落地 = `PARTIAL`；CREATE 不自动回滚；UPDATE 仅在经校验 backup + Human 授权后 ROLLED_BACK；未知外部 hash `BLOCKED`。
 - **LANDED 要求 L0–L4 五份正式文件全部存在且 hash 链通过；staging 不算。**
@@ -83,7 +83,8 @@
 
 - replace 前：temp fsync → 读 temp 计算完整 `expected_post_hash` → 验证 staging → journal intent（含 operation/pre_state/pre_hash/expected/temp identity）→ fsync(journal_fd)（仅首次创建另 fsync parent）。
 - UPDATE：backup → fsync → fsync parent → 重读 backup == 完整 pre_hash → journal BACKUP_VERIFIED → fsync。
-- replace 前复核 target；CREATE 使用 `renamex_np(RENAME_EXCL)`（失败回退 `link`；EEXIST STOP；均不可用 BLOCKED），UPDATE 使用 `os.replace`。
+- replace 前复核 target；随后从同一 temp FD 再重读完整内容并计算 SHA-256，与 expected_post_hash 比较；不匹配 STOP/BLOCKED，不得 no-replace。
+- 仅复核通过后：CREATE 使用 `renamex_np(RENAME_EXCL)`（失败回退 `link`；EEXIST STOP；均不可用 BLOCKED），UPDATE 使用 `os.replace`。
 - replace 后：parent fsync → final hash == expected_post_hash → post-evidence fsync → verified fsync(journal_fd)。
 - 不得 replace 后才首次计算 expected_post_hash；多文件不是原子事务。
 - R-23：同 inode/size 不保证 temp 内容不变；R-23 Human acceptance **PENDING**；CREATE 必须在同一 temp FD 重读/hash，不匹配 STOP；最终 hash 不匹配/无法证明归属 -> BLOCKED。
@@ -174,7 +175,7 @@ journal_state, execution_state, timestamp
 | --- | ---: | --- | --- |
 | 授权包 | 11,854 | `afcacd71e9c2b1d83b6234cc6c5295015b229d0e05c5917169ff4faadc66ac3a` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@05a6b5809fd17309b1051171520bfb831de43c7c/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
 | 预检矩阵 | 8,118 | `d6153ac8d03a661e7b6752ceae7c643c59459e6fd4fe75cdd35cc53cf48ac8e7` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@c36e789e5b74db36034ce6b25808fd6b139b8d96/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
-| STOP/恢复方案 | 11,287 | `535953e65164c81a4fb5b116e97ecbbdcfab398c0c14984448d3181081ce6394` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@ad4e88d49e9e15721248d75c95e7723a76dd01ee/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
+| STOP/恢复方案 | 11,696 | `83a9e917a322fd8530309d9b0bb5c0ca1217cb09bbfadc89ffa5230222883dcc` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@a29dda579a6984ca61f9fa25a642047a5e2f4010/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
 | 执行计划（支持文件） | 12,557 | `1ac41d78a94cd6d4ad48ed65bbb4a81b6c51311af599138d3dd36ca2dd234336` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@8ee5e5865be3247813d416ea33e5d7eb3cc03101/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
 | 本报告 | — | — | 见最终交付记录（外部） |
 
