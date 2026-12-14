@@ -1,0 +1,147 @@
+{
+  "task_id": "T03-01",
+  "baseline": {
+    "commit": "3505ba5decc162772c4c05d6187683b39de81144",
+    "c4_sha256": "940d567394b91702dece35ec1b3834a6819afcea2ac4334a746b40d707181854"
+  },
+  "sites": [
+    {
+      "source_id": "S007",
+      "line": 742,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(e['intent']),'§51.2',op+'/intent')",
+      "source_section": "§51.2",
+      "field_list_label": "intent",
+      "input_projection": "project_ir line 476; join line 502",
+      "ir_record_origin": "§51.2 record site line 304",
+      "duplicate_detector_authoritative_51_2": true,
+      "ir_dups_detector": true,
+      "structured_candidates": [
+        "IR/duplicate line 731",
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 742)",
+      "double_risk": "possible structured double (IR/duplicate + IR/dup) plus legacy",
+      "expand_note": "§51.2 intent expanded at line 300 before records; expand lines 139-146",
+      "provenance": {
+        "line": 742,
+        "where": "verify_r21_c4.py"
+      }
+    },
+    {
+      "source_id": "S008",
+      "line": 743,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(e['onlysig']),'§51.2',op+'/onlysig')",
+      "source_section": "§51.2",
+      "field_list_label": "onlysig",
+      "input_projection": "project_ir line 477; join line 502",
+      "ir_record_origin": "§51.2 line 304",
+      "duplicate_detector_authoritative_51_2": true,
+      "ir_dups_detector": true,
+      "structured_candidates": [
+        "IR/duplicate line 731",
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 743)",
+      "double_risk": "possible structured double (IR/duplicate + IR/dup) plus legacy",
+      "expand_note": "§51.2 onlysig expanded at line 301",
+      "provenance": {
+        "line": 743,
+        "where": "verify_r21_c4.py"
+      }
+    },
+    {
+      "source_id": "S009",
+      "line": 745,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(' '.join(v['intent'])),'§43',op+'/intent')",
+      "source_section": "§43",
+      "field_list_label": "intent",
+      "input_projection": "project_ir line 484 (p43 list); call joins line 745",
+      "ir_record_origin": "§43 record append loop lines 336-374",
+      "duplicate_detector_authoritative_51_2": false,
+      "ir_dups_detector": true,
+      "structured_candidates": [
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 745)",
+      "double_risk": "IR/dup + legacy (no duplicates detector for §43); double risk exists with legacy",
+      "expand_note": "§43 records built lines 310-374",
+      "provenance": {
+        "line": 745,
+        "where": "verify_r21_c4.py"
+      }
+    },
+    {
+      "source_id": "S010",
+      "line": 746,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(' '.join(v['onlysig'])),'§43',op+'/onlysig')",
+      "source_section": "§43",
+      "field_list_label": "onlysig",
+      "input_projection": "project_ir line 485",
+      "ir_record_origin": "§43 lines 336-374",
+      "duplicate_detector_authoritative_51_2": false,
+      "ir_dups_detector": true,
+      "structured_candidates": [
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 746)",
+      "double_risk": "IR/dup + legacy (no duplicates detector for §43); double risk exists with legacy",
+      "expand_note": "§43 records built lines 310-374",
+      "provenance": {
+        "line": 746,
+        "where": "verify_r21_c4.py"
+      }
+    },
+    {
+      "source_id": "S011",
+      "line": 747,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(' '.join(v['forbidden'])),'§43',op+'/forbidden')",
+      "source_section": "§43",
+      "field_list_label": "forbidden",
+      "input_projection": "project_ir line 486",
+      "ir_record_origin": "§43 lines 336-374",
+      "duplicate_detector_authoritative_51_2": false,
+      "ir_dups_detector": true,
+      "structured_candidates": [
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 747)",
+      "double_risk": "IR/dup + legacy (no duplicates detector for §43); double risk exists with legacy",
+      "expand_note": "§43 records built lines 310-374",
+      "provenance": {
+        "line": 747,
+        "where": "verify_r21_c4.py"
+      }
+    },
+    {
+      "source_id": "S012",
+      "line": 749,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(e['forbidden']),'§51.2',op+'/forbidden')",
+      "source_section": "§51.2",
+      "field_list_label": "forbidden",
+      "input_projection": "project_ir line 478; join line 503",
+      "ir_record_origin": "§51.2 line 304",
+      "duplicate_detector_authoritative_51_2": true,
+      "ir_dups_detector": true,
+      "structured_candidates": [
+        "IR/duplicate line 731",
+        "IR/dup line 725"
+      ],
+      "legacy_output": "dup_report message (line 749)",
+      "double_risk": "possible structured double (IR/duplicate + IR/dup) plus legacy",
+      "expand_note": "§51.2 forbidden cell from record loop line 293-309",
+      "provenance": {
+        "line": 749,
+        "where": "verify_r21_c4.py"
+      }
+    }
+  ],
+  "detectors": {
+    "dup_report_definition": "line 118-123",
+    "duplicates_pre_dedup": "lines 431-439 (authoritative §51.2 only)",
+    "ir_dups": "lines 441-449 (all roles; includes section/role/condition/origin)",
+    "structured_IR_duplicate": "line 731",
+    "structured_IR_dup": "line 725",
+    "legacy_dup_report_sites": "lines 742,743,745,746,747,749"
+  },
+  "status": "TRACE_COMPLETED_READONLY; per-site behavior proof NOT executed; double-report and coverage remains UNKNOWN"
+}
