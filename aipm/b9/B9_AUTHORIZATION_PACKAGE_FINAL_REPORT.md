@@ -67,7 +67,7 @@
 ## 5. L0/L1 正式落地
 
 - L0/L1 从 staging 写入正式路径；`pre=ABSENT`。
-- temp 写 → fsync → 同一 FD 初始 hash → journal intent → fsync(journal_fd) → UPDATE backup → target precondition → **same-FD final reread/hash**（不匹配 STOP）→ CREATE `renamex_np RENAME_EXCL`（fallback link + unlink temp）/ UPDATE `os.replace` → parent fsync → final hash == expected → journal verified → fsync(journal_fd)。
+- temp 写 → fsync → 同一 FD 初始 hash → journal intent → fsync(journal_fd) → UPDATE backup → target precondition → **same-FD final reread/hash**（不匹配 → STOP/BLOCKED；禁止 CREATE no-replace 与 UPDATE os.replace）→ CREATE `renamex_np RENAME_EXCL`（fallback link + unlink temp）/ UPDATE `os.replace` → parent fsync → final hash == expected → journal verified → fsync(journal_fd)。
 - L1 必须引用 L0 final hash。
 - L0 已落地、L1 未落地 = `PARTIAL`；CREATE 不自动回滚；UPDATE 仅在经校验 backup + Human 授权后 ROLLED_BACK；未知外部 hash `BLOCKED`。
 - **LANDED 要求 L0–L4 五份正式文件全部存在且 hash 链通过；staging 不算。**
@@ -83,11 +83,11 @@
 
 - replace 前：temp fsync → 读 temp 计算完整 `expected_post_hash` → 验证 staging → journal intent（含 operation/pre_state/pre_hash/expected/temp identity）→ fsync(journal_fd)（仅首次创建另 fsync parent）。
 - UPDATE：backup → fsync → fsync parent → 重读 backup == 完整 pre_hash → journal BACKUP_VERIFIED → fsync。
-- replace 前复核 target；随后从同一 temp FD 再重读完整内容并计算 SHA-256，与 expected_post_hash 比较；不匹配 STOP/BLOCKED，不得 no-replace。
+- replace 前复核 target；随后从同一 temp FD 再重读完整内容并计算 SHA-256，与 expected_post_hash 比较；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 - 仅复核通过后：CREATE 使用 `renamex_np(RENAME_EXCL)`（失败回退 `link`；EEXIST STOP；均不可用 BLOCKED），UPDATE 使用 `os.replace`。
 - replace 后：parent fsync → final hash == expected_post_hash → post-evidence fsync → verified fsync(journal_fd)。
 - 不得 replace 后才首次计算 expected_post_hash；多文件不是原子事务。
-- R-23：同 inode/size 不保证 temp 内容不变；R-23 Human acceptance **PENDING**；CREATE 必须在同一 temp FD 重读/hash，不匹配 STOP；最终 hash 不匹配/无法证明归属 -> BLOCKED。
+- R-23：同 inode/size 不保证 temp 内容不变；R-23 Human acceptance **PENDING**；**CREATE 和 UPDATE** 均须在各自最终写入前从同一 temp FD 完整重读并 SHA-256 校验；失败/不匹配 → STOP/BLOCKED，禁止任何最终写入（CREATE no-replace 与 UPDATE os.replace）。这是检测措施，不消除 R-23 残余风险。
 - macOS 实测 RENAME_EXCL=4 与 link 对已存在目标 EEXIST；os.replace 会覆盖（仅 UPDATE）。
 - 无法证明归属或未知 hash：BLOCKED；不得仅凭存在删除 CREATE final。
 
@@ -155,10 +155,12 @@ journal_state, execution_state, timestamp
 | --- | --- |
 | 风险性质 | 同 inode/size 的 temp 内容可变；同用户/root 可在 hash 后改写 temp |
 | 当前状态 | **PENDING HUMAN RISK ACCEPTANCE**（R-23-v1） |
-| 缓解措施 | 保持同一 temp FD；no-replace 前同 FD 重读/hash；最终 final hash 校验；no-replace 防目标覆盖 |
-| 缓解限制 | FD 重读/最终 hash 只能检测，不能绝对阻止；inode/size 不保证内容不变 |
+| 缓解措施 | CREATE 和 UPDATE 均在各自最终写入前从同一 temp FD 完整重读并校验 SHA-256；CREATE no-replace 防目标覆盖；失败/不匹配 STOP/BLOCKED |
+| 缓解限制 | FD 重读/最终 hash 只能检测，不能绝对阻止；inode/size 不保证内容不变；不消除 R-23 |
 | Precheck FAIL 条件 | R-23 未接受、接受记录缺失/不可核验、或版本不匹配 R-23-v1 |
 | Human 决策 | **尚未完成**；不得预填接受 |
+
+Both CREATE and UPDATE require a final complete reread and SHA-256 verification from the same temp FD immediately before their respective final write operation. This is a detection measure only; it does not eliminate the residual R-23 risk.
 
 - D04/D19 有限身份/TOCTOU；
 - D13/D15 Sidecar 残余；
@@ -173,10 +175,10 @@ journal_state, execution_state, timestamp
 
 | 文件 | 字节 | SHA-256 | URL |
 | --- | ---: | --- | --- |
-| 授权包 | 11,854 | `afcacd71e9c2b1d83b6234cc6c5295015b229d0e05c5917169ff4faadc66ac3a` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@05a6b5809fd17309b1051171520bfb831de43c7c/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
-| 预检矩阵 | 8,118 | `d6153ac8d03a661e7b6752ceae7c643c59459e6fd4fe75cdd35cc53cf48ac8e7` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@c36e789e5b74db36034ce6b25808fd6b139b8d96/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
-| STOP/恢复方案 | 11,929 | `0999f09caca5517da854a3b05c28a204b6d696cff9171daf1a9baddc96c8b9e7` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@ee6eaed173843be12f9c37536b954e8d8220924d/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
-| 执行计划（支持文件） | 12,832 | `e4433814ce49da7987f2f8f401e70702e7c9ee7559c1567ba9795987a5881784` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@1647bcaf113a8582d64852643aac5a2e4e31abf4/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
+| 授权包 | 12,104 | `b5d4fc4b1ee03d326598ea47d25dedaf0f92cc84291841f2cf564f1116009911` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@ba68da328a7f4330e4ce505179bb5bc28da8d186/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
+| 预检矩阵 | 8,286 | `5ceb79d352cd9366ecb9faab28945ef1afe2d176aebc9b3d84fb1c8c1ffe8bdd` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@8efd6b6123244dac1e1b405525eeadaa4981e537/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
+| STOP/恢复方案 | 12,686 | `034595ad73578150ccca40432349d0e1375659ff662dc732ce7af1512dbc1e13` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@8cb991e33cda5dfbbfc8b26789be20e09f488377/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
+| 执行计划（支持文件） | 14,250 | `f89650a80c3e2824e67bcc059da5bffe8c3755f6c52355417ef84ae967cf830d` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@7af5b7058fcef6fff60b1fe9ac7116e50cc75bbe/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
 | 本报告 | — | — | 见最终交付记录（外部） |
 
 ## 10.1 本次引用修正
