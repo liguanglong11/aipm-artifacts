@@ -3,7 +3,7 @@
 **Status: SEMANTIC_BINDING_CLOSURE_PASS** (design + GATE_HARNESS fix + tests; no C3/C4 source change, no Batch, no legacy deletion, no implementation authorization)
 **Input baseline**: Phase 2A.2F commit b1f744a26965bba860aafac51815d067ef0bc12c (files reused; hashes matched 2A.2F)
 **Evidence fixture commit**: bc97d2e95c59be3e0ffc5bcaae4c651980fc56f3 (2A.2F evidence files)
-**Version**: v1.0 — 2026-12-14 18:34 +0800
+**Version**: v1.1 — 2026-12-14 18:34 +0800
 
 ## R16 — Strict record-level binding (fixed)
 
