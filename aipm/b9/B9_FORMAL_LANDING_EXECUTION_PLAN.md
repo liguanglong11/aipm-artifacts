@@ -29,7 +29,7 @@
 | L0–L4 五层正式文件路径 | **APPROVED** |
 | ADR Index #16 历史索引保留方案 | **APPROVED** |
 | R-19 residual risk acceptance | **ACCEPTED（2026-12-14；风险未消除）** |
-| R-23 temp content residual risk acceptance | **PENDING HUMAN RISK ACCEPTANCE** |
+| R-23 temp content residual risk acceptance | **ACCEPTED BY HUMAN — 2026-12-14 / RECORD_VERIFICATION_PENDING** |
 | B9 formal landing write authorization | **NOT AUTHORIZED** |
 | A1.1 implementation authorization | **NOT AUTHORIZED** |
 
@@ -56,7 +56,7 @@
 - 记录 Git HEAD `ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182`、branch、staged、6 diff、18 文件、freeze record hash。
 - 确认候选源 `docs/reviews/ADR_064_FINAL_REVISED_CANDIDATE.md`（19,776 bytes）的完整 SHA-256 `22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f` 与接受对象一致。
 - **R-23-v1 Human Acceptance 必须已记录且可核验**；缺失接受记录、无法核验、或接受记录与 R-23-v1 不匹配 → **STOP/ABORTED**；R-19 不得替代 R-23。
-- R-23 PENDING → Precheck FAIL，不得开始正式写入。
+- R-23 HUMAN_ACCEPTED / RECORD_VERIFICATION_PENDING → Precheck FAIL，不得开始正式写入。
 - 获取单写者锁（建议路径待批准）；失败 → `ABORTED`。
 - 若任一 L0/L1/L4 正式路径意外已存在 → `ABORTED`，不得覆盖。
 
@@ -170,6 +170,8 @@ journal_state, execution_state, timestamp
 - R-19 已由 Human 于 2026-12-14 接受；风险未消除。
 - 正式写入仍 PENDING HUMAN FINAL APPROVAL。
 - 外部写入/未知 hash：停止、保留 evidence、交 Human。
+
+**R-23-v1 Acceptance Record**: `aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md`；fixed commit `e9a4b3e044825a42266616f88cd71e42d96027e4`；URL https://github.com/liguanglong11/aipm-artifacts/blob/e9a4b3e044825a42266616f88cd71e42d96027e4/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md；SHA-256 `9538abebd9d4be460785b4ba678c14580039460fa61ad636b0227cadc1589628`；**ACCEPTED BY HUMAN — 2026-12-14**；verification **PENDING CHATGPT INDEPENDENT VERIFICATION**。
 
 ## 10.3 两套图
 
