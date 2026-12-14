@@ -19,7 +19,7 @@
 | `APPLYING` | 开始 L0 正式写入 | 是 | `LANDED`/`PARTIAL` |
 | `PARTIAL` | 部分正式文件写入/hash/顺序失败/外部变化 | 否 | `ROLLED_BACK`/`BLOCKED` |
 | `LANDED` | L0–L4 五份正式文件存在且 hash 链通过 | 否 | 结束 |
-| `ROLLED_BACK` | 恢复到 pre-hash 成功 | 否 | 结束 |
+| `ROLLED_BACK` | 仅 UPDATE 有经校验 backup 且 Human 授权恢复 | 否 | 结束 |
 | `BLOCKED` | 无法安全恢复/校验 | 否 | Human |
 | `ABORTED` | 未写正式文件 | 否 | 结束 |
 
@@ -110,7 +110,7 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 | 11 | backup 创建/验证失败 | intent | target=pre；backup 不完整 | 否 | 否 | STOP/BLOCKED |
 | 12 | journal/parent fsync 失败 | 无可靠新 intent | target=pre 或新 | 否 | 否 | STOP/BLOCKED |
 
-**禁止**：仅凭文件存在删除 CREATE final；自动覆盖未知 hash；把无法证明归属的状态标为 LANDED。
+**禁止**：仅凭文件存在删除 CREATE final；自动覆盖未知 hash；无法证明归属时自动恢复；把无法证明归属的状态标为 LANDED。
 
 ## 4. PARTIAL 场景
 
@@ -126,13 +126,12 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 ### 4.2 L2 失败
 
 - L0/L1 成功；L2 可能已写入或未写入。
-- 若 L2 当前 hash == L2 post：恢复 L2 备份；
-- 否则 `BLOCKED`；不得用旧 Candidate 覆盖未知内容。
+- L2 不自动恢复/删除：即使当前 hash == expected_post_hash，也只有 Human 授权且 backup/evidence 可证时才可恢复；否则 `BLOCKED`。
+- 不得用旧 Candidate 覆盖未知内容。
 
 ### 4.3 L3/L4 失败
 
-- 逆序检查；只恢复当前 hash == 本次 post 的文件；
-- pre_hash/未知外部 hash 不覆盖；保留 evidence；`BLOCKED`。
+- 不自动删除/覆盖/回滚 final；保留 evidence；无法证明归属时 `BLOCKED`/Human。
 - L4 未完成不得称 LANDED。
 
 ## 5. 回滚规则
@@ -144,28 +143,27 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
    - 其他：外部/未知，**不覆盖**；保留 evidence；`BLOCKED`。
 3. 不在无 Human 授权时自动删除/回滚 final；只有 Human 明确授权且 backup/evidence 可证时才可恢复。
 4. 校验 pre_hash；18/记录/索引不变。
-5. 成功 `ROLLED_BACK`（仅 Human 授权恢复）；失败 `BLOCKED`。
+5. `ROLLED_BACK` 仅适用于 UPDATE 且有经校验 backup、并获 Human 明确授权；CREATE 不自动删除/回滚，保持 `BLOCKED`/Human。
 6. 不自动重试；需 Human 授权。
 
 ## 6. STOP CONDITIONS
 
 | 条件 | 状态 | 动作 |
 | --- | --- | --- |
-| L0/L1/L4 路径已存在 | `ABORTED` | 不覆盖 |
-| L2 pre != 71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3 | `ABORTED` | 停止 |
-| L3 pre != b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a | `ABORTED` | 停止 |
+| L0/L1/L4 路径已存在 | `ABORTED`（未写前）/`PARTIAL`（序列中） | 不覆盖 |
+| L2/L3 pre 不匹配（已在序列中） | `PARTIAL`/`BLOCKED` | 停止，不覆盖 |
 | L0/L1/L2/L3/L4 post 不匹配 | `PARTIAL` | 停止/恢复 |
 | 外部写入/锁冲突/未知 hash | `PARTIAL`/`BLOCKED` | 保留 evidence |
 | 18 冻结/记录/索引变化 | `BLOCKED` | 停止 |
 | Manifest/ADR 引用不匹配 | `BLOCKED` | 停止 |
-| 权限/沙箱拒绝 | `ABORTED` | 停止 |
+| 权限/沙箱拒绝 | `ABORTED`（未写前）/`PARTIAL`/`BLOCKED` | 停止 |
 | fsync/replace/parent fsync 失败 | `PARTIAL` | 恢复/ BLOCKED |
 | R-19 接受缺失 | `ABORTED` | 不写入 |
 | 恢复无法确认 pre-hash | `BLOCKED` | Human |
 
 ## 6.1 R-19 单独风险接受门
 
-- B9 规则批准 **不等于** 本次执行 R-19 接受。
+- R-19 已由 Human 于 2026-12-14 接受；B9 规则批准本身不等于该风险接受。
 - Human 必须单独接受：协作式 flock、外部写者、hash/replace TOCTOU、无法彻底防止覆盖。
 - 当前：**ACCEPTED（2026-12-14）**；风险未消除，正式落地仍需授权。
 - 外部写入/未知 hash：停止、保留 evidence、交 Human，不覆盖、不重试。
@@ -192,3 +190,8 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 - 不得 commit；不得改变 M2.1 基线。
 
 **PREP ONLY / NOT AUTHORIZED。**
+
+
+## 8.1 A1.1
+
+A1.1 implementation: **NOT AUTHORIZED**。
