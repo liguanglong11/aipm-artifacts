@@ -60,6 +60,10 @@ No host account, group, ACL, ownership, launchd job, or host security setting wa
 - Host AIPM git baseline was checked independently before/after: HEAD unchanged, tracked diff unchanged, 18/18 frozen hashes match, L0/L1/L4 absent.
 - The lab is disposable but not claimed to be a production sandbox; host/root compromise remains outside the B+ threat boundary.
 
+## 6. Post-test final-state annotation
+
+After the independent recheck and clean-store verification, guest `shutdown -h now` was issued and the host VM runner was terminated after it did not self-exit. The VM is not running and its guest broker is not running now. No paused/suspended VM process or open disk-image handle was found during the closure audit (`B9_G1_PHASE_2E_CLOSURE_AUDIT.md`). The evidence/VM files remain on disk; no evidence is deleted.
+
 ## 6. Precheck conclusion
 
 **ISOLATED ENVIRONMENT VALIDATION: PASS** — a genuinely separate, disposable macOS VM was used for the prototype and all tests. No real-system permission, account, service or user-workspace changes were required.

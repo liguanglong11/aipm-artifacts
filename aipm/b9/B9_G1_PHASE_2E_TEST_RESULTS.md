@@ -18,6 +18,8 @@
 - After fixes: independent verdict **NO_BLOCKING_FINDINGS**; F-01, F-02, F-03, F-05 resolved; F-04 remains test-only fault injection.
 - Test VM was left with broker running, store reset clean after review (target ABSENT, epoch 1, audit_seq 1).
 
+> **Post-test closure annotation (does not alter test records):** The preceding bullet describes the handoff state immediately after the independent recheck (~20:25 CST). Before shutdown the lead verified clean state again (target ABSENT, epoch 1, audit_seq 1, blocked null), then issued guest `shutdown -h now`. The host VM runner did not self-exit and was terminated after shutdown; by the closure audit no VM process or disk handle remained. The guest broker is therefore not running now. See `B9_G1_PHASE_2E_CLOSURE_AUDIT.md`.
+
 ## 2. Security-property results (separate statuses)
 
 | Required property | Result | Evidence |

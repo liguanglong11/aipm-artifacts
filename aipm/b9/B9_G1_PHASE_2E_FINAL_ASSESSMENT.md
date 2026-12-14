@@ -11,6 +11,8 @@
 - R-24: **PROPOSED / NOT ACCEPTED**
 - M2.1 baseline: **UNCHANGED**
 
+> **Post-test final-state annotation (Phase 2E Closure Audit, 2026-12-14):** The test VM was later shut down after its final clean-store verification. No host VM process or open disk-image handle remained at the closure audit; the guest broker is not running now. The test-time state statements remain as recorded; see `B9_G1_PHASE_2E_CLOSURE_AUDIT.md`.
+
 ## 1. Overall result
 
 A disposable, isolated macOS 27.2.1 VM was created via Apple Virtualization.framework without modifying host accounts, permissions, ACLs, launchd services or the real AIPM workspace. A minimal B+ Split Store test broker/prototype was implemented and attacked.

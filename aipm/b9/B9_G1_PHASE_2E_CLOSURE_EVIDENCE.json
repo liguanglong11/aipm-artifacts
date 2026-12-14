@@ -1,0 +1,97 @@
+{
+  "audit": "G1 Phase 2E Closure Audit — read-only evidence (2026-12-14)",
+  "phase2e_evidence_commit": "50e895d9e9fd607c9089e2176631ff50ea655212",
+  "audit_window_cst": "20:40–20:47 (initial 20:40–20:43; independent fact review 20:44–20:47)",
+  "vm": {
+    "host_runner_process_present": false,
+    "host_disk_handle_present": false,
+    "host_launchd_service_found": false,
+    "vm_disk_mtime": "2026-12-14 20:30:31 CST",
+    "snapshot_disk_mtime": "2026-12-14 19:50:51 CST",
+    "guest_shutdown_initiated": true,
+    "guest_shutdown_output": "System shutdown time has arrived",
+    "host_runner_exit": "host runner did not self-exit; terminated via SIGTERM",
+    "clean_hypervisor_stop_record": "UNVERIFIED (not captured)",
+    "last_pre_shutdown_status": {
+      "target_hash": "ABSENT",
+      "epoch": 1,
+      "audit_seq": 1,
+      "blocked": null,
+      "broker_uid": 502
+    },
+    "paused_or_suspended_state_found": false,
+    "checks": {
+      "pgrep_2026-12-14T20:42:06+08:00": "no vm_tool or b9brokerd process found (pgrep exit 1)",
+      "lsof_2026-12-14T20:42:06+08:00": "no open handle on vm/B9TestDisk.img or AuxiliaryStorage",
+      "launchctl_2026-12-14T20:42:06+08:00": "host system/com.aipm.b9.testbroker not found"
+    }
+  },
+  "artifact_usage_kib": {
+    "workdir_total": 82670848,
+    "vm": 31281820,
+    "vm_install_snapshot": 26391800,
+    "restore_image": 24996052,
+    "prototype": 44,
+    "tests": 100,
+    "redteam_artifacts": 532,
+    "swift": 296
+  },
+  "artifact_sizes": {
+    "vm_disk_logical_bytes": 68719476736,
+    "vm_aux_bytes": 33579164,
+    "restore_image_bytes": 25595954706,
+    "restore_image_sha256": "233e85a09887579d47d0b195e7db72be7f204261059c6946f719acf6b300814f",
+    "frozen_manifest_sha256": "b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a"
+  },
+  "aipm_git": {
+    "head": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+    "branch": "main",
+    "staged_files": 0,
+    "tracked_diff_files": 6,
+    "tracked_diff_insertions": 127,
+    "tracked_diff_deletions": 64,
+    "untracked_files": 179,
+    "untracked_docs": 109,
+    "untracked_audit": 70,
+    "untracked_latest_mtime": "2026-12-14 17:34:46.384330",
+    "untracked_after_phase2e_start": 0,
+    "ignored_entries": 20416,
+    "frozen_hashes_match": "18/18",
+    "L0": "ABSENT",
+    "L1": "ABSENT",
+    "L2_sha256": "71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3",
+    "L3_sha256": "b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a",
+    "L4": "ABSENT",
+    "tracked_diff_names": [
+      "docs/AGENT_AUTHORIZATION_API.md",
+      "docs/AGENT_AUTHORIZATION_FLOW.md",
+      "docs/AGENT_CAPABILITY_CATALOG.md",
+      "docs/AGENT_CAPABILITY_MODEL.md",
+      "docs/CORE_DATA_MODEL.md",
+      "docs/GOVERNANCE_SPEC.md"
+    ]
+  },
+  "sensitive_test_artifacts": [
+    "guest_key",
+    "guest_key.pub",
+    "askpass.sh",
+    "guest_install_key.exp",
+    "guest_authorize_key.exp",
+    "swift/vm_tool.swift",
+    "swift/vm_tool",
+    "redteam_artifacts/round1_console.log",
+    "vm/B9TestDisk.img",
+    "vm_install_snapshot/B9TestDisk.img"
+  ],
+  "published_artifact_secret_check": {
+    "private_key_headers": 0,
+    "guest_password_strings": 0,
+    "published_redteam_results_contains_token_key": false
+  },
+  "untracked_full_list": "B9_G1_PHASE_2E_AIPM_UNTRACKED_FILES.txt",
+  "notes": [
+    "No VM, snapshot, test result or source/test evidence was deleted or modified by the closure audit.",
+    "Reports received only post-test final-state annotations; test-time statements were preserved.",
+    "The independent red-team report was not rewritten (its final-state was review-time at ~20:25 CST)."
+  ]
+}
