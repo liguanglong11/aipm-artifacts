@@ -1,0 +1,42 @@
+{
+  "phase": "Round 21 Phase 2A.2 readiness",
+  "version": "v1.0",
+  "created": "2026-12-14T17:28:50+0800",
+  "files": [
+    {
+      "name": "IMPLEMENTATION_READINESS_REPORT.md",
+      "bytes": 3463,
+      "sha256": "ebaaeda953c8532cb392dd2a5e293f646956a1743619286f9b4c4e542191dda4"
+    },
+    {
+      "name": "MIGRATION_PLAN.md",
+      "bytes": 5176,
+      "sha256": "e751b1982a43c7b807e38d8b0947426a7916c0e7c402edaae21ab903c1c1f19f"
+    },
+    {
+      "name": "CANONICAL_FINDING_SPEC.md",
+      "bytes": 3343,
+      "sha256": "04a6baf665b66b6967e971824bc3f87873a8c083e4347ecaf047491bdef4340c"
+    },
+    {
+      "name": "TEST_AND_ADVERSARIAL_MATRIX.md",
+      "bytes": 2596,
+      "sha256": "a7f7186580597ee18a7a0d47ca4bdd156d2e71108cb7dbf9acf171b65bd08cef"
+    },
+    {
+      "name": "RISK_AND_ROLLBACK_PLAN.md",
+      "bytes": 1487,
+      "sha256": "6d32dd0035512aa0a12a39ec462ffb06590d269ca2f6e73017f0484810883e1c"
+    },
+    {
+      "name": "SOURCE_INVENTORY.json",
+      "bytes": 27301,
+      "sha256": "7c838c988d4dff10f2919f5d246fc8a9fac8896df6d36113ebbcd2528c1977ff"
+    },
+    {
+      "name": "RED_TEAM_REPORT.md",
+      "bytes": 1079,
+      "sha256": "fc2734250aa8e63c2eb3b3d6a70258ca332423c72a4e5f59940674efded96eeb"
+    }
+  ]
+}
