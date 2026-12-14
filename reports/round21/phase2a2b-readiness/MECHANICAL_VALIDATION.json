@@ -1,0 +1,37 @@
+{
+  "checks": [
+    "70 unique source_id",
+    "primary_batch A6 B10 C39 D15 and equals sites_v3",
+    "sub-batches A1 4 + A1b 1 + A2 1 + B 10 + C1 33 + C2 6 + D 15 = 70 disjoint",
+    "C1/C2 disjoint",
+    "status domain valid",
+    "VERIFIED has evidence",
+    "NA reason present",
+    "unresolved_unknowns exactly UNKNOWN+PROPOSED fields",
+    "VERIFIED not in unresolved_unknowns",
+    "70 gate tests"
+  ],
+  "errors": [],
+  "status_counts": {
+    "VERIFIED": 31,
+    "NOT_APPLICABLE": 12,
+    "UNKNOWN": 436,
+    "PROPOSED": 11
+  },
+  "verified_sites": [
+    "S001",
+    "S002",
+    "S003",
+    "S004",
+    "S005",
+    "S006",
+    "S007",
+    "S008",
+    "S009",
+    "S010",
+    "S011",
+    "S012"
+  ],
+  "not_implementation_ready_sites": 70,
+  "gate_blocked_rule_unverified": 65
+}
