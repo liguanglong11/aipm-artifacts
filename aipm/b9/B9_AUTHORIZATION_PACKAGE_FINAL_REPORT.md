@@ -87,17 +87,7 @@ Journal 字段统一为：
 change_id, layer, operation, target_path
 pre_state, pre_hash, staging_hash, expected_post_hash
 temp_path, temp_identity
-backup_path, backup_hash (UPDATE)
-journal_state, execution_state, timestamp
-```
-
-## 6. 预检结果Journal 字段统一为：
-
-```text
-change_id, layer, operation, target_path
-pre_state, pre_hash, staging_hash, expected_post_hash
-temp_path, temp_identity
-backup_path, backup_hash (UPDATE)
+backup_path (UPDATE; backup_hash at BACKUP_VERIFIED)
 journal_state, execution_state, timestamp
 ```
 
@@ -106,11 +96,11 @@ journal_state, execution_state, timestamp
 - L0/L1/L4：ABSENT。
 - L2 pre：`71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3`。
 - L3 pre：`b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a`。
-- ADR-065：`2d6de66e…`，不变。
-- A1：`115a5452…`，不变。
-- ISOLATION：`8fa2f36d…`，不变。
-- 冻结记录：`13a4b19e…`，不变。
-- ADR 索引 #16：`3a987978…`，不变。
+- ADR-065：`2d6de66e62d45c449ae71cb745290ad66b786210ee1ca891d95a2fb80a243b6e`，不变。
+- A1：`115a5452433bf3a7e0f4b3e6a5c10a5d29e919bde4033c548d7075345c08f1c9`，不变。
+- ISOLATION：`8fa2f36d1426ce2032a377a1ea124eb317eff61a772c0c59aa35bd548f9850da`，不变。
+- 冻结记录：`13a4b19ec17d9785731966418e7d0a21fea137a75870f0f16101c97b7985b076`，不变。
+- ADR 索引 #16：`3a987978c7143aaa5175e5b3e22d19c0e69f7fa4dbfeb222b0167e7aaa283b01`，不变。
 - Git HEAD：`ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182`；branch `main`；staged 空；6 diff / +127 / −64。
 - 18 冻结文件：18/18。
 
@@ -162,10 +152,10 @@ journal_state, execution_state, timestamp
 
 | 文件 | 字节 | SHA-256 | URL |
 | --- | ---: | --- | --- |
-| 授权包 | 8,810 | `e0c82680e949a83b47cabc19e357f88096fcc9e181b7aa06d4d3cd8ae3ae384f` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@350e72531d7124b1aa86bdb7d50e31cab255f146/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
-| 预检矩阵 | 6,770 | `9b459652f1f9fcd576a1bfe53277e8bb9a8c4720ffcb9e2f527f5bb6d5dc8bcc` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@a2ac7779772636c8d0b1610af2155ac267ad5e18/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
-| STOP/恢复方案 | 9,584 | `9898ab76781fe95d9fe14efa11f98f31eb0b2a2049dd0b519859117892cf99ab` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@a7cf94e5f72bf24cdfb8a0442968697a5e1d021b/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
-| 执行计划（支持文件） | 10,167 | `3eac09da81678bf96b64d65f2336b6e946d513c6fef1b853fa92161559787e93` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@d154d248e318b5a54e869dd529cb2cd87df9c011/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
+| 授权包 | 8,926 | `fbfa99a6418b4094bffa0b0eb952e663299f2bfb5b6990d87f68dadb42fea4e7` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@437100e7fd1cef26016a8f4c4f99f2303db1206b/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
+| 预检矩阵 | 6,615 | `58139dd3e2a25baeef72153bc7b93e4a0695519e8ae42781b139d2d07c9f7e2f` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@a2f46428f3d647ec2eeb782875a485b0a5dd0f4a/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
+| STOP/恢复方案 | 9,822 | `da4acc952da945bb659d05b961adbb2433c131728c367fe89204fdc612bb6684` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@ae6877b455c2d5cf229ac3606d61a7944da9fe0b/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
+| 执行计划（支持文件） | 10,442 | `d6322cf3230ba7c728807ddd63e3d5f3e738b774da00aa3f3817cad2bedca8ea` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@28dd29e8a6e462284799a14ad5529718589e1886/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
 | 本报告 | — | — | 见最终交付记录（外部） |
 
 ## 10.1 本次引用修正
