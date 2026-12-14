@@ -61,10 +61,17 @@ L0→L4, L1→L4, L2→L4, L3→L4
 
 ## 3.1 Durability / Journal 验收
 
+**Journal durability rule**：
+
+- journal 首次创建：`fsync(journal_fd)` + `fsync(journal_parent_dir)`。
+- 后续 record append：`fsync(journal_fd)`；仅在 journal rename/rotate/unlink 或目录项变化时再 `fsync(parent)`。
+- `INTENT_PERSISTED`、`BACKUP_VERIFIED`、`POST_VERIFIED`、`VERIFIED` 均须 `fsync(journal_fd)` 后才算持久化。
+- 任一 journal fsync 失败：STOP；不得继续 no-replace/replace。
+
 - CREATE no-replace/UPDATE os.replace 前 journal intent 必须包含：change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity；UPDATE 还含 backup_path；backup_hash 在 BACKUP_VERIFIED 时写入。
-- temp fsync → 同 FD 读 temp 计算 expected_post_hash → journal intent → fsync journal+dir → backup 生成/fsync/重读验证（UPDATE）→ target 复核 → CREATE `renamex_np RENAME_EXCL`（EEXIST STOP；fallback link + unlink temp + fsync parent；均不可用 BLOCKED）/ UPDATE os.replace。
-- no-replace 前从同一 FD 重读 hash；不匹配 STOP，不得 no-replace。
-- replace 后 parent fsync → final hash == expected_post_hash → post-evidence fsync → verified journal fsync。
+- temp fsync → 同 FD 读 temp 计算 expected_post_hash → journal intent → fsync(journal_fd)（仅首次创建另 fsync parent） → backup 生成/fsync/重读验证（UPDATE）→ target 复核 → CREATE `renamex_np RENAME_EXCL`（EEXIST STOP；fallback link + unlink temp + fsync parent；均不可用 BLOCKED）/ UPDATE os.replace。
+- CREATE 的 no-replace 前必须从同一 temp FD 重读完整内容/hash；不匹配 STOP，不得 no-replace；不得仅凭 inode/size/FD 持有判断内容不变。
+- replace 后 parent fsync → final hash == expected_post_hash → post-evidence fsync → verified fsync(journal_fd)。
 - 任一 fsync/replace/post-hash/backup 验证失败 = STOP（PARTIAL/BLOCKED）。
 - 不得在 replace 后才首次计算 expected_post_hash；其完整值必须在 replace 前写入并 fsync journal。
 - 多文件不是原子事务。
@@ -110,6 +117,7 @@ journal_state, execution_state, timestamp
 | fsync/replace/post-hash/parent fsync/backup 验证失败 | STOP；PARTIAL/BLOCKED |
 | CREATE renamex_np/link EEXIST/不可用 | STOP；BLOCKED；不覆盖 |
 | R-19 接受缺失（门禁保留；当前已记录接受） | STOP；NOT AUTHORIZED |
+| R-23 Human 接受缺失 | Precheck FAIL；STOP；NOT AUTHORIZED |
 | 恢复无法确认 pre-hash | STOP；BLOCKED |
 
 ## 5.1 R-19 预检
@@ -118,6 +126,7 @@ journal_state, execution_state, timestamp
 | --- | --- |
 | B9 rules approval | APPROVED |
 | R-19 separate risk acceptance | **ACCEPTED / 2026-12-14 / 风险未消除** |
+| R-23 temp-content risk acceptance | **PENDING HUMAN RISK ACCEPTANCE / Precheck FAIL** |
 | 可执行正式写入 | **NO — formal landing pending** |
 
 ## 5.2 A1.1
@@ -130,6 +139,10 @@ L0–L4 正式文件当前 **ABSENT**；无法对实际正式文件做字节级 
 
 ## 7. 预检结论
 
-**SELF_REVIEW_PASS（准备预检）/ NOT AUTHORIZED（执行）。**
+**PRECHECK_FAIL — R-23 PENDING HUMAN RISK ACCEPTANCE**
+
+- 协议修复本身：SELF_REVIEW_PASS。
+- 正式落地 Precheck：FAIL；不得开始执行。
+- R-19：ACCEPTED；R-23：PENDING；A1.1：NOT AUTHORIZED。
 
 
