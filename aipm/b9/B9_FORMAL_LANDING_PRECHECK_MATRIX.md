@@ -61,7 +61,7 @@ L0→L4, L1→L4, L2→L4, L3→L4
 
 ## 3.1 Durability / Journal 验收
 
-- replace 前 journal intent 必须包含：change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity；UPDATE 还含 backup_path/backup_hash。
+- os.replace 前 journal intent 必须包含：change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity；UPDATE 还含 backup_path/backup_hash。
 - temp fsync → 读 temp 计算完整 expected_post_hash → journal intent → fsync journal+dir → backup 生成/fsync/重读验证（UPDATE）→ replace 前复核 target → 才 replace。
 - replace 后 parent fsync → final hash == expected_post_hash → post-evidence fsync → verified journal fsync。
 - 任一 fsync/replace/post-hash/backup 验证失败 = STOP（PARTIAL/BLOCKED）。
