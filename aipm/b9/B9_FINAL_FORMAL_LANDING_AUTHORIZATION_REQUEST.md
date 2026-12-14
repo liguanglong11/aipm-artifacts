@@ -20,11 +20,11 @@
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `afcacd71e9c2b1d83b6234cc6c5295015b229d0e05c5917169ff4faadc66ac3a` |
-| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `d6153ac8d03a661e7b6752ceae7c643c59459e6fd4fe75cdd35cc53cf48ac8e7` |
-| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `0999f09caca5517da854a3b05c28a204b6d696cff9171daf1a9baddc96c8b9e7` |
-| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `e4433814ce49da7987f2f8f401e70702e7c9ee7559c1567ba9795987a5881784` |
-| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `f7a2edaccd495f7c8649cea6eb5f230697ec70a2872538bdeecd7746cdca7908` |
+| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `b5d4fc4b1ee03d326598ea47d25dedaf0f92cc84291841f2cf564f1116009911` |
+| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `5ceb79d352cd9366ecb9faab28945ef1afe2d176aebc9b3d84fb1c8c1ffe8bdd` |
+| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `034595ad73578150ccca40432349d0e1375659ff662dc732ce7af1512dbc1e13` |
+| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `f89650a80c3e2824e67bcc059da5bffe8c3755f6c52355417ef84ae967cf830d` |
+| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `ca930967583da3e60b71c8b4eca0aae9d60c9cedd1f53a41da93ce96004b0a7e` |
 
 修复前的历史版本中的 `R-19 NOT ACCEPTED` 仅作为历史；修复后的五份文件与本请求均记录 2026-12-14 Human 的 R-19 接受决定。其他规则/路径/版本继续沿用。
 
@@ -149,8 +149,8 @@ journal_state, execution_state, timestamp
 3. 读 temp 精确字节，计算完整 SHA-256，验证等于 staging hash；该值 = `expected_post_hash`。
 4. journal `INTENT_PERSISTED`，写入全部字段和 expected_post_hash；`fsync(journal_fd)`（仅首次创建 journal 时另 `fsync(journal_parent_dir)`）。
 5. UPDATE：backup → `fsync(backup)` + `fsync(backup_parent_dir)` → 重读 backup，SHA-256 == `pre_hash` → journal `BACKUP_VERIFIED` + backup hash → fsync(journal_fd)（仅目录项变化时 fsync parent）。
-6. replace 前复核 target：CREATE 仍 ABSENT；UPDATE 仍等于 `pre_hash`；不匹配 STOP。
-7. **same-FD final reread/hash**：从同一 temp FD 重读完整内容，计算完整 SHA-256，与 `expected_post_hash` 比较；不匹配立即 STOP/BLOCKED，不得 no-replace。
+6. replace 前复核 target：CREATE 仍 ABSENT；UPDATE 仍等于 `pre_hash`；target precondition 不匹配 → STOP。
+7. **same-FD final reread/hash**：从同一 temp FD 重读完整内容，计算完整 SHA-256，与 `expected_post_hash` 比较；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 8. 仅第 4–7 步全部成功后才写入：**CREATE 用 `renamex_np(temp, final, RENAME_EXCL)`（失败回退 `link`）；UPDATE 用 `os.replace`**。
 9. `fsync(final_parent_dir)`；读 final，SHA-256 == `expected_post_hash`。
 10. post-evidence fsync；journal `POST_VERIFIED`/`VERIFIED` → fsync(journal_fd)。
@@ -162,7 +162,7 @@ journal_state, execution_state, timestamp
 - macOS 实测：`RENAME_EXCL=4` 对已存在目标返回 EEXIST；`os.link` 对已存在目标返回 EEXIST；`os.replace` 会覆盖。
 - CREATE 首选 `renamex_np(..., RENAME_EXCL)`；不可用回退 `link+unlink`；两者失败/不可用 -> **BLOCKED**，不得降级为 os.replace。
 - 目标被外部创建：EEXIST -> STOP/PARTIAL，保留 temp/evidence，不覆盖。
-- temp 与 final 必须同父目录/同文件系统；保持 temp FD 打开，no-replace 前从同一 FD 重读并验证 hash；若重读 hash != expected_post_hash，STOP，不得 no-replace。同 inode/size 不保证内容不变（R-23）。
+- temp 与 final 必须同父目录/同文件系统；保持 temp FD 打开，no-replace 前从同一 FD 重读并验证 hash；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。同 inode/size 不保证内容不变（R-23）。
 - 最终 hash 不匹配/无法证明归属 -> BLOCKED。
 
 ### 5.3 Crash-point Matrix
