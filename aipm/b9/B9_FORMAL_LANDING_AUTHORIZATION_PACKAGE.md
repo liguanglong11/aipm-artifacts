@@ -152,10 +152,11 @@ journal_state, execution_state, timestamp
 4. 写 journal `INTENT_PERSISTED`：包含 operation/pre_state/pre_hash/expected_post_hash/temp identity/backup_path（UPDATE；backup_hash 暂为 PENDING）；`fsync(journal_fd)`（仅首次创建 journal 时另 `fsync(journal_parent_dir)`）。
 5. UPDATE：创建 backup，`fsync(backup)` + `fsync(backup_parent_dir)`；重新读取 backup，SHA-256 必须等于完整 `pre_hash`；journal `BACKUP_VERIFIED` + backup hash；fsync(journal_fd)（仅目录项变化时 fsync parent）。
 6. replace 前再次检查 target：CREATE 仍 ABSENT；UPDATE 仍等于完整 `pre_hash`；否则 STOP。
-7. 只有第 4/5/6 步全部成功，才允许 **CREATE：`renamex_np(temp, final, RENAME_EXCL)`（失败回退 `link`）**；UPDATE：`os.replace`。
-8. `fsync(final_parent_dir)`；读取 final，SHA-256 必须等于 `expected_post_hash`。
-9. 写 post-evidence，fsync evidence/父目录；journal `POST_VERIFIED`/`VERIFIED`，fsync(journal_fd)（仅目录项变化时 fsync parent）。
-10. 若读取 final hash != expected_post_hash：STOP/BLOCKED；不得称成功。
+7. 从同一 temp FD 最终重读完整内容并计算 SHA-256，与 `expected_post_hash` 比较；不匹配 STOP/BLOCKED，不得 no-replace。
+8. 只有第 4–7 步全部成功，才允许 **CREATE：`renamex_np(temp, final, RENAME_EXCL)`（失败回退 `link`）**；UPDATE：`os.replace`。
+9. `fsync(final_parent_dir)`；读取 final，SHA-256 必须等于 `expected_post_hash`。
+10. 写 post-evidence，fsync evidence/父目录；journal `POST_VERIFIED`/`VERIFIED`，fsync(journal_fd)（仅目录项变化时 fsync parent）。
+11. 若读取 final hash != expected_post_hash：STOP/BLOCKED；不得称成功。
 
 - **不得在 replace 后才首次计算或持久化 expected_post_hash。**
 - hash 相等不构成绝对所有权；恢复必须结合 change_id/layer/operation/target/pre_hash/expected_post_hash/temp identity/backup/journal/actual hash。
@@ -234,6 +235,10 @@ Human 若授权执行，仅允许：
 - 权限不足/沙箱拒绝；
 - fsync/replace/post-hash/parent-dir fsync 失败；
 - R-19 接受缺失（当前已记录接受；门禁保留）；
+- **R-23 未接受**；
+- **R-23 接受记录缺失**；
+- **R-23 接受记录不可核验**；
+- **R-23 接受记录与当前风险版本 R-23-v1 不匹配**；
 - 恢复无法确认 pre-hash。
 
 ## 11. 状态
