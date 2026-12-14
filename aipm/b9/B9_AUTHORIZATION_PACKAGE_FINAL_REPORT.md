@@ -175,8 +175,8 @@ journal_state, execution_state, timestamp
 | --- | ---: | --- | --- |
 | 授权包 | 11,854 | `afcacd71e9c2b1d83b6234cc6c5295015b229d0e05c5917169ff4faadc66ac3a` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@05a6b5809fd17309b1051171520bfb831de43c7c/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
 | 预检矩阵 | 8,118 | `d6153ac8d03a661e7b6752ceae7c643c59459e6fd4fe75cdd35cc53cf48ac8e7` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@c36e789e5b74db36034ce6b25808fd6b139b8d96/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
-| STOP/恢复方案 | 11,696 | `83a9e917a322fd8530309d9b0bb5c0ca1217cb09bbfadc89ffa5230222883dcc` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@a29dda579a6984ca61f9fa25a642047a5e2f4010/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
-| 执行计划（支持文件） | 12,557 | `1ac41d78a94cd6d4ad48ed65bbb4a81b6c51311af599138d3dd36ca2dd234336` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@8ee5e5865be3247813d416ea33e5d7eb3cc03101/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
+| STOP/恢复方案 | 11,929 | `0999f09caca5517da854a3b05c28a204b6d696cff9171daf1a9baddc96c8b9e7` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@ee6eaed173843be12f9c37536b954e8d8220924d/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
+| 执行计划（支持文件） | 12,832 | `e4433814ce49da7987f2f8f401e70702e7c9ee7559c1567ba9795987a5881784` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@1647bcaf113a8582d64852643aac5a2e4e31abf4/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
 | 本报告 | — | — | 见最终交付记录（外部） |
 
 ## 10.1 本次引用修正
