@@ -1,0 +1,884 @@
+{
+  "phase": "Round 21 Phase 2A.2 readiness",
+  "version": "v1.0",
+  "generated_at": "2026-12-14T17:28:48+0800",
+  "baseline": {
+    "c3": {
+      "path": "/tmp/r21_checkpoint/verify_r21_c3.py",
+      "bytes": 68875,
+      "sha256": "0d540860cd95136f5eb7465e20ce0f643c35380690ae2da85ba2087ecc47a023",
+      "git_commit": "N/A"
+    },
+    "c4": {
+      "path": "/tmp/verify_r21_c4.py",
+      "bytes": 71413,
+      "sha256": "940d567394b91702dece35ec1b3834a6819afcea2ac4334a746b40d707181854",
+      "git_commit": "N/A"
+    },
+    "sites_v3": {
+      "path": "/tmp/r21_phase2a1d/sites_v3.json",
+      "bytes": 50906,
+      "sha256": "80c17113b0415a820e9ffb337b457d112bb0ec7deefd3239ef9d6927f9c5617a"
+    },
+    "git_head": "98acba8a136a3ff4b3e17c14ea4362e2c5a6b4fd",
+    "worktree_dirty": true,
+    "dirty_items": [
+      "M .gitignore",
+      "M 04_DEVELOPMENT_STATUS.md",
+      "M 05_HANDOFF.md",
+      "?? 10_POC_EXECUTION_SPEC.md",
+      "?? R20_IR_EVIDENCE_RECONCILIATION_REPORT.md"
+    ]
+  },
+  "summary": {
+    "sites": 70,
+    "batches": {
+      "A": 6,
+      "B": 10,
+      "C": 39,
+      "D": 15
+    }
+  },
+  "sites": [
+    {
+      "source_id": "S001",
+      "line": 732,
+      "rule": "IR/",
+      "primary_batch": "A",
+      "migration_target": "mk_finding IR integrity (exists); EXCEPT bad_provenance: NEW IR/provenance not implemented, keep legacy",
+      "duplicate_risk": "YES cf exists lines 723-730; bad_provenance NOT covered",
+      "migration_precondition": "verify structured cf equivalence then delete legacy tuple",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S002",
+      "line": 733,
+      "rule": "IR",
+      "primary_batch": "A",
+      "migration_target": "mk_finding IR integrity (exists); EXCEPT bad_provenance: NEW IR/provenance not implemented, keep legacy",
+      "duplicate_risk": "YES cf exists lines 723-730; bad_provenance NOT covered",
+      "migration_precondition": "BLOCKING: keep legacy until IR/provenance mk_finding implemented+tested",
+      "unknowns": [
+        "bad_provenance structured cover missing"
+      ]
+    },
+    {
+      "source_id": "S003",
+      "line": 734,
+      "rule": "IR/dup",
+      "primary_batch": "A",
+      "migration_target": "mk_finding IR integrity (exists); EXCEPT bad_provenance: NEW IR/provenance not implemented, keep legacy",
+      "duplicate_risk": "YES cf exists lines 723-730; bad_provenance NOT covered",
+      "migration_precondition": "verify structured cf equivalence then delete legacy tuple",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S004",
+      "line": 735,
+      "rule": "IR/conflict",
+      "primary_batch": "A",
+      "migration_target": "mk_finding IR integrity (exists); EXCEPT bad_provenance: NEW IR/provenance not implemented, keep legacy",
+      "duplicate_risk": "YES cf exists lines 723-730; bad_provenance NOT covered",
+      "migration_precondition": "verify structured cf equivalence then delete legacy tuple",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S005",
+      "line": 737,
+      "rule": "IR/condconf",
+      "primary_batch": "A",
+      "migration_target": "mk_finding IR integrity (exists); EXCEPT bad_provenance: NEW IR/provenance not implemented, keep legacy",
+      "duplicate_risk": "YES cf exists lines 723-730; bad_provenance NOT covered",
+      "migration_precondition": "verify structured cf equivalence then delete legacy tuple",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S006",
+      "line": 739,
+      "rule": "IR/inherit",
+      "primary_batch": "A",
+      "migration_target": "mk_finding IR integrity (exists); EXCEPT bad_provenance: NEW IR/provenance not implemented, keep legacy",
+      "duplicate_risk": "YES cf exists lines 723-730; bad_provenance NOT covered",
+      "migration_precondition": "verify structured cf equivalence then delete legacy tuple",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S007",
+      "line": 742,
+      "rule": "§51.2",
+      "primary_batch": "C",
+      "migration_target": "retire legacy dup_report; IR ir_dups/duplicates sole owner",
+      "duplicate_risk": "YES overlaps IR ir_dups/duplicates",
+      "migration_precondition": "retain legacy until point-specific IR coverage proof (see DUP_REPORT_DATAFLOW.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S008",
+      "line": 743,
+      "rule": "§51.2",
+      "primary_batch": "C",
+      "migration_target": "retire legacy dup_report; IR ir_dups/duplicates sole owner",
+      "duplicate_risk": "YES overlaps IR ir_dups/duplicates",
+      "migration_precondition": "retain legacy until point-specific IR coverage proof (see DUP_REPORT_DATAFLOW.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S009",
+      "line": 745,
+      "rule": "§43",
+      "primary_batch": "C",
+      "migration_target": "retire legacy dup_report; IR ir_dups/duplicates sole owner",
+      "duplicate_risk": "YES overlaps IR ir_dups/duplicates",
+      "migration_precondition": "retain legacy until point-specific IR coverage proof (see DUP_REPORT_DATAFLOW.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S010",
+      "line": 746,
+      "rule": "§43",
+      "primary_batch": "C",
+      "migration_target": "retire legacy dup_report; IR ir_dups/duplicates sole owner",
+      "duplicate_risk": "YES overlaps IR ir_dups/duplicates",
+      "migration_precondition": "retain legacy until point-specific IR coverage proof (see DUP_REPORT_DATAFLOW.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S011",
+      "line": 747,
+      "rule": "§43",
+      "primary_batch": "C",
+      "migration_target": "retire legacy dup_report; IR ir_dups/duplicates sole owner",
+      "duplicate_risk": "YES overlaps IR ir_dups/duplicates",
+      "migration_precondition": "retain legacy until point-specific IR coverage proof (see DUP_REPORT_DATAFLOW.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S012",
+      "line": 749,
+      "rule": "§51.2",
+      "primary_batch": "C",
+      "migration_target": "retire legacy dup_report; IR ir_dups/duplicates sole owner",
+      "duplicate_risk": "YES overlaps IR ir_dups/duplicates",
+      "migration_precondition": "retain legacy until point-specific IR coverage proof (see DUP_REPORT_DATAFLOW.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S013",
+      "line": 752,
+      "rule": "§51.2/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S014",
+      "line": 759,
+      "rule": "enum/§51.1",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S015",
+      "line": 760,
+      "rule": "enum/§51.1",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S016",
+      "line": 761,
+      "rule": "enum/§51.1",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S017",
+      "line": 764,
+      "rule": "§50.1",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S018",
+      "line": 766,
+      "rule": "§50.1",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S019",
+      "line": 769,
+      "rule": "§50.1",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S020",
+      "line": 770,
+      "rule": "§50.1",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S021",
+      "line": 771,
+      "rule": "§50.1",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S022",
+      "line": 782,
+      "rule": "§51.2/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S023",
+      "line": 783,
+      "rule": "§51.2/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S024",
+      "line": 784,
+      "rule": "§51.2/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S025",
+      "line": 785,
+      "rule": "§51.2/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S026",
+      "line": 786,
+      "rule": "§51.2/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S027",
+      "line": 791,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S028",
+      "line": 793,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S029",
+      "line": 794,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S030",
+      "line": 796,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S031",
+      "line": 799,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S032",
+      "line": 800,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S033",
+      "line": 802,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S034",
+      "line": 804,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S035",
+      "line": 810,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S036",
+      "line": 812,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S037",
+      "line": 813,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S038",
+      "line": 814,
+      "rule": "global/",
+      "primary_batch": "D",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S039",
+      "line": 816,
+      "rule": "state/",
+      "primary_batch": "B",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S040",
+      "line": 817,
+      "rule": "state/",
+      "primary_batch": "B",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S041",
+      "line": 818,
+      "rule": "state/",
+      "primary_batch": "B",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S042",
+      "line": 819,
+      "rule": "state/",
+      "primary_batch": "B",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S043",
+      "line": 820,
+      "rule": "state/",
+      "primary_batch": "B",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S044",
+      "line": 821,
+      "rule": "state/",
+      "primary_batch": "B",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S045",
+      "line": 828,
+      "rule": "§43/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S046",
+      "line": 829,
+      "rule": "§43/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S047",
+      "line": 830,
+      "rule": "§43/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S048",
+      "line": 831,
+      "rule": "§43/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S049",
+      "line": 832,
+      "rule": "§43/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S050",
+      "line": 833,
+      "rule": "§43/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S051",
+      "line": 834,
+      "rule": "§43/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S052",
+      "line": 835,
+      "rule": "§43/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S053",
+      "line": 836,
+      "rule": "§43/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S054",
+      "line": 837,
+      "rule": "§43/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S055",
+      "line": 838,
+      "rule": "§43/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S056",
+      "line": 840,
+      "rule": "§43",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S057",
+      "line": 844,
+      "rule": "§39/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S058",
+      "line": 845,
+      "rule": "§39/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S059",
+      "line": 847,
+      "rule": "§39/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S060",
+      "line": 848,
+      "rule": "§39/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S061",
+      "line": 850,
+      "rule": "§39",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S062",
+      "line": 853,
+      "rule": "§50.2/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S063",
+      "line": 854,
+      "rule": "§50.2/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S064",
+      "line": 855,
+      "rule": "§50.2/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S065",
+      "line": 856,
+      "rule": "§50.2/",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S066",
+      "line": 858,
+      "rule": "§50.2",
+      "primary_batch": "C",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S067",
+      "line": 859,
+      "rule": "ops",
+      "primary_batch": "B",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S068",
+      "line": 860,
+      "rule": "ops",
+      "primary_batch": "B",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S069",
+      "line": 861,
+      "rule": "ops",
+      "primary_batch": "B",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    },
+    {
+      "source_id": "S070",
+      "line": 865,
+      "rule": "authority",
+      "primary_batch": "B",
+      "migration_target": "mk_finding direct",
+      "duplicate_risk": "UNKNOWN",
+      "migration_precondition": "standard batch gate (see FINAL_EVIDENCE_CLOSURE.md)",
+      "unknowns": [
+        "expected/actual provenance UNKNOWN"
+      ]
+    }
+  ]
+}
