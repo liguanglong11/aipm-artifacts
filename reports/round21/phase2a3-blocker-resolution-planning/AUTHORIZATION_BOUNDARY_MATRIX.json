@@ -1,0 +1,113 @@
+{
+  "phase": "Round 21 Phase 2A.3",
+  "stages": {
+    "Stage R": {
+      "description": "Read-only preparation: source reading, test inventory, dataflow tracing, test design, migration sequencing, rollback design, evidence template design, risk analysis. No source modification.",
+      "allowed_now": true
+    },
+    "Stage H": {
+      "description": "Human decision required: accept plan, accept risk, authorize implementation scope or batch or legacy deletion. This review is not authorization.",
+      "allowed_now": false
+    },
+    "Stage I": {
+      "description": "Future implementation only after explicit authorization: canonical finding implementation, G1/G2 fixes, 70-site migration, behavioral tests, legacy deletion.",
+      "allowed_now": false
+    }
+  },
+  "task_ids_by_stage": {
+    "Stage R": [
+      "T01-01",
+      "T02-01",
+      "T03-01",
+      "T03-02",
+      "T04-01",
+      "T04-10",
+      "T05-07"
+    ],
+    "Stage H": [
+      "H-01",
+      "H-02",
+      "H-03"
+    ],
+    "Stage I": [
+      "T01-02",
+      "T01-03",
+      "T01-04",
+      "T01-05",
+      "T02-02",
+      "T02-03",
+      "T02-04",
+      "T02-05",
+      "T03-04",
+      "T03-05",
+      "T03-06",
+      "T03-07",
+      "T03-08",
+      "T03-09",
+      "T03-10",
+      "T04-02",
+      "T04-03",
+      "T04-04",
+      "T04-05",
+      "T04-06",
+      "T04-07",
+      "T04-08",
+      "T04-09",
+      "T05-01",
+      "T05-02",
+      "T05-03",
+      "T05-04",
+      "T05-05",
+      "T05-06",
+      "T06-01",
+      "T06-02",
+      "T06-03",
+      "T06-04",
+      "T06-05",
+      "T06-06",
+      "T06-07",
+      "T06-08",
+      "T06-09",
+      "T06-10",
+      "T06-11",
+      "T06-12",
+      "T06-13"
+    ]
+  },
+  "human_decision_ids": [
+    "H-01",
+    "H-02",
+    "H-03"
+  ],
+  "prohibited_now": [
+    "any C3/C4 source edit",
+    "any Batch A–E",
+    "any legacy deletion",
+    "PoC",
+    "SQLite runtime/DB write/migration",
+    "WAL/recovery experiment",
+    "multi-process/fencing/fork/spawn/old-FD experiments",
+    "ADR/Review Notes change",
+    "changes to authorization status"
+  ],
+  "checks": [
+    {
+      "assertion": "all 52 task ids assigned exactly one stage",
+      "pass": true
+    },
+    {
+      "assertion": "no Stage I/H task executed in this phase",
+      "pass": true,
+      "detail": "only planning documents produced"
+    },
+    {
+      "assertion": "Stage H decisions listed and not inferred",
+      "pass": true
+    },
+    {
+      "assertion": "all Stage I implementation tasks require Human authorization before execution",
+      "pass": true
+    }
+  ],
+  "verdict": "PLANNING_ONLY"
+}
