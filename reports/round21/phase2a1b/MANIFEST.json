@@ -1,0 +1,20 @@
+{
+  "created": "2026-12-14T17:02:34+0800",
+  "files": [
+    {
+      "path": "/tmp/r21_phase2a1b/CORRECTED_INVENTORY_AND_MIGRATION_PLAN.md",
+      "bytes": 7928,
+      "sha256": "c35d5eee5d859e4f8f45ce4363a93bdfc823fb9c9d63d296e9f0d774cf9c229b"
+    },
+    {
+      "path": "/tmp/r21_phase2a1b/sites_v2.json",
+      "bytes": 44866,
+      "sha256": "9f560ea4733531e29c7305c55ccbd496ccb9182e8d41b621d8f5b93344d4486d"
+    },
+    {
+      "path": "/tmp/r21_phase2a1b/RED_TEAM_REPORT.md",
+      "bytes": 1743,
+      "sha256": "eac5b11a684c6e865c441a70abdd23eb976cc7f4b72ae14a25f8a1f87c38e2bf"
+    }
+  ]
+}
