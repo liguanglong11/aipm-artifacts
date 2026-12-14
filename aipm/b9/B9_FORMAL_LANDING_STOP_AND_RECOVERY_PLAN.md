@@ -184,6 +184,15 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 - 当前：**ACCEPTED（2026-12-14）**；风险未消除，正式落地仍需授权。
 - 外部写入/未知 hash：停止、保留 evidence、交 Human，不覆盖、不重试。
 
+### R-23-v1 Acceptance Record
+
+- Record: `aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md`
+- Fixed commit: `e9a4b3e044825a42266616f88cd71e42d96027e4`
+- URL: https://github.com/liguanglong11/aipm-artifacts/blob/e9a4b3e044825a42266616f88cd71e42d96027e4/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md
+- SHA-256: `9538abebd9d4be460785b4ba678c14580039460fa61ad636b0227cadc1589628`
+- Status: **ACCEPTED BY HUMAN — 2026-12-14**; verification **PENDING CHATGPT INDEPENDENT VERIFICATION**
+- Record prepared; not formal landing authorization.
+
 ## 7. R-19 并发残余
 
 - `flock` 仅协作式；外部写者可不遵守。
