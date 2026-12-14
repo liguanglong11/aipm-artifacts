@@ -1,0 +1,238 @@
+{
+  "phase": "Round 21 Phase 2A.2E",
+  "check_count": 17,
+  "checks": [
+    {
+      "check": "70 unique source_ids",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "seven validation records each",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "validation statuses all PLANNED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "R10 evidence key schema",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "R11 applicability key schema",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "no PASSED currently",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "no NA currently",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all independent NOT_STARTED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all 70 NOT_READY",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all 70 BLOCKED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all human NOT GRANTED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "no ALLOWED/DELETE_ALLOWED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "derivation matches stored",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "adversarial 16/16 pass",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "fully_verified_sites=0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "sites_with_at_least_one_verified_field=12",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "check count consistency (claim 17 == actual 17)",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "errors": [],
+  "adversarial_count": 16,
+  "adversarial_passed": 16,
+  "adversarial_tests": [
+    {
+      "test": "T01_R10 valid full evidence (positive candidate READY)",
+      "expected_ready": true,
+      "observed_independent": "PASSED",
+      "observed_readiness": "READY",
+      "observed_gate": "ALLOWED",
+      "pass": true
+    },
+    {
+      "test": "T02_R10 empty evidence reference",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T03_R10 SHA mismatch",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T04_R10 commit mismatch",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T05_R10 subject mismatch",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T06_R10 validation_id mismatch",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T07_R10 forged path",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T08_R10 evidence content not supporting PASSED",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T09_R11 NA without reason/assessment",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T10_R11 applicable check marked NA (fake assessment)",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T11_R11 NA instead of FAILED",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T12_R11 NA missing applicability evidence",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T13_human NOT GRANTED",
+      "expected_ready": false,
+      "observed_independent": "PASSED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T14_batch local cannot override",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T15_manual independent PASSED rejected",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    },
+    {
+      "test": "T16_JSON/human status identical",
+      "expected_ready": false,
+      "observed_independent": "NOT_STARTED",
+      "observed_readiness": "NOT_READY",
+      "observed_gate": "BLOCKED",
+      "pass": true
+    }
+  ],
+  "status_counts": {
+    "site_readiness": {
+      "NOT_READY": 70
+    },
+    "legacy_deletion_gate": {
+      "BLOCKED": 70
+    },
+    "independent_acceptance": {
+      "NOT_STARTED": 70
+    },
+    "human_authorization": {
+      "NOT GRANTED": 70
+    }
+  }
+}
