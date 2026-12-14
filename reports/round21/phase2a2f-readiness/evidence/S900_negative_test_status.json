@@ -1,0 +1,20 @@
+{
+  "protocol_version": "EVIDENCE-v1",
+  "source_id": "S900",
+  "validation_id": "negative_test_status",
+  "validation_result": "PASSED",
+  "scope": "legacy site S900 negative_test_status verification",
+  "basis": [
+    "test fixture basis for negative_test_status"
+  ],
+  "records": [
+    {
+      "record_id": "R-S900-negative_test_status",
+      "source_id": "S900",
+      "validation_id": "negative_test_status",
+      "result": "PASSED",
+      "evidence": "fixture evidence for negative_test_status"
+    }
+  ],
+  "execution_record_id": "EXEC-S900-NEGATIVE_TEST_STATUS-001"
+}
