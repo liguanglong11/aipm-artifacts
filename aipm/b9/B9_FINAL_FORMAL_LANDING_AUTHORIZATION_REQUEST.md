@@ -20,11 +20,11 @@
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `4877773fef03fe78c94d86212875169d514721f2a0f01c079d53fb43c64285e2` |
-| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `5f5e2e2b0411090f6f4cd32321fea544b82c6b6de983417e79840330f979cc8b` |
-| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `206d33184917b0e8d3f40c34a962933f8b8826a930ca66b144940f36acb05e7b` |
-| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `4a02bc65533c05a727efa89757785f44c42af4018962f918b743dbbf5a0628e8` |
-| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `7f5fd23e62ce0926331a5200e26554c620d7fa7d7c9ae0a043e3e78f8a9f2139` |
+| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `afcacd71e9c2b1d83b6234cc6c5295015b229d0e05c5917169ff4faadc66ac3a` |
+| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `d6153ac8d03a661e7b6752ceae7c643c59459e6fd4fe75cdd35cc53cf48ac8e7` |
+| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `535953e65164c81a4fb5b116e97ecbbdcfab398c0c14984448d3181081ce6394` |
+| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `1ac41d78a94cd6d4ad48ed65bbb4a81b6c51311af599138d3dd36ca2dd234336` |
+| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `8877fe2166abb5d98f9915ef32afdec6f438aaf327b098ad6da9a754adeeb8d8` |
 
 修复前的历史版本中的 `R-19 NOT ACCEPTED` 仅作为历史；修复后的五份文件与本请求均记录 2026-12-14 Human 的 R-19 接受决定。其他规则/路径/版本继续沿用。
 
@@ -58,6 +58,7 @@
 
 ## 2.1 R-23 Human Risk Acceptance Gate
 
+- **Risk Version：R-23-v1**。
 - R-23 性质：同用户/root 仍可能在 hash 计算后修改 temp；保持 temp FD、同 FD 重读、最终 hash 只能检测，不能绝对阻止。
 - 检测到 temp/final hash 与 expected_post_hash 不匹配：必须 STOP/BLOCKED。
 - 接受 R-23 不代表风险消失。
@@ -149,9 +150,10 @@ journal_state, execution_state, timestamp
 4. journal `INTENT_PERSISTED`，写入全部字段和 expected_post_hash；`fsync(journal_fd)`（仅首次创建 journal 时另 `fsync(journal_parent_dir)`）。
 5. UPDATE：backup → `fsync(backup)` + `fsync(backup_parent_dir)` → 重读 backup，SHA-256 == `pre_hash` → journal `BACKUP_VERIFIED` + backup hash → fsync(journal_fd)（仅目录项变化时 fsync parent）。
 6. replace 前复核 target：CREATE 仍 ABSENT；UPDATE 仍等于 `pre_hash`；不匹配 STOP。
-7. 仅第 4–6 步全部成功后才写入：**CREATE 用 `renamex_np(temp, final, RENAME_EXCL)`（失败回退 `link`）；UPDATE 用 `os.replace`**。
-8. `fsync(final_parent_dir)`；读 final，SHA-256 == `expected_post_hash`。
-9. post-evidence fsync；journal `POST_VERIFIED`/`VERIFIED` → fsync(journal_fd)。
+7. **same-FD final reread/hash**：从同一 temp FD 重读完整内容，计算完整 SHA-256，与 `expected_post_hash` 比较；不匹配立即 STOP/BLOCKED，不得 no-replace。
+8. 仅第 4–7 步全部成功后才写入：**CREATE 用 `renamex_np(temp, final, RENAME_EXCL)`（失败回退 `link`）；UPDATE 用 `os.replace`**。
+9. `fsync(final_parent_dir)`；读 final，SHA-256 == `expected_post_hash`。
+10. post-evidence fsync；journal `POST_VERIFIED`/`VERIFIED` → fsync(journal_fd)。
 
 **不得在 replace 后才首次计算/持久化 expected_post_hash。多文件不是单一原子事务。**
 
