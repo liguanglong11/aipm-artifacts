@@ -1,0 +1,338 @@
+{
+  "audit": "G1 source-site coverage and migration scope",
+  "baseline": {
+    "repo": "https://github.com/liguanglong11/aipm-artifacts",
+    "commit": "c6fe4423329b2985bbda6f0718b44a6fc7e24545",
+    "sites_v3_sha256": "80c17113b0415a820e9ffb337b457d112bb0ec7deefd3239ef9d6927f9c5617a",
+    "gate_matrix_sha256": "1f03b679e81976cc255d690014a78d89c5e16e49a248167b6840a279156e5916"
+  },
+  "checks": [
+    {
+      "id": "G1-1",
+      "assertion": "70 source_ids present and unique in gate matrix",
+      "pass": true,
+      "detail": 70
+    },
+    {
+      "id": "G1-2",
+      "assertion": "source ids S001..S070 exactly",
+      "pass": true
+    },
+    {
+      "id": "G1-3",
+      "assertion": "sites_v3 and gate matrix ids identical",
+      "pass": true
+    },
+    {
+      "id": "G1-4",
+      "assertion": "batch exact sets match expected non-contiguous ranges",
+      "pass": true
+    },
+    {
+      "id": "G1-5",
+      "assertion": "batch counts A6/B10/C39/D15",
+      "pass": true
+    },
+    {
+      "id": "G1-6",
+      "assertion": "batches disjoint and cover all 70",
+      "pass": true
+    },
+    {
+      "id": "G1-7",
+      "assertion": "sub-batches disjoint, counts A1 4 A1b1 A2 1 B10 C1 33 C2 6 D15, union 70",
+      "pass": true
+    },
+    {
+      "id": "G1-8",
+      "assertion": "C1/C2 disjoint and sum 39",
+      "pass": true
+    },
+    {
+      "id": "G1-9",
+      "assertion": "A1+A1b+A2 = A set",
+      "pass": true
+    }
+  ],
+  "primary_batch_sets": {
+    "A": {
+      "count": 6,
+      "ids": [
+        "S001",
+        "S002",
+        "S003",
+        "S004",
+        "S005",
+        "S006"
+      ]
+    },
+    "B": {
+      "count": 10,
+      "ids": [
+        "S039",
+        "S040",
+        "S041",
+        "S042",
+        "S043",
+        "S044",
+        "S067",
+        "S068",
+        "S069",
+        "S070"
+      ]
+    },
+    "C": {
+      "count": 39,
+      "ids": [
+        "S007",
+        "S008",
+        "S009",
+        "S010",
+        "S011",
+        "S012",
+        "S013",
+        "S017",
+        "S018",
+        "S019",
+        "S020",
+        "S021",
+        "S022",
+        "S023",
+        "S024",
+        "S025",
+        "S026",
+        "S045",
+        "S046",
+        "S047",
+        "S048",
+        "S049",
+        "S050",
+        "S051",
+        "S052",
+        "S053",
+        "S054",
+        "S055",
+        "S056",
+        "S057",
+        "S058",
+        "S059",
+        "S060",
+        "S061",
+        "S062",
+        "S063",
+        "S064",
+        "S065",
+        "S066"
+      ]
+    },
+    "D": {
+      "count": 15,
+      "ids": [
+        "S014",
+        "S015",
+        "S016",
+        "S027",
+        "S028",
+        "S029",
+        "S030",
+        "S031",
+        "S032",
+        "S033",
+        "S034",
+        "S035",
+        "S036",
+        "S037",
+        "S038"
+      ]
+    }
+  },
+  "expected_sets": {
+    "A": [
+      "S001",
+      "S002",
+      "S003",
+      "S004",
+      "S005",
+      "S006"
+    ],
+    "B": [
+      "S039",
+      "S040",
+      "S041",
+      "S042",
+      "S043",
+      "S044",
+      "S067",
+      "S068",
+      "S069",
+      "S070"
+    ],
+    "C": [
+      "S007",
+      "S008",
+      "S009",
+      "S010",
+      "S011",
+      "S012",
+      "S013",
+      "S017",
+      "S018",
+      "S019",
+      "S020",
+      "S021",
+      "S022",
+      "S023",
+      "S024",
+      "S025",
+      "S026",
+      "S045",
+      "S046",
+      "S047",
+      "S048",
+      "S049",
+      "S050",
+      "S051",
+      "S052",
+      "S053",
+      "S054",
+      "S055",
+      "S056",
+      "S057",
+      "S058",
+      "S059",
+      "S060",
+      "S061",
+      "S062",
+      "S063",
+      "S064",
+      "S065",
+      "S066"
+    ],
+    "D": [
+      "S014",
+      "S015",
+      "S016",
+      "S027",
+      "S028",
+      "S029",
+      "S030",
+      "S031",
+      "S032",
+      "S033",
+      "S034",
+      "S035",
+      "S036",
+      "S037",
+      "S038"
+    ]
+  },
+  "sub_batches": {
+    "A1": {
+      "count": 4,
+      "ids": [
+        "S003",
+        "S004",
+        "S005",
+        "S006"
+      ]
+    },
+    "A1b": {
+      "count": 1,
+      "ids": [
+        "S001"
+      ]
+    },
+    "A2": {
+      "count": 1,
+      "ids": [
+        "S002"
+      ]
+    },
+    "B": {
+      "count": 10,
+      "ids": [
+        "S039",
+        "S040",
+        "S041",
+        "S042",
+        "S043",
+        "S044",
+        "S067",
+        "S068",
+        "S069",
+        "S070"
+      ]
+    },
+    "C1": {
+      "count": 33,
+      "ids": [
+        "S013",
+        "S017",
+        "S018",
+        "S019",
+        "S020",
+        "S021",
+        "S022",
+        "S023",
+        "S024",
+        "S025",
+        "S026",
+        "S045",
+        "S046",
+        "S047",
+        "S048",
+        "S049",
+        "S050",
+        "S051",
+        "S052",
+        "S053",
+        "S054",
+        "S055",
+        "S056",
+        "S057",
+        "S058",
+        "S059",
+        "S060",
+        "S061",
+        "S062",
+        "S063",
+        "S064",
+        "S065",
+        "S066"
+      ]
+    },
+    "C2": {
+      "count": 6,
+      "ids": [
+        "S007",
+        "S008",
+        "S009",
+        "S010",
+        "S011",
+        "S012"
+      ]
+    },
+    "D": {
+      "count": 15,
+      "ids": [
+        "S014",
+        "S015",
+        "S016",
+        "S027",
+        "S028",
+        "S029",
+        "S030",
+        "S031",
+        "S032",
+        "S033",
+        "S034",
+        "S035",
+        "S036",
+        "S037",
+        "S038"
+      ]
+    }
+  },
+  "E_gate": "global acceptance gate, not a site batch",
+  "verdict": "PASS"
+}
