@@ -20,11 +20,11 @@
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `fbfa99a6418b4094bffa0b0eb952e663299f2bfb5b6990d87f68dadb42fea4e7` |
-| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `58139dd3e2a25baeef72153bc7b93e4a0695519e8ae42781b139d2d07c9f7e2f` |
-| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `da4acc952da945bb659d05b961adbb2433c131728c367fe89204fdc612bb6684` |
-| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `d6322cf3230ba7c728807ddd63e3d5f3e738b774da00aa3f3817cad2bedca8ea` |
-| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `ec3d64a92ebb91678137de0d67d6ceb6716137cbe401ed8f20a1d4e1bdd0cf29` |
+| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `c09682b94b4461ed3b4110545eb2e4b54027887d92639e7aca11ce16ebb32f40` |
+| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `d96534bf8c8003ba32e81edf0709f62d4a675f699b044e2899b2adb6a6ca891a` |
+| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `2ba210ae6a7d3a037abdd1221b8b98cbc49307f57d8e6ef052e289b7c27b7941` |
+| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `4732a516a69a672fddff2f74990774e5e3b5661f22d80c6442c77655f2acfc76` |
+| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `c1a870b5c15956aacad0e9f4564a243ecdb2770d3ef99f4722f30645a9bf41e4` |
 
 修复前的历史版本中的 `R-19 NOT ACCEPTED` 仅作为历史；修复后的五份文件与本请求均记录 2026-12-14 Human 的 R-19 接受决定。其他规则/路径/版本继续沿用。
 
@@ -113,7 +113,7 @@ L0→L4, L1→L4, L2→L4, L3→L4
 change_id, layer, operation, target_path
 pre_state (ABSENT|PRESENT), pre_hash (ABSENT|full 64)
 staging_hash (full 64), expected_post_hash (full 64)
-temp_path, temp_identity (dev/ino/size)
+temp_path, temp_identity (dev/ino/size + temp content hash + open FD)
 backup_path (UPDATE; backup_hash populated at BACKUP_VERIFIED)
 journal_state, execution_state, timestamp
 ```
@@ -126,11 +126,19 @@ journal_state, execution_state, timestamp
 4. journal `INTENT_PERSISTED`，写入全部字段和 expected_post_hash；`fsync(journal)` + `fsync(journal_parent_dir)`。
 5. UPDATE：backup → `fsync(backup)` + `fsync(backup_parent_dir)` → 重读 backup，SHA-256 == `pre_hash` → journal `BACKUP_VERIFIED` + backup hash → fsync journal/dir。
 6. replace 前复核 target：CREATE 仍 ABSENT；UPDATE 仍等于 `pre_hash`；不匹配 STOP。
-7. 仅第 4–6 步全部成功后才 `os.replace`。
+7. 仅第 4–6 步全部成功后才写入：**CREATE 用 `renamex_np(temp, final, RENAME_EXCL)`（失败回退 `link`）；UPDATE 用 `os.replace`**。
 8. `fsync(final_parent_dir)`；读 final，SHA-256 == `expected_post_hash`。
 9. post-evidence fsync；journal `POST_VERIFIED`/`VERIFIED` fsync。
 
 **不得在 replace 后才首次计算/持久化 expected_post_hash。多文件不是单一原子事务。**
+
+### 5.2.1 CREATE no-replace（macOS）
+
+- macOS 实测：`RENAME_EXCL=4` 对已存在目标返回 EEXIST；`os.link` 对已存在目标返回 EEXIST；`os.replace` 会覆盖。
+- CREATE 首选 `renamex_np(..., RENAME_EXCL)`；不可用回退 `link+unlink`；两者失败/不可用 -> **BLOCKED**，不得降级为 os.replace。
+- 目标被外部创建：EEXIST -> STOP/PARTIAL，保留 temp/evidence，不覆盖。
+- temp 与 final 必须同父目录/同文件系统；temp 保持打开 FD，no-replace 前重读 hash；同 inode/size 不保证内容不变（R-23）。
+- 最终 hash 不匹配/无法证明归属 -> BLOCKED。
 
 ### 5.3 Crash-point Matrix
 
@@ -148,6 +156,7 @@ journal_state, execution_state, timestamp
 | 10 | 外部未知 hash | journal/evidence | 非 pre/expected | 否 | 否 | BLOCKED |
 | 11 | backup 创建/验证失败 | intent | target 可能已变化；backup 不完整/不匹配 | 否 | 否 | STOP/BLOCKED |
 | 12 | journal/parent fsync 失败 | 无可靠新 intent | target=pre 或新 | 否 | 否 | STOP/BLOCKED |
+| 13 | CREATE no-replace EEXIST/不可用 | intent + expected + temp identity | final 外部已存在；temp 仍在 | 否 | 否 | STOP/BLOCKED |
 
 **禁止**：仅凭文件存在删除 CREATE final；自动覆盖未知 hash；无法证明归属时自动恢复。
 
