@@ -26,7 +26,7 @@ This plan answers how to resolve BLK-01…BLK-06 from the accepted Overall Readi
 | BLK-05 | source_evidence null, no value_state, no full SHA/collision; IR/duplicate+IR/dup double; legacy make_findings; JSON/human mix legacy | Field-level provenance map; value_state; source_evidence; full identity/collision; direct mk_finding; duplicate ownership; single canonical list | T05-01…T05-07 |
 | BLK-06 | 70 gate tests, G1/G2/identity/rollback tests PLANNED; prior C3 evidence not rerun on final implementation | 13-group test roadmap; execute after implementation; per-site independent results; only then deletion | T06-01…T06-13 |
 
-Detailed task register (unique ids, input, output, deps, acceptance, stage): BLOCKER_DEPENDENCY_GRAPH.json (52 nodes, 7 Stage R, 3 Stage H, 42 Stage I).
+Detailed task register (unique ids, input, output, deps, acceptance, stage): BLOCKER_DEPENDENCY_GRAPH.json (52 nodes, 9 Stage R, 3 Stage H, 40 Stage I).
 
 ## 4. Evidence acquisition path for 490 validation slots
 
@@ -38,7 +38,7 @@ Detailed task register (unique ids, input, output, deps, acceptance, stage): BLO
 
 ## 5. Dependency analysis and executable order
 
-Graph is acyclic: 52 nodes, 52 topological order entries, all dependency ids present, no cycle. Stage R tasks (can start now read-only): T01-01, T02-01, T03-01, T04-01, T04-10, T05-07.
+Graph is acyclic: 52 nodes, 52 topological order entries, all dependency ids present, no cycle. Stage R tasks (can start now read-only): T01-01, T02-01, T03-01, T04-01, T04-10, T05-07, T06-11, T06-12.
 - BLK-02 and BLK-05: T02-02 depends on T05-01/T05-03/T05-07 (value_state, identity, provenance map).
 - BLK-03 and BLK-05: per-site tests depend T05-05 (single duplicate owner), themselves depend T03-02.
 - BLK-05 and BLK-04: T05-04 depends on T05-01..03/T05-07/T04-01 and is prerequisite for batch tasks; batch A1…D provide the replacements; E (T04-09) depends on all batch tasks, T01-05 and T06-01..13.
@@ -48,10 +48,10 @@ Parallelizable: independent per-site traces and verification tasks; serial requi
 
 ## 6. Authorization boundaries
 
-- **Stage R** (read-only): 7 tasks available now (plus further R activity); no source change. 
+- **Stage R** (read-only): 9 tasks (including read-only T06-11/T06-12 resolver/gate tests); 8 have no unresolved prerequisite and may start now; no source change. Read-only tests do not alter source, results, site states or readiness and synthetic fixtures are not 70-site evidence.
 - **Stage H**: H-01 plan acceptance/authorization scope; H-02 residual-risk/scope decision; H-03 per-batch approval before legacy deletion. None granted.
-- **Stage I**: 42 implementation tasks (T01-02…T06-13) require explicit Human authorization before execution.
-- Global gate unchanged: `Global site readiness gate AND Batch-specific precondition AND Human implementation authorization`. Local pass cannot override. All 70 current gates BLOCKED; no deletion may occur until full acceptance and authorization.
+- **Stage I**: 40 implementation tasks; **every Stage I task depends on H-01 and H-02**; **legacy deletion tasks** T02-05, T03-10, T04-02…T04-09 additionally depend on **H-03** per-batch approval.
+- Global gate unchanged: `Global site readiness gate AND Batch-specific precondition AND Human implementation authorization`. Local pass cannot override. Added dependency edges: H-01->all Stage I, H-02->all Stage I, H-03->all legacy deletion tasks (T02-05, T03-10, T04-02…T04-09). DAG remains acyclic (52 nodes, 256 edges; stage counts 9 R / 3 H / 40 I). H-01/H-02/H-03 remain PLANNED; no Human decision was made. All 70 current gates BLOCKED; no deletion may occur until full acceptance and authorization.
 See AUTHORIZATION_BOUNDARY_MATRIX.json.
 
 ## 7. Completion evidence / acceptance per blocker
