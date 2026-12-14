@@ -118,8 +118,9 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 
 - 状态 `PARTIAL`；L0 已正式存在，L1 未落地。
 - 恢复检查：
-  - L0 当前 hash == L0 post：可恢复 L0 backup/删除本次创建；
+  - L0 当前 hash == expected_post_hash 且 journal/temp identity 可证：不自动删除/回滚 final；保留 backup/evidence，`BLOCKED`/Human；
   - L0 当前 hash == pre（ABSENT）或未知：不覆盖；`BLOCKED`。
+  - 仅 replace 前的 temp 可在 identity/hash 全匹配时清理。
 - 不得在 L1 未落地时继续 L2。
 
 ### 4.2 L2 失败
@@ -139,11 +140,11 @@ L0 CREATE → L1 CREATE → L2 UPDATE → L3 UPDATE → L4 CREATE
 1. 停止新写入；标记 `PARTIAL`。
 2. 逐文件检查当前 hash：
    - `pre_hash`：未改，跳过；
-   - 本次 `post_hash`：可恢复备份/删除本次创建；
+   - 本次 `expected_post_hash` + journal/identity 可证：不自动删除/回滚 final；保留证据，`BLOCKED`/Human；
    - 其他：外部/未知，**不覆盖**；保留 evidence；`BLOCKED`。
-3. 逆序恢复 L4→L3→L2→L1→L0（按实际写入）。
+3. 不在无 Human 授权时自动删除/回滚 final；只有 Human 明确授权且 backup/evidence 可证时才可恢复。
 4. 校验 pre_hash；18/记录/索引不变。
-5. 成功 `ROLLED_BACK`；失败 `BLOCKED`。
+5. 成功 `ROLLED_BACK`（仅 Human 授权恢复）；失败 `BLOCKED`。
 6. 不自动重试；需 Human 授权。
 
 ## 6. STOP CONDITIONS
