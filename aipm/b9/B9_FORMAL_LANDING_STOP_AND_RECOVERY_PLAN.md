@@ -91,8 +91,9 @@ timestamp
 3. journal intent（operation=UPDATE, pre_state=PRESENT, pre_hash, expected_post_hash, temp identity）→ fsync(journal_fd)。
 4. backup → fsync → fsync backup parent → 重读 backup，SHA-256 == pre_hash；journal BACKUP_VERIFIED + backup hash → fsync(journal_fd)。
 5. replace 前再次读取 target，必须仍等于 pre_hash；否则 STOP。
-6. `os.replace` → fsync(parent dir) → final hash == expected_post_hash。
-7. post-evidence fsync；journal POST_VERIFIED/VERIFIED → fsync(journal_fd)。
+6. **same-FD final reread/hash**：紧接着从持有的同一 temp FD 重读完整内容，重新计算 SHA-256，并验证等于 expected_post_hash；不匹配 STOP，不得 os.replace。
+7. 只有以上步骤全部成功，才允许 `os.replace` → fsync(parent dir) → final hash == expected_post_hash。
+8. post-evidence fsync；journal POST_VERIFIED/VERIFIED → fsync(journal_fd)。
 
 ## 3.3 顺序
 
