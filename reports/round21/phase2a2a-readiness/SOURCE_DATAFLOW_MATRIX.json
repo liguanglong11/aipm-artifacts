@@ -1,0 +1,1406 @@
+{
+  "phase": "Round 21 Phase 2A.2A",
+  "generated_at": "2026-12-14",
+  "count": 70,
+  "notes": "Per-site dataflow: legacy_expression is exact C4 source line; expected_source/actual_source etc UNKNOWN where not source-verified; no uniform direct mk_finding claim.",
+  "sites": [
+    {
+      "source_id": "S001",
+      "line": 732,
+      "legacy_expression": "for op,f,st,row in IR['duplicates']: diffs.append(('IR/'+op,f+' 同状态重复证据: '+st+' @row'+str(row)))",
+      "ir_object_or_comparison": "IR['duplicates'] tuple (operation,field,status,source_row)",
+      "expected_source": "status st (duplicates tuple[2])",
+      "actual_source": "status st (same tuple element; recorded as actual==expected by design)",
+      "condition_source": "N/A — duplicate rule has no condition",
+      "source_token_source": "str(row) — source_row from duplicates tuple",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/duplicate (cf line 731)",
+      "equivalence_test": "S001-T1: duplicate §51.2 same-status evidence → structured IR/duplicate 1:1 with tuple; check expected==actual==status, op, field; S001-T2 negative: distinct status → IR/conflict not duplicate",
+      "unresolved_unknowns": [
+        "behavior equivalence test not executed (PLANNED)",
+        "row appears only inside explanation text (@row); representation difference only"
+      ],
+      "rule_prefix": "IR/",
+      "primary_batch": "A"
+    },
+    {
+      "source_id": "S002",
+      "line": 733,
+      "legacy_expression": "if IR['bad_provenance']: diffs.append(('IR','来源行号缺失/非法: '+str(len(IR['bad_provenance']))))",
+      "ir_object_or_comparison": "IR['bad_provenance'] list of offending records (build_ir line 440)",
+      "expected_source": "literal \"int source_row >= 2\" (design)",
+      "actual_source": "repr(rec['source_row']) or MISSING sentinel when key absent",
+      "condition_source": "N/A",
+      "source_token_source": "rec['source_token']",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/provenance — NEW, not implemented",
+      "equivalence_test": "G1-T: inject record with source_row None/0/\"x\"/1 boundary; missing key; valid 2 → per-record canonical finding",
+      "unresolved_unknowns": [
+        "structured finding unimplemented",
+        "missing-key raises KeyError before bad_provenance (line 440 direct indexing) — needs fix/fixture"
+      ],
+      "rule_prefix": "IR",
+      "primary_batch": "A"
+    },
+    {
+      "source_id": "S003",
+      "line": 734,
+      "legacy_expression": "for sec,op,f,st,r1,r2 in IR['ir_dups']: diffs.append(('IR/dup',f'{sec}/{op}/{f} 重复{st} 行{r1}与{r2}'))",
+      "ir_object_or_comparison": "IR['ir_dups'] tuple (section,operation,field,status,row1,row2)",
+      "expected_source": "status st (ir_dups[3])",
+      "actual_source": "status st (same)",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "field f (ir_dups[2])",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/dup (cf line 725)",
+      "equivalence_test": "site-S003: duplicate record → structured IR/dup exists 1:1; expected==actual==st, section=sec, field=f",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "IR/dup",
+      "primary_batch": "A"
+    },
+    {
+      "source_id": "S004",
+      "line": 735,
+      "legacy_expression": "for sec,op,f,s1,s2 in IR['ir_conf']: diffs.append(('IR/conflict',f'{sec}/{op}/{f} 状态冲突 {s1} vs {s2}'))",
+      "ir_object_or_comparison": "IR['ir_conf'] tuple (section,operation,field,status1,status2)",
+      "expected_source": "status s1 (ir_conf[3])",
+      "actual_source": "status s2 (ir_conf[4])",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/conflict (cf line 726)",
+      "equivalence_test": "site-S004: status conflict → structured IR/conflict; expected=s1, actual=s2 differ",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "IR/conflict",
+      "primary_batch": "A"
+    },
+    {
+      "source_id": "S005",
+      "line": 737,
+      "legacy_expression": "diffs.append(('IR/condconf',f'{op}/{f} 同字段多条件表达式冲突: {exprs} (src {sec}/{role})'))",
+      "ir_object_or_comparison": "IR['ir_condconf'] tuple (operation,field,exprs,section,role)",
+      "expected_source": "none (current mk_finding expected=None)",
+      "actual_source": "exprs (ir_condconf[2])",
+      "condition_source": "exprs (ir_condconf[2]) joined distinct condition expressions",
+      "source_token_source": "exprs (ir_condconf[2])",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/condconf (cf line 728)",
+      "equivalence_test": "site-S005: same field diff condition expressions → IR/condconf only; no legacy duplicate",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "IR/condconf",
+      "primary_batch": "A"
+    },
+    {
+      "source_id": "S006",
+      "line": 739,
+      "legacy_expression": "diffs.append(('IR/inherit',f'{op}/{f} 继承状态 {st} 与权威 {expst} 不一致 (row {row}, origin {origin})'))",
+      "ir_object_or_comparison": "IR['ir_inherit'] tuple (operation,field,status,expst,row,origin)",
+      "expected_source": "expst (ir_inherit[3])",
+      "actual_source": "status st (ir_inherit[2])",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "str(row) (ir_inherit[4])",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/inherit (cf line 730)",
+      "equivalence_test": "site-S006: inherited status vs authoritative mismatch → IR/inherit; inheritance_origin=origin",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "IR/inherit",
+      "primary_batch": "A"
+    },
+    {
+      "source_id": "S007",
+      "line": 742,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(e['intent']),'§51.2',op+'/intent')",
+      "ir_object_or_comparison": "projection list string (exp/p43 token list) via toks_ordered",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/dup (owner decision pending; G2) — dup_report legacy must be retained until proof",
+      "equivalence_test": "G2 site-S007: duplicate token in exact corresponding list; assert IR finding exists; after retirement exactly one finding",
+      "unresolved_unknowns": [
+        "IR coverage not proven pointwise (G2)",
+        "duplicates vs ir_dups double-report unresolved",
+        "expand() collapse risk for §43"
+      ],
+      "rule_prefix": "§51.2",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S008",
+      "line": 743,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(e['onlysig']),'§51.2',op+'/onlysig')",
+      "ir_object_or_comparison": "projection list string (exp/p43 token list) via toks_ordered",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/dup (owner decision pending; G2) — dup_report legacy must be retained until proof",
+      "equivalence_test": "G2 site-S008: duplicate token in exact corresponding list; assert IR finding exists; after retirement exactly one finding",
+      "unresolved_unknowns": [
+        "IR coverage not proven pointwise (G2)",
+        "duplicates vs ir_dups double-report unresolved",
+        "expand() collapse risk for §43"
+      ],
+      "rule_prefix": "§51.2",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S009",
+      "line": 745,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(' '.join(v['intent'])),'§43',op+'/intent')",
+      "ir_object_or_comparison": "projection list string (exp/p43 token list) via toks_ordered",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/dup (owner decision pending; G2) — dup_report legacy must be retained until proof",
+      "equivalence_test": "G2 site-S009: duplicate token in exact corresponding list; assert IR finding exists; after retirement exactly one finding",
+      "unresolved_unknowns": [
+        "IR coverage not proven pointwise (G2)",
+        "duplicates vs ir_dups double-report unresolved",
+        "expand() collapse risk for §43"
+      ],
+      "rule_prefix": "§43",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S010",
+      "line": 746,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(' '.join(v['onlysig'])),'§43',op+'/onlysig')",
+      "ir_object_or_comparison": "projection list string (exp/p43 token list) via toks_ordered",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/dup (owner decision pending; G2) — dup_report legacy must be retained until proof",
+      "equivalence_test": "G2 site-S010: duplicate token in exact corresponding list; assert IR finding exists; after retirement exactly one finding",
+      "unresolved_unknowns": [
+        "IR coverage not proven pointwise (G2)",
+        "duplicates vs ir_dups double-report unresolved",
+        "expand() collapse risk for §43"
+      ],
+      "rule_prefix": "§43",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S011",
+      "line": 747,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(' '.join(v['forbidden'])),'§43',op+'/forbidden')",
+      "ir_object_or_comparison": "projection list string (exp/p43 token list) via toks_ordered",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/dup (owner decision pending; G2) — dup_report legacy must be retained until proof",
+      "equivalence_test": "G2 site-S011: duplicate token in exact corresponding list; assert IR finding exists; after retirement exactly one finding",
+      "unresolved_unknowns": [
+        "IR coverage not proven pointwise (G2)",
+        "duplicates vs ir_dups double-report unresolved",
+        "expand() collapse risk for §43"
+      ],
+      "rule_prefix": "§43",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S012",
+      "line": 749,
+      "legacy_expression": "diffs+=dup_report(toks_ordered(e['forbidden']),'§51.2',op+'/forbidden')",
+      "ir_object_or_comparison": "projection list string (exp/p43 token list) via toks_ordered",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "IR/dup (owner decision pending; G2) — dup_report legacy must be retained until proof",
+      "equivalence_test": "G2 site-S012: duplicate token in exact corresponding list; assert IR finding exists; after retirement exactly one finding",
+      "unresolved_unknowns": [
+        "IR coverage not proven pointwise (G2)",
+        "duplicates vs ir_dups double-report unresolved",
+        "expand() collapse risk for §43"
+      ],
+      "rule_prefix": "§51.2",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S013",
+      "line": 752,
+      "legacy_expression": "if f in seen: diffs.append(('§51.2/'+op,'条件字段重复: '+f+' tokens '+seen[f]+' / '+tok))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S013",
+      "equivalence_test": "PLANNED site-S013",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§51.2/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S014",
+      "line": 759,
+      "legacy_expression": "if fmt_enum(g['sign']) not in SIGN_VALS: diffs.append(('enum/§51.1',f+' 非法进签名值: '+repr(g['sign'])))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S014",
+      "equivalence_test": "PLANNED site-S014",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "enum/§51.1",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S015",
+      "line": 760,
+      "legacy_expression": "if fmt_enum(g['intent']) not in INTENT_VALS: diffs.append(('enum/§51.1',f+' 非法进intent值: '+repr(g['intent'])))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S015",
+      "equivalence_test": "PLANNED site-S015",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "enum/§51.1",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S016",
+      "line": 761,
+      "legacy_expression": "if fmt_enum(g['cat']) not in CAT_VALS: diffs.append(('enum/§51.1',f+' 非法类别: '+repr(g['cat'])))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S016",
+      "equivalence_test": "PLANNED site-S016",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "enum/§51.1",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S017",
+      "line": 764,
+      "legacy_expression": "if n not in g51_1: diffs.append(('§50.1','多字段: '+n))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S017",
+      "equivalence_test": "PLANNED site-S017",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§50.1",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S018",
+      "line": 766,
+      "legacy_expression": "if n not in g50: diffs.append(('§50.1','漏字段: '+n))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S018",
+      "equivalence_test": "PLANNED site-S018",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§50.1",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S019",
+      "line": 769,
+      "legacy_expression": "if fmt_enum(a['cat'])!=fmt_enum(b['cat']): diffs.append(('§50.1','类别错误: '+n))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S019",
+      "equivalence_test": "PLANNED site-S019",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§50.1",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S020",
+      "line": 770,
+      "legacy_expression": "if fmt_enum(a['sign'])!=fmt_enum(b['sign']): diffs.append(('§50.1','签名属性错误: '+n+' §51='+a['sign']+' §50='+b['sign']))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S020",
+      "equivalence_test": "PLANNED site-S020",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§50.1",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S021",
+      "line": 771,
+      "legacy_expression": "if fmt_enum(a['intent'])!=fmt_enum(b['intent']): diffs.append(('§50.1','intent属性错误: '+n+' §51='+a['intent']+' §50='+b['intent']))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S021",
+      "equivalence_test": "PLANNED site-S021",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§50.1",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S022",
+      "line": 782,
+      "legacy_expression": "if COMMON-explicit: diffs.append(('§51.2/'+op,'公共字段未显式列出: '+','.join(sorted(COMMON-explicit))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S022",
+      "equivalence_test": "PLANNED site-S022",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§51.2/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S023",
+      "line": 783,
+      "legacy_expression": "if SIGNER & (req-COMMON): diffs.append(('§51.2/'+op,'签名者标识进入 intent'))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S023",
+      "equivalence_test": "PLANNED site-S023",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§51.2/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S024",
+      "line": 784,
+      "legacy_expression": "if EXCL & (req-COMMON): diffs.append(('§51.2/'+op,'排除字段进入 intent'))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S024",
+      "equivalence_test": "PLANNED site-S024",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§51.2/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S025",
+      "line": 785,
+      "legacy_expression": "if req & forb: diffs.append(('§51.2/'+op,'字段同时在 intent 与 forbidden: '+','.join(sorted(req&forb))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S025",
+      "equivalence_test": "PLANNED site-S025",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§51.2/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S026",
+      "line": 786,
+      "legacy_expression": "if osig & req: diffs.append(('§51.2/'+op,'字段同时在 intent 与 onlysig'))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S026",
+      "equivalence_test": "PLANNED site-S026",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§51.2/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S027",
+      "line": 791,
+      "legacy_expression": "if fmt_enum(g['sign'])!='是': diffs.append(('global/'+op,f+' 进intent 但 §51.1 进签名='+g['sign']))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S027",
+      "equivalence_test": "PLANNED site-S027",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S028",
+      "line": 793,
+      "legacy_expression": "if ic=='否': diffs.append(('global/'+op,f+' 进intent 但 §51.1 intent=否'))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S028",
+      "equivalence_test": "PLANNED site-S028",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S029",
+      "line": 794,
+      "legacy_expression": "if normcat_cat(g['cat']) & NO_INTENT_CATS: diffs.append(('global/'+op,f+' intent 但类别不允许 intent: '+g['cat']))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S029",
+      "equivalence_test": "PLANNED site-S029",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S030",
+      "line": 796,
+      "legacy_expression": "diffs.append(('global/'+op,'字段不在 §51.1: '+f))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S030",
+      "equivalence_test": "PLANNED site-S030",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S031",
+      "line": 799,
+      "legacy_expression": "if fmt_enum(g51_1[f]['sign']) not in ('是','是(可选)'): diffs.append(('global/'+op,f+' 仅签名但 §51.1 进签名='+g51_1[f]['sign']))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S031",
+      "equivalence_test": "PLANNED site-S031",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S032",
+      "line": 800,
+      "legacy_expression": "if fmt_enum(g51_1[f]['intent'])!='否': diffs.append(('global/'+op,f+' SIGNER_ONLY 但 §51.1 intent='+g51_1[f]['intent']))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S032",
+      "equivalence_test": "PLANNED site-S032",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S033",
+      "line": 802,
+      "legacy_expression": "diffs.append(('global/'+op,f+' SIGNER_ONLY 但类别不允许: '+g51_1[f]['cat']))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S033",
+      "equivalence_test": "PLANNED site-S033",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S034",
+      "line": 804,
+      "legacy_expression": "diffs.append(('global/'+op,'onlysig 字段不在 §51.1: '+f))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S034",
+      "equivalence_test": "PLANNED site-S034",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S035",
+      "line": 810,
+      "legacy_expression": "diffs.append(('global/'+op,'CONDITIONAL 字段不在 §51.1: '+f)); continue",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S035",
+      "equivalence_test": "PLANNED site-S035",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S036",
+      "line": 812,
+      "legacy_expression": "if fmt_enum(g['sign']) not in ('是','是(可选)'): diffs.append(('global/'+op,f+' CONDITIONAL 但 §51.1 进签名='+g['sign']))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S036",
+      "equivalence_test": "PLANNED site-S036",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S037",
+      "line": 813,
+      "legacy_expression": "if fmt_enum(g['intent'])=='否': diffs.append(('global/'+op,f+' CONDITIONAL 但 §51.1 intent=否'))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S037",
+      "equivalence_test": "PLANNED site-S037",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S038",
+      "line": 814,
+      "legacy_expression": "if normcat_cat(g['cat']) & NO_INTENT_CATS: diffs.append(('global/'+op,f+' CONDITIONAL 但类别不允许 intent: '+g['cat']))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S038",
+      "equivalence_test": "PLANNED site-S038",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "global/",
+      "primary_batch": "D"
+    },
+    {
+      "source_id": "S039",
+      "line": 816,
+      "legacy_expression": "if req & forb: diffs.append(('state/'+op,'REQUIRED∩FORBIDDEN: '+','.join(sorted(req&forb))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S039",
+      "equivalence_test": "PLANNED site-S039",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "state/",
+      "primary_batch": "B"
+    },
+    {
+      "source_id": "S040",
+      "line": 817,
+      "legacy_expression": "if req & osig: diffs.append(('state/'+op,'REQUIRED∩SIGNER_ONLY: '+','.join(sorted(req&osig))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S040",
+      "equivalence_test": "PLANNED site-S040",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "state/",
+      "primary_batch": "B"
+    },
+    {
+      "source_id": "S041",
+      "line": 818,
+      "legacy_expression": "if req & condfields: diffs.append(('state/'+op,'REQUIRED∩CONDITIONAL: '+','.join(sorted(req&condfields))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S041",
+      "equivalence_test": "PLANNED site-S041",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "state/",
+      "primary_batch": "B"
+    },
+    {
+      "source_id": "S042",
+      "line": 819,
+      "legacy_expression": "if osig & forb: diffs.append(('state/'+op,'SIGNER_ONLY∩FORBIDDEN: '+','.join(sorted(osig&forb))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S042",
+      "equivalence_test": "PLANNED site-S042",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "state/",
+      "primary_batch": "B"
+    },
+    {
+      "source_id": "S043",
+      "line": 820,
+      "legacy_expression": "if osig & condfields: diffs.append(('state/'+op,'SIGNER_ONLY∩CONDITIONAL: '+','.join(sorted(osig&condfields))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S043",
+      "equivalence_test": "PLANNED site-S043",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "state/",
+      "primary_batch": "B"
+    },
+    {
+      "source_id": "S044",
+      "line": 821,
+      "legacy_expression": "if condfields & forb: diffs.append(('state/'+op,'CONDITIONAL∩FORBIDDEN: '+','.join(sorted(condfields&forb))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S044",
+      "equivalence_test": "PLANNED site-S044",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "state/",
+      "primary_batch": "B"
+    },
+    {
+      "source_id": "S045",
+      "line": 828,
+      "legacy_expression": "if di-req: diffs.append(('§43/'+op,'intent 多余: '+','.join(sorted(di-req))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S045",
+      "equivalence_test": "PLANNED site-S045",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S046",
+      "line": 829,
+      "legacy_expression": "if req-di: diffs.append(('§43/'+op,'intent 缺失: '+','.join(sorted(req-di))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S046",
+      "equivalence_test": "PLANNED site-S046",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S047",
+      "line": 830,
+      "legacy_expression": "if do-osig: diffs.append(('§43/'+op,'onlysig 多余: '+','.join(sorted(do-osig))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S047",
+      "equivalence_test": "PLANNED site-S047",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S048",
+      "line": 831,
+      "legacy_expression": "if osig-do: diffs.append(('§43/'+op,'onlysig 缺失: '+','.join(sorted(osig-do))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S048",
+      "equivalence_test": "PLANNED site-S048",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S049",
+      "line": 832,
+      "legacy_expression": "if df-forb: diffs.append(('§43/'+op,'禁止多余: '+','.join(sorted(df-forb))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S049",
+      "equivalence_test": "PLANNED site-S049",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S050",
+      "line": 833,
+      "legacy_expression": "if forb-df: diffs.append(('§43/'+op,'禁止缺失: '+','.join(sorted(forb-df))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S050",
+      "equivalence_test": "PLANNED site-S050",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S051",
+      "line": 834,
+      "legacy_expression": "if set(c43)!=set(cond): diffs.append(('§43/'+op,'条件字段集差异'))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S051",
+      "equivalence_test": "PLANNED site-S051",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S052",
+      "line": 835,
+      "legacy_expression": "if c43!=cond: diffs.append(('§43/'+op,'条件表达式差异'))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S052",
+      "equivalence_test": "PLANNED site-S052",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S053",
+      "line": 836,
+      "legacy_expression": "if di&df: diffs.append(('§43/'+op,'intent∩禁止: '+','.join(sorted(di&df))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S053",
+      "equivalence_test": "PLANNED site-S053",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S054",
+      "line": 837,
+      "legacy_expression": "if di&do: diffs.append(('§43/'+op,'intent∩仅签名: '+','.join(sorted(di&do))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S054",
+      "equivalence_test": "PLANNED site-S054",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S055",
+      "line": 838,
+      "legacy_expression": "if do&df: diffs.append(('§43/'+op,'仅签名∩禁止: '+','.join(sorted(do&df))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S055",
+      "equivalence_test": "PLANNED site-S055",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S056",
+      "line": 840,
+      "legacy_expression": "diffs.append(('§43','缺少操作 '+op))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S056",
+      "equivalence_test": "PLANNED site-S056",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§43",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S057",
+      "line": 844,
+      "legacy_expression": "if pi-ei: diffs.append(('§39/'+op,'required 多余: '+','.join(sorted(pi-ei))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S057",
+      "equivalence_test": "PLANNED site-S057",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§39/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S058",
+      "line": 845,
+      "legacy_expression": "if ei-pi: diffs.append(('§39/'+op,'required 缺失: '+','.join(sorted(ei-pi))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S058",
+      "equivalence_test": "PLANNED site-S058",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§39/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S059",
+      "line": 847,
+      "legacy_expression": "if po-condfields: diffs.append(('§39/'+op,'optional 无对应条件: '+','.join(sorted(po-condfields))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S059",
+      "equivalence_test": "PLANNED site-S059",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§39/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S060",
+      "line": 848,
+      "legacy_expression": "if condfields-po: diffs.append(('§39/'+op,'条件字段在 §39 缺失 OPTIONAL: '+','.join(sorted(condfields-po))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S060",
+      "equivalence_test": "PLANNED site-S060",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§39/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S061",
+      "line": 850,
+      "legacy_expression": "diffs.append(('§39','缺少操作 '+op))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S061",
+      "equivalence_test": "PLANNED site-S061",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§39",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S062",
+      "line": 853,
+      "legacy_expression": "if so-osig: diffs.append(('§50.2/'+op,'签名独有多余: '+','.join(sorted(so-osig))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S062",
+      "equivalence_test": "PLANNED site-S062",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§50.2/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S063",
+      "line": 854,
+      "legacy_expression": "if osig-so: diffs.append(('§50.2/'+op,'签名独有缺失: '+','.join(sorted(osig-so))))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S063",
+      "equivalence_test": "PLANNED site-S063",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§50.2/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S064",
+      "line": 855,
+      "legacy_expression": "if o50[op]['intent_extra']!='无': diffs.append(('§50.2/'+op,'intent特有应为\"无\", 实际: '+o50[op]['intent_extra']))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S064",
+      "equivalence_test": "PLANNED site-S064",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§50.2/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S065",
+      "line": 856,
+      "legacy_expression": "if o50[op]['consistency']!='✅': diffs.append(('§50.2/'+op,'一致性应为✅, 实际: '+o50[op]['consistency']))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S065",
+      "equivalence_test": "PLANNED site-S065",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§50.2/",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S066",
+      "line": 858,
+      "legacy_expression": "diffs.append(('§50.2','缺少操作 '+op))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S066",
+      "equivalence_test": "PLANNED site-S066",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "§50.2",
+      "primary_batch": "C"
+    },
+    {
+      "source_id": "S067",
+      "line": 859,
+      "legacy_expression": "if set(p43)!=set(exp): diffs.append(('ops','§43 集合差异'))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S067",
+      "equivalence_test": "PLANNED site-S067",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "ops",
+      "primary_batch": "B"
+    },
+    {
+      "source_id": "S068",
+      "line": 860,
+      "legacy_expression": "if set(p39)-{'query'}!=set(exp): diffs.append(('ops','§39 集合差异'))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S068",
+      "equivalence_test": "PLANNED site-S068",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "ops",
+      "primary_batch": "B"
+    },
+    {
+      "source_id": "S069",
+      "line": 861,
+      "legacy_expression": "if set(o50)!=set(exp): diffs.append(('ops','§50.2 集合差异'))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S069",
+      "equivalence_test": "PLANNED site-S069",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "ops",
+      "primary_batch": "B"
+    },
+    {
+      "source_id": "S070",
+      "line": 865,
+      "legacy_expression": "if phrase in r: diffs.append(('authority',f'{region} 含权威自称: {phrase}'))",
+      "ir_object_or_comparison": "UNKNOWN",
+      "expected_source": "UNKNOWN",
+      "actual_source": "UNKNOWN",
+      "condition_source": "N/A — rule has no condition operand",
+      "source_token_source": "UNKNOWN",
+      "source_evidence_source": "UNKNOWN — source_evidence not implemented",
+      "expected_canonical_rule": "PROPOSED: legacy rule prefix retained - S070",
+      "equivalence_test": "PLANNED site-S070",
+      "unresolved_unknowns": [
+        "expected_source",
+        "actual_source",
+        "source_token_source"
+      ],
+      "rule_prefix": "authority",
+      "primary_batch": "B"
+    }
+  ]
+}
