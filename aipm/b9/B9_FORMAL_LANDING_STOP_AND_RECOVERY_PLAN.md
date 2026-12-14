@@ -27,17 +27,24 @@
 
 ## 1.1 Journal intent 持久化顺序
 
+**Journal durability rule**：
+
+- journal 首次创建：`fsync(journal_fd)` + `fsync(journal_parent_dir)`。
+- 后续 record append：`fsync(journal_fd)`；仅在 journal rename/rotate/unlink 或目录项变化时再 `fsync(parent)`。
+- `INTENT_PERSISTED`、`BACKUP_VERIFIED`、`POST_VERIFIED`、`VERIFIED` 均须 `fsync(journal_fd)` 后才算持久化。
+- 任一 journal fsync 失败：STOP；不得继续 no-replace/replace。
+
 replace 前按以下顺序执行；任一步失败 STOP：
 
 1. 预检 target：CREATE 必须 ABSENT；UPDATE 读取完整 SHA-256，必须等于批准的 `pre_hash`。
 2. temp 写入 → `fsync(temp_fd)`。
 3. 读取 temp 精确字节，计算完整 SHA-256，验证等于 staging hash；该值 = `expected_post_hash`。
-4. journal `INTENT_PERSISTED`：写入 change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity/backup 信息；`fsync(journal)` + `fsync(journal_parent_dir)`。
-5. UPDATE：backup 创建 → `fsync(backup)` → `fsync(backup_parent_dir)` → 重新读取 backup 并验证 SHA-256 == 完整 `pre_hash` → journal `BACKUP_VERIFIED` + backup_path/backup_hash → fsync journal/dir。
+4. journal `INTENT_PERSISTED`：写入 change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity/backup 信息；`fsync(journal_fd)`（仅首次创建 journal 时另 `fsync(journal_parent_dir)`）。
+5. UPDATE：backup 创建 → `fsync(backup)` → `fsync(backup_parent_dir)` → 重新读取 backup 并验证 SHA-256 == 完整 `pre_hash` → journal `BACKUP_VERIFIED` + backup_path/backup_hash → fsync(journal_fd)（仅目录项变化时 fsync parent）。
 6. replace 前复核 target：CREATE 仍 ABSENT；UPDATE 仍等于完整 `pre_hash`；不匹配 STOP。
 7. 仅第 4–6 步全部成功后才允许：**CREATE `renamex_np(..., RENAME_EXCL)`（失败回退 `link`）；UPDATE `os.replace`**。
 8. `fsync(final_parent_dir)`；读取 final，SHA-256 == `expected_post_hash`。
-9. post-evidence → fsync evidence/父目录；journal `POST_VERIFIED`/`VERIFIED` → fsync journal/dir。
+9. post-evidence → fsync evidence/父目录；journal `POST_VERIFIED`/`VERIFIED` → fsync(journal_fd)（仅目录项变化时 fsync parent）。
 
 **不得在 replace 后才首次计算或持久化 expected_post_hash。多文件不是单一原子事务。**
 
@@ -69,21 +76,21 @@ timestamp
 
 1. 确认 target ABSENT；已存在 → STOP。
 2. temp 写 → fsync(temp)。
-3. 读取 temp，计算完整 SHA-256 = expected_post_hash；验证 staging hash。
-4. journal intent（operation=CREATE, pre_state=ABSENT, expected_post_hash, temp identity, layer, change_id）→ fsync。
+3. 保持同一 temp FD，重读完整内容，计算完整 SHA-256 = expected_post_hash；验证 staging hash；不匹配 STOP，不得 no-replace。
+4. journal intent（operation=CREATE, pre_state=ABSENT, expected_post_hash, temp identity, layer, change_id）→ fsync(journal_fd)；no-replace 前从同一 FD 再重读 hash，不匹配 STOP。
 5. 再次确认 target 仍 ABSENT；否则 STOP。
 6. **CREATE no-replace**：`renamex_np RENAME_EXCL`；EEXIST STOP；ENOTSUP/EINVAL 回退 `link` → fsync parent → unlink(temp) → fsync parent；两者失败/不可用 BLOCKED；不得 os.replace。
-7. post-evidence fsync；journal POST_VERIFIED/VERIFIED fsync。
+7. post-evidence fsync；journal POST_VERIFIED/VERIFIED → fsync(journal_fd)。
 
 ### 3.2 更新 L2/L3
 
 1. 读取 target 完整 SHA-256；必须等于批准的完整 pre_hash；否则 STOP。
 2. temp 写 → fsync → 读 temp → expected_post_hash；验证 staging。
-3. journal intent（operation=UPDATE, pre_state=PRESENT, pre_hash, expected_post_hash, temp identity）→ fsync。
-4. backup → fsync → fsync backup parent → 重读 backup，SHA-256 == pre_hash；journal BACKUP_VERIFIED + backup hash → fsync。
+3. journal intent（operation=UPDATE, pre_state=PRESENT, pre_hash, expected_post_hash, temp identity）→ fsync(journal_fd)。
+4. backup → fsync → fsync backup parent → 重读 backup，SHA-256 == pre_hash；journal BACKUP_VERIFIED + backup hash → fsync(journal_fd)。
 5. replace 前再次读取 target，必须仍等于 pre_hash；否则 STOP。
 6. `os.replace` → fsync(parent dir) → final hash == expected_post_hash。
-7. post-evidence fsync；journal POST_VERIFIED/VERIFIED fsync。
+7. post-evidence fsync；journal POST_VERIFIED/VERIFIED → fsync(journal_fd)。
 
 ## 3.3 顺序
 
