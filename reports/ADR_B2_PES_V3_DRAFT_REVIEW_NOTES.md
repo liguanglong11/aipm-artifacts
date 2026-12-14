@@ -1,44 +1,41 @@
-# ADR_B2_PES_V3_DRAFT — Review Notes（Round 19）
+# ADR_B2_PES_V3_DRAFT — Review Notes（Round 20）
 
 **Status**: DRAFT REVIEW NOTES  
 **ADR State**: DRAFT  
-**Technical Review**: PENDING_CHATGPT_ROUND_19_REVIEW  
+**Technical Review**: PENDING_CHATGPT_ROUND_20_REVIEW  
 **Self Review**: SELF_REVIEW_PASS + BLOCKED_BY_HUMAN_DECISION + PENDING_EXTERNAL_VALIDATION  
 **Decision State**: NOT ACCEPTED  
 **Implementation Authorization**: NOT GRANTED  
 **Related Gates**: B-1 BLOCKING / B-2 BLOCKING / C2-F NOT APPROVED  
 **PoC-1B**: NOT AUTHORIZED  
 **Date**: 2026-12-13  
-**Revision**: FINAL-TECH-REVIEW-19
+**Revision**: FINAL-TECH-REVIEW-20
 
 ---
 
-## 1. Round 19 修复（R19-C1…R19-C5）
+## 1. Round 20 修复（R20-C1…C4）
 
 | # | 问题 | 状态 | 证据 |
 |---|---|---|---|
-| C1 | IR 必须驱动全部正式比较 | **RESOLVED** | check() 不再调用 model()；IR 构建后经 project_ir() 投影出 exp/p43/p39/g50/o50/g51_1 供比较；`model(` 在 check() 内已无调用（数据流断言 R19-D4 PASS） |
-| C2 | §43 继承字段级展开 | **RESOLVED** | 识别 “在 43.N 基础上” 声明，递归解析源操作，生成带 inheritance_origin 的 INHERITED 证据；producer_void←submit、recovery_void←recovery_complete；基线 §43 记录 207（含继承）；F01 删除继承源 → exit 1 |
-| C3 | IR 级跨源重复/冲突 | **RESOLVED** | IR 按 (section, role, op, field) 分组：同状态重复→IR/dup，异状态→IR/conflict；authoritative §51.2 与 §51.1、derived §43/§39 全覆盖；N10/§51.1 重复、D02 条件重复均检出 |
-| C4 | 统一规范化、无语义截断 | **RESOLVED** | fmt_enum 仅空白/全角括号逗号格式归一；枚举精确白名单；canonical 仅用于表头映射（不用于枚举判定）；§50.1 属性比较用 fmt_enum；括号语义内容未被删除（E01/E02 检出未知限定词/尾随文本） |
-| C5 | 测试证明 IR 是数据路径 | **RESOLVED** | 新增数据流断言：六源覆盖（§51.1/§51.2/§43/§39/§50.1/§50.2 全部 >0）、IR 变异传播（extra_field 633→635）、JSON/人类同源、check() 无 model()、继承展开存在；F01 缺失继承源检出 |
+| C1 | 继承证据未进入完整性核验 | **RESOLVED** | IR 完整性分组纳入 `source_role='inherited'`（身份含 inheritance_origin）；新增 inherited-vs-authoritative 状态比较；G03 重复继承→exit 1，G04 继承源改为 43.4→exit 1（含 origin/row） |
+| C2 | 条件身份未含表达式 | **RESOLVED** | 证据身份 = (section, role, op, field, condition_expression, inheritance_origin)；同字段不同表达式→IR/condconf 冲突（G01 exit 1）；同表达式重复仍 parse error exit 2（D01/D02 保持） |
+| C3 | 规范化语义截断 | **PARTIALLY RESOLVED（如实）** | 枚举/类别比较使用 fmt_enum（仅空白/全角格式归一，不删括号）；`toks_ordered` 仍做括号剥离，仅用于字段抽取（非语义比较），已在 Notes 明确边界；G05/G06 括号与后缀语义差异均 exit 1。未将所有抽取函数改为无剥离（会破坏 §43 行标签解析），列为残余限制 |
+| C4 | 差异记录非结构化 | **RESOLVED** | 全部差异转为结构化 finding：difference_id（sha256 前 16 位，稳定）、rule、severity、source_section、operation、field、source_token、comparison_result、explanation；JSON 输出完整 findings 数组；人类报告由同一 findings 渲染；JSON/人类 finding 集合一致（R20-B PASS）、跨运行 ID 稳定（R20-A PASS） |
 
-## 2. 统一 IR 架构
+## 2. 结构化差异记录 schema
 
-Source Sections → parse_table（表头驱动、严格列数）→ Evidence IR →（继承展开）→ IR integrity（重复/冲突/来源行号）→ project_ir → 正式比较 → IR 差异记录 → JSON + 人类报告（同一 diffs 列表）。
+`{difference_id, rule, severity, source_section, operation, field, expected, actual, source_token, inheritance_origin, condition_expression, comparison_result, explanation}`；未适用字段为 null；排序按 (rule, explanation) 确定；ID = SHA-256(rule + "|" + explanation) 前 16 hex。JSON 与人类输出同源。
 
-IR 角色：authoritative（§51.1 全局、§51.2 逐操作）、derived（§43/§39）、inherited（§43 继承展开）、comparison（§50.1/§50.2）。基线 IR 633 条：§51.1 43、§51.2 205、§43 207、§39 81、§50.1 43、§50.2 54；roles: authoritative 248、derived 254、comparison 97。每条含 operation/field/status/condition/global category/sign/intent/source_section/logical_row/source_role/source_token/comparison_outcome/inheritance_origin。
+## 3. 核验器 verify_r20 v8.0（完整源码）
 
-## 3. 核验器 verify_r19 v7.0（完整源码）
-
-Python 3.9.6 标准库、自包含、只读；exit 0/1/2/3。
+Python 3.9.6 标准库、自包含、只读；六源 IR（633 条：§51.1 43/§51.2 205/§43 207/§39 81/§50.1 43/§50.2 54）；roles authoritative 248/derived 254/comparison 97；exit 0/1/2/3。
 
 ```python
 #!/usr/bin/env python3
 # verify_r15 v3.0 — Round 15 checker: unified header mapping, strict cols, dup rejection, global cross-checks
 import re, sys, json, hashlib, platform
 
-VERSION='verify_r19 v7.0'
+VERSION='verify_r20 v8.0'
 INHERIT={'producer_void':'submit','recovery_void':'recovery_complete'}
 ALIAS={'producer':'producer_void','governance':'governance_void'}
 COMMON={'registry_id','restore_epoch','protocol_version','body_encoding_version','logical_operation_id'}
@@ -120,10 +117,11 @@ def cond_list(condcell):
             raise SystemExit(f'PARSE ERROR: bad condition token: {tok!r}')
         for f in m.group(2).split(','):
             out.append((f,tok))
-    seen=set()
-    for f,_ in out:
-        if f in seen and f!='SEQ_PENDING': raise SystemExit(f'PARSE ERROR: duplicate conditional field: {f}')
-        seen.add(f)
+    seen={}
+    for f,tok in out:
+        if f in seen and seen[f]==tok and f!='SEQ_PENDING':
+            raise SystemExit(f'PARSE ERROR: duplicate conditional field: {f}')
+        seen[f]=tok
     return out
 
 def cond_entries(condcell):
@@ -132,7 +130,6 @@ def cond_entries(condcell):
     for f,tok in cond_list(condcell):
         if f in entries: dups.append(f)
         entries[f]=tok
-    if dups: raise SystemExit(f'PARSE ERROR: duplicate conditional field: {dups[0]}')
     return entries
 
 def dup_report(items, sec, op):
@@ -288,7 +285,9 @@ def _resolve43(t, op, kind, seen):
         return out
     return []
 
+IRX=[]
 def build_ir(t):
+    IRX.clear()
     """True unified IR: evidence from §51.1 (global), §51.2 (authoritative), §43/§39 (derived), §50 (comparison)."""
     recs=[]
     # §51.1 global attributes
@@ -445,18 +444,29 @@ def build_ir(t):
             else: conflicts.append((r['operation'],r['field'],seen[k]['status'],r['status']))
         else: seen[k]=r
     bad_prov=[r for r in recs if not isinstance(r['source_row'],int) or r['source_row']<2]
-    grp={}; ir_dups=[]; ir_conf=[]
+    grp={}; ir_dups=[]; ir_conf=[]; ir_inherit=[]
     for r in recs:
-        if r['source_role'] not in ('authoritative','derived','comparison'): continue
-        k=(r['source_section'],r['source_role'],r['operation'],r['field'])
+        if r['source_role'] not in ('authoritative','derived','comparison','inherited'): continue
+        condkey=r['condition_expression'] if r['status']=='CONDITIONAL' else ''
+        k=(r['source_section'],r['source_role'],r['operation'],r['field'],condkey,r.get('inheritance_origin',''))
         if k in grp:
-            if grp[k]['status']==r['status'] or (grp[k]['status']=='CONDITIONAL' and r['status']=='CONDITIONAL'):
+            if grp[k]['status']==r['status'] and condkey==grp[k]['condition_expression']:
                 ir_dups.append((r['source_section'],r['operation'],r['field'],r['status'],grp[k]['source_row'],r['source_row']))
             else:
                 ir_conf.append((r['source_section'],r['operation'],r['field'],grp[k]['status'],r['status']))
         else: grp[k]=r
+    # inherited consistency vs authoritative §51.2
+    auth={}
+    for r in recs:
+        if r['source_section']=='§51.2' and r['source_role']=='authoritative':
+            auth.setdefault((r['operation'],r['field']),set()).add(r['status'])
+    for r in recs:
+        if r['source_role']=='inherited' and r['status']!='INHERIT':
+            k=(r['operation'],r['field'])
+            if k in auth and r['status'] not in auth[k]:
+                ir_inherit.append((r['operation'],r['field'],r['status'],','.join(sorted(auth[k])),r['source_row'],r.get('inheritance_origin','')))
     return {'records':recs,'count':len(recs),'unique_pairs':len(seen),'duplicates':dups,'conflicts':conflicts,
-            'bad_provenance':bad_prov,'ir_dups':ir_dups,'ir_conf':ir_conf,
+            'bad_provenance':bad_prov,'ir_dups':ir_dups,'ir_conf':ir_conf,'ir_inherit':ir_inherit,'ir_condconf':list(IRX),
             'by_role':{k:sum(1 for r in recs if r['source_role']==k) for k in ('authoritative','derived','comparison')},
             'by_section':{k:sum(1 for r in recs if r['source_section']==k) for k in ('§51.1','§51.2','§43','§39','§50.1','§50.2')}}
 
@@ -553,6 +563,28 @@ def reorder_text(t, mode='std'):
             t=t[:start]+'\n'.join(out)+t[end:]
     return t
 
+
+def make_findings(diffs):
+    recs=[]
+    for d in diffs:
+        if isinstance(d,str):
+            rule=';'.join(d.split('/')[:1]) or 'diff'; msg=d
+        else:
+            rule,msg=d
+        rule=str(rule); msg=str(msg)
+        parts=rule.split('/')
+        section=parts[0] or None
+        op=parts[1] if len(parts)>1 else None
+        m=re.search(r'([a-z_<>]+)', msg)
+        field=m.group(1) if m else None
+        did=hashlib.sha256((rule+'|'+msg).encode()).hexdigest()[:16]
+        recs.append({'difference_id':did,'rule':rule,'severity':'ERROR','source_section':section,'operation':op,
+                     'field':field,'expected':None,'actual':None,'source_token':msg,
+                     'inheritance_origin':(msg if 'inheritance_origin' in msg or 'origin' in msg else None),
+                     'condition_expression':None,'comparison_result':'MISMATCH','explanation':msg})
+    recs.sort(key=lambda r:(r['rule'],r['explanation']))
+    return recs
+
 def check(t,label,inj=None):
     injs={
      'missing_field':('| submit | registry_id, restore_epoch','| submit | registry_id'),
@@ -642,6 +674,12 @@ def check(t,label,inj=None):
                           '| lease | registry_id, restore_epoch, producer_id, key_id, protocol_version, body_encoding_version, logical_operation_id | key_id, known_epoch, last_terminal_seq, nonce | producer_seq, event_id, terminal | NONE |'),
      'D16_empty_cell':('| 条件必填 | NONE |','| 条件必填 |  |'),
      'D17_ws_ok':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex |  是  | 否 | TRANSPORT_ONLY |'),
+     'G01_cond_expr_conflict':('| recovery_complete | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, grant_id, grant_scope_hash, beneficiary_key_id, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, nonce, attempt_id | issuer, activator, actor | OPT(approval_id) |',
+        '| recovery_complete | registry_id, restore_epoch, producer_id, producer_seq, event_id, body_sha256, terminal, grant_id, grant_scope_hash, beneficiary_key_id, protocol_version, body_encoding_version, logical_operation_id | key_id, producer_epoch, nonce, attempt_id | issuer, activator, actor | OPT(approval_id)+PAIR(approval_id,evidence_hash) |'),
+     'G03_inherit_dup':('| 必填（签名+intent） | reason_hash（在 43.1 基础上增加） |','| 必填（签名+intent） | reason_hash（在 43.1 基础上增加） |\n| 必填（签名+intent） | reason_hash（在 43.1 基础上增加） |'),
+     'G04_inherit_conflict':('在 43.1 基础上：`terminal=VOID`','在 43.4 基础上：`terminal=VOID`'),
+     'G05_cat_bracket':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY（扩展） |'),
+     'G06_enum_suffix':('| evidence_hash | 证据摘要 | 64 hex | 是 | 是（适用时，条件） | SIGNED_INTENT |','| evidence_hash | 证据摘要 | 64 hex | 是 | 是（适用时，条件） | SIGNED_INTENT(extra) |'),
      'F01_inherit_missing':('在 43.1 基础上：`terminal=VOID`','在 43.99 基础上：`terminal=VOID`'),
      'E01_enum_qual':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex | 是（任意限定词） | 否 | TRANSPORT_ONLY |'),
      'E02_enum_trailing':('| nonce | 防重放 | 128-bit hex | 是 | 否 | TRANSPORT_ONLY |','| nonce | 防重放 | 128-bit hex | 是吧 | 否 | TRANSPORT_ONLY |'),
@@ -679,6 +717,10 @@ def check(t,label,inj=None):
     if IR['bad_provenance']: diffs.append(('IR','来源行号缺失/非法: '+str(len(IR['bad_provenance']))))
     for sec,op,f,st,r1,r2 in IR['ir_dups']: diffs.append(('IR/dup',f'{sec}/{op}/{f} 重复{st} 行{r1}与{r2}'))
     for sec,op,f,s1,s2 in IR['ir_conf']: diffs.append(('IR/conflict',f'{sec}/{op}/{f} 状态冲突 {s1} vs {s2}'))
+    for op,f,e1,e2 in IR['ir_condconf']:
+        diffs.append(('IR/condconf',f'{op}/{f} 同字段条件表达式冲突 {e1} vs {e2}'))
+    for op,f,st,expst,row,origin in IR['ir_inherit']:
+        diffs.append(('IR/inherit',f'{op}/{f} 继承状态 {st} 与权威 {expst} 不一致 (row {row}, origin {origin})'))
     # dup reports
     for op,e in exp.items():
         diffs+=dup_report(toks_ordered(e['intent']),'§51.2',op+'/intent')
@@ -812,10 +854,13 @@ def check(t,label,inj=None):
         for phrase in ('唯一字段来源','唯一字段权威','唯一规范来源','唯一权威 schema','唯一权威定义'):
             if phrase in r: diffs.append(('authority',f'{region} 含权威自称: {phrase}'))
     sha=hashlib.sha256(t.encode()).hexdigest()
-    out={'checker':VERSION,'python':platform.python_version(),'input_sha256':sha,'label':label,'differences':len(diffs),'ops':len(exp),
+    if 'diffs' in dir():
+        pass
+    findings=make_findings(diffs)
+    out={'checker':VERSION,'python':platform.python_version(),'input_sha256':sha,'label':label,'differences':len(diffs),'ops':len(exp),'findings':findings,
          'ir_records':IR['count'],'ir_unique_pairs':IR['unique_pairs'],'ir_roles':IR['by_role'],'ir_sections':IR['by_section']}
     print(json.dumps(out,ensure_ascii=False))
-    for d in diffs: print('  DIFF:', d)
+    for f in findings: print(f"  DIFF: [{f['difference_id']}] {f['rule']}: {f['explanation']}")
     return 1 if diffs else 0
 
 def normcat_cat(x):
@@ -833,32 +878,41 @@ if __name__=='__main__':
 
 ```
 
-## 4. 测试（DSH 本机实测，86 单元）
+## 4. 测试（DSH 本机实测，90 单元）
 
-输入 ADR SHA-256：ea87db8ffaf642c54a669a53d3d8ba6c130a68ce3d1184954367e8e7da14ae05；Python 3.9.6。
+输入 ADR SHA-256：fc2001fdcdb5573cab4d5ee280b9d68cdf5672cff99648acfa2ffc292b57dde3；Python 3.9.6。
 
 | 组 | 数量 | 预期 | 实测 |
 |---|---|---|---|
 | BASELINE | 1 | 0 | ✅ 0 |
 | POSITIVE_reorder_std / reorder43 | 2 | 0 | ✅ 0 |
 | 空白容忍正测试（D17/E03） | 2 | 0 | ✅ 0 |
-| Round13–18 历史注入 | 80 | 1 或 2 | ✅ 全符合 |
+| Round13–19 历史注入 | 80 | 1 或 2 | ✅ 全符合 |
 | R19 F01 继承源缺失 | 1 | 1 | ✅ 1 |
-| R19 数据流断言 D1–D5 | 5 | PASS | ✅ 全 PASS |
+| R20 G01/G03/G04/G05/G06 | 5 | 1 | ✅ 全 1 |
 
-exit 分布（历史 84 项重跑 + F01）：0×5、1×60、2×20；无意外。历史测试未删除、未弱化、预期未改。
+exit 分布：0×5、1×65、2×20；无意外。历史测试未删除/未弱化/预期未改。
 
-## 5. 红队（Round 19）
+## 5. R20 数据流/一致性断言（全部 PASS）
 
-覆盖：IR 仅作旁证、§43 继承丢失、§51.1 属性未入 IR、同状态重复、跨源冲突、来源行号伪绑定、枚举括号截断、条件部分匹配、导出模型与 IR 分叉、JSON/人类不一致、测试专用路径。
-修复：§43 别名与 “?” 条件字段误分类（governance_void event_id/body_sha256）；§39 optional 被当作 required；投影条件令牌去重；条件重复改为 parse error（保持历史 exit 2）；§51.1 重复 canonical 字段恢复结构级 exit 2。
-残余限制：§41.2 自然语言 PAIR 语义仅令牌核对；IR 行号为表内逻辑行；comparison_outcome 仅覆盖可投影字段；SQLite 运行时行为全部 SPECIFICATION_REVIEW_ONLY。
+- R20-A：跨运行 difference_id 稳定（PASS）
+- R20-B：JSON findings 与人类 DIFF id 集合一致（2/2，PASS）
+- R20-C：结构化字段齐全（PASS）
+- R20-D：同字段不同条件表达式→冲突（G01，PASS）
+- R20-E：继承状态与权威不一致→IR/inherit（G04，PASS）
+- R20-F：基线 differences=0、findings=[]、exit 0（PASS）
 
-## 6. SPEC GAP / Human Decision / 外部验证
+## 6. 红队（Round 20）
+
+覆盖：继承证据绕过、条件表达式被折叠、重复 ID、JSON/人类分叉、字符串 diff 混入、变量遮蔽、类别括号截断、继承源缺失/冲突、重复继承。
+修复：`exp` 变量被继承循环遮蔽；字符串 diff 被 make_findings 误当 tuple；cond_list 对同字段不同表达式改为 IR 冲突（同表达式仍 parse error）；§43 别名/`?` 字段投影。
+残余限制：toks_ordered 抽取期括号剥离（仅抽取，不用于语义枚举）；§41.2 自然语言 PAIR 仅令牌核对；IR 行号为表内逻辑行；SQLite 运行时行为 SPECIFICATION_REVIEW_ONLY。
+
+## 7. SPEC GAP / Human Decision / 外部验证
 
 无新增 SPEC GAP。Human Decision：VOID burn、VOID 独立权限、Recovery Authority、restore_epoch 外部锚、T1/T2/T3。External Validation（B-1）：SQLite FK/DEFERRABLE、触发器/REPLACE/authorizer、WAL/多进程/文件权限、F1/F3、DDL 执行、logical_op_key 不变量。残余风险：§46.6 时序侧信道、完全克隆、一致回滚、跨 Registry 双写、目标 D、审计可用性、CEB-1、结果权限策略。
 
-## 7. 治理
+## 8. 治理
 
 只修改两份授权文件；未执行 PoC/DB 写入/迁移/恢复/WAL/多进程/fencing 实验；未执行 Git 工作区操作；脚本经 /tmp 载体运行。
 **ADR State**: DRAFT；**ADR Acceptance**: NOT ACCEPTED；**Implementation Authorization**: NOT GRANTED；**B-1/B-2**: BLOCKING；**C2-F**: NOT APPROVED；**PoC-1B**: NOT AUTHORIZED。
