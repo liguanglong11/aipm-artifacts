@@ -220,7 +220,7 @@ BASE_END=/var/folders/vk/60drg9ys34sgqkzmkpnxl4k80000gn/T/b9_lock_validation_h98
 - Independent read-only review was performed by DSH subagent `b9-lock-validation-redteam` against the draft and captured output; its scoped conclusion was **NO_BLOCKING_FINDINGS for the technical-evidence PASS**, while requiring that G1 closure, implementation approval, and final-spec validation not be claimed.
 - A second read-only review covered the revised report and the new T4 parent-directory/external lock-file tests; it found no blocking technical-evidence finding, but required publication/specification corrections, which are reflected in this version. It did not certify the proposed final-spec mitigations as implemented.
 - Self-review by the DSH lead checked the test output, matrix, environment, formal-path absence, and protection boundaries. No Human approval or independent Human review is claimed.
-- The fixed publication commit, bytes, SHA-256, HTTP status/type/length, and byte-for-byte result are **to be supplied after publication** in the external delivery receipt; a file cannot self-contain its own SHA-256 without changing it. This document is not presented as already published.
+- This file is published at a fixed commit in `liguanglong11/aipm-artifacts`. The authoritative publication receipt (GitHub page/raw URL, commit, bytes, SHA-256, HTTP status/type/length, and byte-for-byte verification) is the final delivery record accompanying this report. The file cannot self-contain its own final SHA-256 because any insertion changes it.
 - No Human has approved the lock path or authorized implementation; this report is input to Human review only.
 
 ## 10. Final judgment
