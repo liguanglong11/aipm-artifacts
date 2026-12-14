@@ -1,0 +1,20 @@
+{
+  "protocol_version": "EVIDENCE-v1",
+  "source_id": "S900",
+  "validation_id": "dataflow_verification_status",
+  "validation_result": "PASSED",
+  "scope": "legacy site S900 dataflow_verification_status verification",
+  "basis": [
+    "test fixture basis for dataflow_verification_status"
+  ],
+  "records": [
+    {
+      "record_id": "R-S900-dataflow_verification_status",
+      "source_id": "S900",
+      "validation_id": "dataflow_verification_status",
+      "result": "PASSED",
+      "evidence": "fixture evidence for dataflow_verification_status"
+    }
+  ],
+  "execution_record_id": "EXEC-S900-DATAFLOW_VERIFICATION_STATUS-001"
+}
