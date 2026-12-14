@@ -1,0 +1,62 @@
+{
+  "protocol_version": "EVIDENCE-v1",
+  "source_id": "S900",
+  "validation_id": "independent_acceptance",
+  "validation_result": "PASSED",
+  "scope": "independent acceptance covering all seven validation ids for S900",
+  "basis": [
+    "seven validations reviewed independently"
+  ],
+  "records": [
+    {
+      "record_id": "R-S900-static_mapping_status",
+      "source_id": "S900",
+      "validation_id": "static_mapping_status",
+      "result": "PASSED",
+      "evidence": "fixture evidence for static_mapping_status"
+    },
+    {
+      "record_id": "R-S900-dataflow_verification_status",
+      "source_id": "S900",
+      "validation_id": "dataflow_verification_status",
+      "result": "PASSED",
+      "evidence": "fixture evidence for dataflow_verification_status"
+    },
+    {
+      "record_id": "R-S900-positive_test_status",
+      "source_id": "S900",
+      "validation_id": "positive_test_status",
+      "result": "PASSED",
+      "evidence": "fixture evidence for positive_test_status"
+    },
+    {
+      "record_id": "R-S900-negative_test_status",
+      "source_id": "S900",
+      "validation_id": "negative_test_status",
+      "result": "PASSED",
+      "evidence": "fixture evidence for negative_test_status"
+    },
+    {
+      "record_id": "R-S900-json_output_validation_status",
+      "source_id": "S900",
+      "validation_id": "json_output_validation_status",
+      "result": "PASSED",
+      "evidence": "fixture evidence for json_output_validation_status"
+    },
+    {
+      "record_id": "R-S900-human_output_validation_status",
+      "source_id": "S900",
+      "validation_id": "human_output_validation_status",
+      "result": "PASSED",
+      "evidence": "fixture evidence for human_output_validation_status"
+    },
+    {
+      "record_id": "R-S900-dedup_validation_status",
+      "source_id": "S900",
+      "validation_id": "dedup_validation_status",
+      "result": "PASSED",
+      "evidence": "fixture evidence for dedup_validation_status"
+    }
+  ],
+  "execution_record_id": "EXEC-S900-ACC-001"
+}
