@@ -1,0 +1,119 @@
+{
+  "phase": "Round 21 Phase 2A.2F",
+  "version": "v1.0",
+  "created": "2026-12-14T18:27:58+0800",
+  "check_count": 17,
+  "adversarial_count": 30,
+  "files": [
+    {
+      "name": "EVIDENCE_RESOLVER_CLOSURE_REPORT.md",
+      "bytes": 4718,
+      "sha256": "28f4e4971a4c71b9c6fa1277477baffddcb8e741aa799a3112eacb0e77c083e6"
+    },
+    {
+      "name": "UPDATED_EVIDENCE_REFERENCE_SPEC.md",
+      "bytes": 1465,
+      "sha256": "0d72d2bc61a6ab9352456c20370cc98d8867465c34f3029cc9702c4cbd0f5eea"
+    },
+    {
+      "name": "UPDATED_SEMANTIC_EVIDENCE_SPEC.md",
+      "bytes": 2194,
+      "sha256": "b2b30ba5a533e6e72fe92bde1442a65864305535a89091d8a4d3f77fe4c1cdeb"
+    },
+    {
+      "name": "UPDATED_TEST_GATE_MATRIX.json",
+      "bytes": 445509,
+      "sha256": "312ef4fffdbc89fde3981e42287b9ddb13d1e4e65e9007e60f034126a013ddd7"
+    },
+    {
+      "name": "MECHANICAL_VALIDATION.json",
+      "bytes": 5078,
+      "sha256": "9e138c6f4ae17849ff6be814426b88dddc374c6dc7e8b7d97ec2aa82a6aa3ac7"
+    },
+    {
+      "name": "GATE_LOGIC_TEST_RESULTS.json",
+      "bytes": 4820,
+      "sha256": "825a72e0a9023b38b1449398bfac595f3e4ab876cf7043afa38a1ec1f273d88b"
+    },
+    {
+      "name": "GATE_HARNESS.py",
+      "bytes": 4980,
+      "sha256": "e05d0ace9e7c0105a97a794c68dec9d7879f453445a97f389c6cb648f6f92fff"
+    },
+    {
+      "name": "TEST_AND_ADVERSARIAL_REPORT.md",
+      "bytes": 1314,
+      "sha256": "6f0d63ac6441a76f5bd07a3b08642a6d58ba007064a4c37abf540aead2f01e0d"
+    },
+    {
+      "name": "RED_TEAM_REPORT.md",
+      "bytes": 1039,
+      "sha256": "cd71b6ff7168e1e84751a1e6753549faff58f71c40f22e0d9076eb7c393135e4"
+    }
+  ],
+  "evidence_fixtures": [
+    {
+      "name": "S900_static_mapping_PASSED.json",
+      "bytes": 580,
+      "sha256": "ad289c461d003f03cbeda11b991a90e3d19d665c29ad108874ac80e43c909fa0",
+      "commit": "bc97d2e95c59be3e0ffc5bcaae4c651980fc56f3",
+      "path": "reports/round21/phase2a2f-readiness/evidence/S900_static_mapping_PASSED.json"
+    },
+    {
+      "name": "S900_static_mapping_FAILED.json",
+      "bytes": 580,
+      "sha256": "b3208a5e8386b2a5ed45c1260bf83c11cce40c6985386deee68b5f09b4ca57d2",
+      "commit": "bc97d2e95c59be3e0ffc5bcaae4c651980fc56f3",
+      "path": "reports/round21/phase2a2f-readiness/evidence/S900_static_mapping_FAILED.json"
+    },
+    {
+      "name": "S900_independent_acceptance_PASSED.json",
+      "bytes": 2018,
+      "sha256": "1b5da4e031d92c0d3c9ba3c3e9ee9ee86ca7fe915400052bdfbcb2727c54ade9",
+      "commit": "bc97d2e95c59be3e0ffc5bcaae4c651980fc56f3",
+      "path": "reports/round21/phase2a2f-readiness/evidence/S900_independent_acceptance_PASSED.json"
+    },
+    {
+      "name": "S900_dataflow_verification_status.json",
+      "bytes": 634,
+      "sha256": "708f76eab821224b9714d06646147eb494f64136679db47fe4d802ce2c86dcf2",
+      "commit": "bc97d2e95c59be3e0ffc5bcaae4c651980fc56f3",
+      "path": "reports/round21/phase2a2f-readiness/evidence/S900_dataflow_verification_status.json"
+    },
+    {
+      "name": "S900_positive_test_status.json",
+      "bytes": 578,
+      "sha256": "c8c358964bb1741f7d1aec85f33a5c8343371a75aed0d3566161a0629bc4b95a",
+      "commit": "bc97d2e95c59be3e0ffc5bcaae4c651980fc56f3",
+      "path": "reports/round21/phase2a2f-readiness/evidence/S900_positive_test_status.json"
+    },
+    {
+      "name": "S900_negative_test_status.json",
+      "bytes": 578,
+      "sha256": "7d96db3613e2e03d6a4429036d1e61e32ec9fe0720a07604ff1627acb4ec1659",
+      "commit": "bc97d2e95c59be3e0ffc5bcaae4c651980fc56f3",
+      "path": "reports/round21/phase2a2f-readiness/evidence/S900_negative_test_status.json"
+    },
+    {
+      "name": "S900_json_output_validation_status.json",
+      "bytes": 641,
+      "sha256": "226b8670cbd318a986c4a12b84df3896bf243c9f4932ad46a5391aebe3cd7e06",
+      "commit": "bc97d2e95c59be3e0ffc5bcaae4c651980fc56f3",
+      "path": "reports/round21/phase2a2f-readiness/evidence/S900_json_output_validation_status.json"
+    },
+    {
+      "name": "S900_human_output_validation_status.json",
+      "bytes": 648,
+      "sha256": "5ebfbd1f8630790b68eeaa9ca23169fa61b07dda33c3189fe7d6a82a4a1a4ac5",
+      "commit": "bc97d2e95c59be3e0ffc5bcaae4c651980fc56f3",
+      "path": "reports/round21/phase2a2f-readiness/evidence/S900_human_output_validation_status.json"
+    },
+    {
+      "name": "S900_dedup_validation_status.json",
+      "bytes": 599,
+      "sha256": "99b4acc91cb602af4262c783bf8ab87bc78be33c9852f31a0b91f3a38f8a2487",
+      "commit": "bc97d2e95c59be3e0ffc5bcaae4c651980fc56f3",
+      "path": "reports/round21/phase2a2f-readiness/evidence/S900_dedup_validation_status.json"
+    }
+  ]
+}
