@@ -7,7 +7,7 @@
 | Change ID | `M2.1-CHG-20261214-01-ADR064` |
 | ADR-064 | 1.0.0 |
 | Manifest | 1.2.6 |
-| 状态 | **SELF_REVIEW_PASS（包）；R-19 未接受，执行 BLOCKED_BY_HUMAN / NOT AUTHORIZED** |
+| 状态 | **SELF_REVIEW_PASS（包）；R-19 已接受；正式落地 PENDING / NOT AUTHORIZED** |
 
 ---
 
@@ -49,8 +49,8 @@
 | --- | --- | --- | --- |
 | L0 | CREATE | ABSENT | `TBD_AT_STAGING` |
 | L1 | CREATE | ABSENT | `TBD_AT_STAGING` |
-| L2 | UPDATE | 0.1.0 / `71c6199e…` | `TBD_AT_APPLY` |
-| L3 | UPDATE | 1.2.5 / `b62c6c1c…` | `TBD_AT_APPLY` |
+| L2 | UPDATE | 0.1.0 / `71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3` | `TBD_AT_APPLY` |
+| L3 | UPDATE | 1.2.5 / `b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a` | `TBD_AT_APPLY` |
 | L4 | CREATE | ABSENT | `TBD_AT_APPLY` |
 
 输出 hash 必须在实际内容生成后计算；未预填。
@@ -67,20 +67,21 @@
 ## 5. L0/L1 正式落地
 
 - L0/L1 从 staging 写入正式路径；`pre=ABSENT`。
-- 同目录 temp → fsync → `os.replace` → post_hash → exists → journal。
+- temp 写 → fsync → 读 temp 计算 expected_post_hash → journal fsync → `os.replace` → parent fsync → final hash == expected → journal verified。
 - L1 必须引用 L0 final hash。
 - L0 已落地、L1 未落地 = `PARTIAL`；hash-gated 恢复；未知外部 hash `BLOCKED`。
 - **LANDED 要求 L0–L4 五份正式文件全部存在且 hash 链通过；staging 不算。**
 
-## 5.1 Filesystem durability
+## 5.1 Filesystem durability / journal
 
-- CREATE/UPDATE：temp → fsync(temp) → os.replace → **fsync(parent dir)** → post_hash。
-- journal intent/verified 与 evidence 均需 fsync 文件 + 父目录。
-- 顺序：intent journal → backup/evidence pre → temp → replace → parent fsync → post hash → evidence post → verified journal。
-- 任一 fsync/replace/post-hash 失败：STOP，进入 PARTIAL/BLOCKED；不得继续。
-- 多文件写入不是单一原子事务。
+- replace 前：temp fsync → 读 temp 计算完整 `expected_post_hash` → 验证 staging → journal intent（含 operation/pre_state/pre_hash/expected/temp identity）→ fsync journal+dir。
+- UPDATE：backup → fsync → fsync parent → 重读 backup == 完整 pre_hash → journal BACKUP_VERIFIED → fsync。
+- replace 前复核 target；仅所有步骤成功后才 os.replace。
+- replace 后：parent fsync → final hash == expected_post_hash → post-evidence fsync → verified journal fsync。
+- 不得 replace 后才首次计算 expected_post_hash；多文件不是原子事务。
+- 无法证明归属或未知 hash：BLOCKED；不得仅凭存在删除 CREATE final。
 
-## 6. 预检结果
+## 6. 预检结果## 6. 预检结果
 
 - L0/L1/L4：ABSENT。
 - L2 pre：`71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3`。
@@ -97,7 +98,7 @@
 
 - R-19：协作式 flock、外部写者、hash 检查与 os.replace 之间的不可消除 TOCTOU。
 - **B9 规则批准不等于 R-19 风险接受。**
-- 当前：**NOT ACCEPTED / NOT RECORDED**。
+- 当前：**ACCEPTED（2026-12-14；风险未消除）**。
 - 未获得 Human 单独风险接受：不得执行正式写入；STOP。
 - 外部写入/未知 hash：停止、保留 evidence、交 Human。
 
@@ -105,7 +106,7 @@
 
 1. **Candidate 缩写**：授权包/预检/执行计划已改为完整 `22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f` 64 hex；源文件独立核对。
 2. **Durability 缺口**：已补父目录 fsync、journal/evidence fsync 顺序、任一同步失败 STOP。
-3. **R-19 风险接受缺口**：已列为独立 Human 门；B9 规则批准不自动覆盖；当前 NOT ACCEPTED。
+3. **R-19 风险接受**：Human 于 2026-12-14 已接受；风险未消除；正式落地仍 PENDING。
 4. **R4.1 历史快照与当前批准值冲突**：R4.1 Manifest 显示未分配；已明确为历史快照，不修改旧包，当前值记录在本包。
 5. **输出 hash 不可预知**：禁止预填；矩阵使用 `TBD_AT_STAGING`/`TBD_AT_APPLY`。
 6. **R-22 实际文件 ABSENT**：当前无法验证实际 L0–L4 字节引用；仅验证候选契约，未虚假声明。
@@ -141,10 +142,10 @@
 
 | 文件 | 字节 | SHA-256 | URL |
 | --- | ---: | --- | --- |
-| 授权包 | 7,707 | `50513d205326a48dfeeb040bb67ce76f786680a0c173c14c23ab0d283f57e5f1` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@b76cce7830e741b1320ba65d4fea64b7ac2bbd24/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
-| 预检矩阵 | 5,328 | `98e27a1993f3ab9ceabc7aa591e899211bd6037adfb0947bde2858eb8cbbe578` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@32889425ba65fcac644566e2fde389a6cc70ddc6/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
-| STOP/恢复方案 | 6,058 | `a8d208a642d95b99a61164a54bd5329c06193157dd73ef3cabb1a1e07bfed336` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@f53ff6f00e7a8248b39dd43b3c2fd2bba87b169e/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
-| 执行计划（支持文件） | 9,943 | `0291241c51bfff32149d6fe8418e2f2b50a2187bb1b8955ba921b4676ef107d3` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@440583738d1a6165e687838e13636994c161945c/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
+| 授权包 | 8,810 | `e0c82680e949a83b47cabc19e357f88096fcc9e181b7aa06d4d3cd8ae3ae384f` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@350e72531d7124b1aa86bdb7d50e31cab255f146/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
+| 预检矩阵 | 6,293 | `5d7bcd5abff5814905d9c9b276e7c7584ca2e3466831bd4bb601173b731b5d1d` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@96560749030c5c91e42dbb8d63fb18fc1c991d70/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
+| STOP/恢复方案 | 9,283 | `ba8a2df972ed26178637fab15daaebb716c65a0b17e7637879daaf8c225dd095` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@05a598da18e2531b5ef37744e37c60b94607573e/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
+| 执行计划（支持文件） | 9,985 | `a4f67741f6b66b0f0303c66d7a5bf0dfab3c4c1283c35c33735a3e710dc39a08` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@3c0a3a4e9b33e137f0e8455adbc7165a6af54763/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
 | 本报告 | — | — | 见最终交付记录（外部） |
 
 ## 10.1 本次引用修正
@@ -155,9 +156,9 @@
 ## 11. 状态
 
 - 准备包：**SELF_REVIEW_PASS**
-- R-19：**NOT ACCEPTED**
-- 执行：**BLOCKED_BY_HUMAN / NOT AUTHORIZED**
+- R-19：**ACCEPTED（2026-12-14；风险未消除）**
+- 执行：**PENDING HUMAN FINAL APPROVAL / NOT AUTHORIZED**
 - 是否满足提交 ChatGPT 独立审查：**YES**
-- 是否允许正式落地：**NO — 等待 Human 单独接受 R-19 并明确授权**
+- 是否允许正式落地：**NO — 等待 Human 最终写入授权**
 
 **PREP ONLY / NOT AUTHORIZED。**
