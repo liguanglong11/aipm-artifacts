@@ -41,8 +41,8 @@ replace 前按以下顺序执行；任一步失败 STOP：
 3. 读取 temp 精确字节，计算完整 SHA-256，验证等于 staging hash；该值 = `expected_post_hash`。
 4. journal `INTENT_PERSISTED`：写入 change_id/layer/operation/target/pre_state/pre_hash/staging_hash/expected_post_hash/temp_path/temp_identity/backup 信息；`fsync(journal_fd)`（仅首次创建 journal 时另 `fsync(journal_parent_dir)`）。
 5. UPDATE：backup 创建 → `fsync(backup)` → `fsync(backup_parent_dir)` → 重新读取 backup 并验证 SHA-256 == 完整 `pre_hash` → journal `BACKUP_VERIFIED` + backup_path/backup_hash → fsync(journal_fd)（仅目录项变化时 fsync parent）。
-6. replace 前复核 target：CREATE 仍 ABSENT；UPDATE 仍等于完整 `pre_hash`；不匹配 STOP。
-7. **same-FD final reread/hash**：从同一 temp FD 重读完整内容并计算 SHA-256，与 expected_post_hash 比较；不匹配 STOP/BLOCKED，不得 no-replace。
+6. replace 前复核 target：CREATE 仍 ABSENT；UPDATE 仍等于完整 `pre_hash`；target precondition 不匹配 → STOP。
+7. **same-FD final reread/hash**：从同一 temp FD 重读完整内容并计算 SHA-256，与 expected_post_hash 比较；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 8. 仅第 4–7 步全部成功后才允许：**CREATE `renamex_np(..., RENAME_EXCL)`（失败回退 `link`）；UPDATE `os.replace`**。
 9. `fsync(final_parent_dir)`；读取 final，SHA-256 == `expected_post_hash`。
 10. post-evidence → fsync evidence/父目录；journal `POST_VERIFIED`/`VERIFIED` → fsync(journal_fd)（仅目录项变化时 fsync parent）。
@@ -77,10 +77,10 @@ timestamp
 
 1. 确认 target ABSENT；已存在 → STOP。
 2. temp 写 → fsync(temp)。
-3. 保持同一 temp FD，重读完整内容，计算完整 SHA-256 = expected_post_hash；验证 staging hash；不匹配 STOP，不得 no-replace。
+3. 保持同一 temp FD，重读完整内容，计算完整 SHA-256 = expected_post_hash；验证 staging hash；若 initial hash != expected_post_hash：STOP；不得继续 journal/最终写入。
 4. journal intent（operation=CREATE, pre_state=ABSENT, expected_post_hash, temp identity, layer, change_id）→ fsync(journal_fd)；仅首次创建 journal 时另 fsync(journal_parent_dir)。
 5. 再次确认 target 仍 ABSENT；否则 STOP。
-6. **same-FD final reread/hash**：从同一 temp FD 重读完整内容并计算 SHA-256，与 expected_post_hash 比较；不匹配 STOP/BLOCKED，不得 no-replace。
+6. **same-FD final reread/hash**：从同一 temp FD 重读完整内容并计算 SHA-256，与 expected_post_hash 比较；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 7. **CREATE no-replace**：`renamex_np RENAME_EXCL`；EEXIST STOP；ENOTSUP/EINVAL 回退 `link` → fsync parent → unlink(temp) → fsync parent；两者失败/不可用 BLOCKED；不得 os.replace。
 8. post-evidence fsync；journal POST_VERIFIED/VERIFIED → fsync(journal_fd)。
 
@@ -91,7 +91,7 @@ timestamp
 3. journal intent（operation=UPDATE, pre_state=PRESENT, pre_hash, expected_post_hash, temp identity）→ fsync(journal_fd)。
 4. backup → fsync → fsync backup parent → 重读 backup，SHA-256 == pre_hash；journal BACKUP_VERIFIED + backup hash → fsync(journal_fd)。
 5. replace 前再次读取 target，必须仍等于 pre_hash；否则 STOP。
-6. **same-FD final reread/hash**：紧接着从持有的同一 temp FD 重读完整内容，重新计算 SHA-256，并验证等于 expected_post_hash；不匹配 STOP，不得 os.replace。
+6. **same-FD final reread/hash**：紧接着从持有的同一 temp FD 重读完整内容，重新计算 SHA-256，并验证等于 expected_post_hash；若 final same-FD reread/hash 失败、同一 FD 身份检查失败、读取失败，或 SHA-256 != expected_post_hash：立即 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。
 7. 只有以上步骤全部成功，才允许 `os.replace` → fsync(parent dir) → final hash == expected_post_hash。
 8. post-evidence fsync；journal POST_VERIFIED/VERIFIED → fsync(journal_fd)。
 
