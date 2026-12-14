@@ -1,0 +1,53 @@
+{
+  "phase": "Round 21 Phase 2A.2 Overall Readiness Review",
+  "verdict": "OVERALL_READINESS_BLOCKED",
+  "created": "2026-12-14T18:56:02+0800",
+  "baseline_commit": "c6fe4423329b2985bbda6f0718b44a6fc7e24545",
+  "files": [
+    {
+      "name": "OVERALL_READINESS_REPORT.md",
+      "bytes": 9826,
+      "sha256": "50f4262080e68137670774c750e594ea6b1c04a139a7594dfe72721156f94a69"
+    },
+    {
+      "name": "SOURCE_SITE_COVERAGE_AUDIT.json",
+      "bytes": 5533,
+      "sha256": "cc7ea7fddadf67d89943500bc38780e56023298bbaf8a5b71874604de4436c71"
+    },
+    {
+      "name": "EVIDENCE_COMPLETENESS_AUDIT.json",
+      "bytes": 74603,
+      "sha256": "41d1a8c904f4856d2f9e7d9e01f9c23cefab1bb0b32495ec79fb148ba66ddec4"
+    },
+    {
+      "name": "LEGACY_DELETION_GATE_AUDIT.json",
+      "bytes": 27188,
+      "sha256": "8b658f6eda7833641de82744afe21984e385d9b5b4003d7315d1344b220dd7a6"
+    },
+    {
+      "name": "CANONICAL_FINDING_ARCHITECTURE_AUDIT.md",
+      "bytes": 3215,
+      "sha256": "f844c4564563afcf6769c27f537f4fa127077e2194959b43af5d12a64e113cce"
+    },
+    {
+      "name": "TEST_EVIDENCE_CONSOLIDATION.json",
+      "bytes": 4125,
+      "sha256": "68868fa8ac5f0f5819c1cc6547ad71a6e10bfdf53d90cbcca06fd526eeb9caa1"
+    },
+    {
+      "name": "GOVERNANCE_STATUS_AUDIT.json",
+      "bytes": 2257,
+      "sha256": "2871ca1508b57b09c578b186a0a188f613f83a74a8656beb38b5f1d99a8a5933"
+    },
+    {
+      "name": "BLOCKING_AND_CONDITIONS_REGISTER.json",
+      "bytes": 6808,
+      "sha256": "b088eb651971162ed34507320fb7fc29bcc041504cd350b8710e179a40e64b30"
+    },
+    {
+      "name": "RED_TEAM_REPORT.md",
+      "bytes": 1702,
+      "sha256": "00b6bb5efd48aeba78bfa11ea8cee34f730b444d6659120d5003fd5ba7abbbd0"
+    }
+  ]
+}
