@@ -8,7 +8,7 @@
 | ADR-064 | 1.0.0 |
 | Manifest | 1.2.6 |
 | Preparation / Document Integrity | **PASS**（本文档/证据完整性） |
-| Formal Landing Precheck | **FAIL — R-23 RECORD_VERIFICATION_PENDING; FINAL B9 WRITE AUTHORIZATION NOT GRANTED** |
+| Formal Landing Precheck | **FAIL — FINAL B9 WRITE AUTHORIZATION NOT GRANTED; OTHER REQUIRED CHECKS INCOMPLETE** |
 | 结论 | 未执行正式写入 |
 
 ---
@@ -128,10 +128,10 @@ journal_state, execution_state, timestamp
 | --- | --- |
 | B9 rules approval | APPROVED |
 | R-19 separate risk acceptance | **ACCEPTED / 2026-12-14 / 风险未消除** |
-| R-23 temp-content risk acceptance | **HUMAN_ACCEPTED / RECORD_VERIFICATION_PENDING** |
+| R-23 temp-content risk acceptance | **HUMAN_ACCEPTED / CHATGPT_INDEPENDENT_CONTENT_VERIFICATION_PASS** |
 | 可执行正式写入 | **NO — formal landing pending** |
 
-**R-23-v1 Acceptance Record**: `aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md`；fixed commit `e9a4b3e044825a42266616f88cd71e42d96027e4`；URL https://github.com/liguanglong11/aipm-artifacts/blob/e9a4b3e044825a42266616f88cd71e42d96027e4/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md；SHA-256 `9538abebd9d4be460785b4ba678c14580039460fa61ad636b0227cadc1589628`；verification **PENDING CHATGPT INDEPENDENT VERIFICATION**。
+**R-23-v1 Acceptance Record**: `aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md`；fixed commit `ea66938376498fd6757a32cb3d7bb036aba8c3fd`；URL https://github.com/liguanglong11/aipm-artifacts/blob/ea66938376498fd6757a32cb3d7bb036aba8c3fd/aipm/b9/R23_HUMAN_RISK_ACCEPTANCE_RECORD.md；SHA-256 `bd9b18e0800ea1e4a4a2b572de94c6ec844d90ab7a40fb049aae3222c4c63928`；verification **CHATGPT INDEPENDENT CONTENT VERIFICATION PASS — 2026-12-14**; ChatGPT checked fixed-commit online text and cross-file references; did not independently recompute the seven-file SHA-256.。
 
 ## 5.2 A1.1
 
@@ -143,10 +143,10 @@ L0–L4 正式文件当前 **ABSENT**；无法对实际正式文件做字节级 
 
 ## 7. 预检结论
 
-**PRECHECK_FAIL — R-23 RECORD_VERIFICATION_PENDING; FINAL B9 WRITE AUTHORIZATION NOT GRANTED**
+**PRECHECK_FAIL — FINAL B9 WRITE AUTHORIZATION NOT GRANTED; OTHER REQUIRED CHECKS INCOMPLETE**
 
 - 协议修复本身：SELF_REVIEW_PASS。
 - 正式落地 Precheck：FAIL；不得开始执行。
-- R-19：ACCEPTED；R-23：HUMAN_ACCEPTED / RECORD_VERIFICATION_PENDING；A1.1：NOT AUTHORIZED。
+- R-19：ACCEPTED；R-23：HUMAN_ACCEPTED / CHATGPT_INDEPENDENT_CONTENT_VERIFICATION_PASS；A1.1：NOT AUTHORIZED。
 
 
