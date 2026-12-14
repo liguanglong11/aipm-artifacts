@@ -1,0 +1,123 @@
+{
+  "audit": "BLOCKING_AND_CONDITIONS_REGISTER",
+  "verdict": "OVERALL_READINESS_BLOCKED",
+  "classes": {
+    "A": "BLOCKING",
+    "B": "CONDITIONAL",
+    "C": "NON_BLOCKING",
+    "D": "FUTURE IMPLEMENTATION VERIFICATION",
+    "E": "ACCEPTED DESIGN LIMITATION"
+  },
+  "items": [
+    {
+      "id": "BLK-01",
+      "classification": "BLOCKING",
+      "title": "All 70 source sites remain NOT_READY / legacy deleted BLOCKED; 447 of 490 source fields unresolved (436 UNKNOWN + 11 PROPOSED)",
+      "evidence": "EVIDENCE_COMPLETENESS_AUDIT.json; UPDATED_TEST_GATE_MATRIX.json @c6fe442",
+      "consequence": "Global deletion gate cannot pass; no site is implementation-ready.",
+      "resolution": "Complete per-site source field verification and all 7 validation statuses per gate."
+    },
+    {
+      "id": "BLK-02",
+      "classification": "BLOCKING",
+      "title": "G1/S002 bad_provenance has no structured canonical finding; only legacy tuple line 733 exists; missing source_row key raises KeyError (not classified)",
+      "evidence": "2A.2A/2A.2B reports (missing-row semantics); C4 candidate 71413B sha 940d5673…; legacy not deleted",
+      "consequence": "A2 cannot be ready; provenance gap remains.",
+      "resolution": "Implement IR/provenance finding and missing-key handling, tests, then delete legacy."
+    },
+    {
+      "id": "BLK-03",
+      "classification": "BLOCKING",
+      "title": "G2/S007–S012 dup_report retirement unproven; IR coverage not demonstrated per site; duplicates vs ir_dups double-report known; expand collapse risk",
+      "evidence": "2A.2A DUP_REPORT_DATAFLOW analysis; 2A.2B migration gate",
+      "consequence": "C2 cannot retire legacy; double report possible.",
+      "resolution": "Per-site tests and sole-owner decision/fix."
+    },
+    {
+      "id": "BLK-04",
+      "classification": "BLOCKING",
+      "title": "C4 migration not implemented: 70 legacy diff sites and make_findings() legacy path still present in C4 candidate",
+      "evidence": "C4 candidate sha 940d5673… (diffs.append count 70; make_findings present)",
+      "consequence": "C4 coverage/acceptance incomplete; 70 gate tests PLANNED.",
+      "resolution": "Execute Batches A–E under authorization only after gate passes."
+    },
+    {
+      "id": "BLK-05",
+      "classification": "BLOCKING",
+      "title": "Canonical finding implementation incomplete: full SHA identity/collision handling, value_state, source_evidence not implemented; structured and legacy findings can duplicate; provenance not populated",
+      "evidence": "2A.2D/E/F/G specs; C4 candidate has mk_finding with sha256 prefix only; G01 historical duplicate observation",
+      "consequence": "Finding architecture not yet fully implemented; JSON/human consistency only partially through legacy conversion.",
+      "resolution": "Implement per CANONICAL_FINDING_SPEC/semantic binding and clear duplicate ownership."
+    },
+    {
+      "id": "BLK-06",
+      "classification": "BLOCKING",
+      "title": "70 gate tests + G1/G2/identity tests remain PLANNED; current 42 tests are synthetic harness tests (S900) and C3 prior evidence has not been rerun on final harness",
+      "evidence": "TEST_EVIDENCE_CONSOLIDATION.json",
+      "consequence": "No independent verification for real 70 sites; implementation readiness unproven.",
+      "resolution": "Execute tests per gate and full C3 regression after implementation; classify results."
+    },
+    {
+      "id": "CON-01",
+      "classification": "CONDITIONAL",
+      "title": "Human implementation authorization is NOT GRANTED; no authorization decision has been requested for this phase",
+      "evidence": "GOVERNANCE_STATUS_AUDIT.json; all gates human_authorization_status=NOT GRANTED",
+      "consequence": "No Batch A–E may execute; requires explicit Human decision.",
+      "resolution": "Human decides whether to authorize; this review does not."
+    },
+    {
+      "id": "CON-02",
+      "classification": "CONDITIONAL",
+      "title": "No independent acceptance record exists for any site (70 NOT_STARTED)",
+      "evidence": "gate matrix independent_acceptance_status NOT_STARTED",
+      "consequence": "Site readiness cannot be READY.",
+      "resolution": "Independent acceptance record after validations pass."
+    },
+    {
+      "id": "L-01",
+      "classification": "ACCEPTED DESIGN LIMITATION",
+      "title": "§41.2 natural-language PAIR semantics only token-checked; IR logical rows not physical Markdown lines",
+      "evidence": "2A.2B/2A.2F report residual limits",
+      "consequence": "documented limitation; not a new defect."
+    },
+    {
+      "id": "L-02",
+      "classification": "ACCEPTED DESIGN LIMITATION",
+      "title": "SQLite runtime behavior remains SPECIFICATION_REVIEW_ONLY; B-1 remains BLOCKING",
+      "evidence": "ADR §45/§48, Resid notes; B-1 BLOCKING",
+      "consequence": "no runtime conclusion drawn from tests."
+    },
+    {
+      "id": "L-03",
+      "classification": "ACCEPTED DESIGN LIMITATION",
+      "title": "S900 evidence fixtures are synthetic test fixtures, not evidence for any of the 70 real sites",
+      "evidence": "2A.2F semantic spec/evidence directory; gates unchanged",
+      "consequence": "not counted toward any gate."
+    },
+    {
+      "id": "F-01",
+      "classification": "FUTURE IMPLEMENTATION VERIFICATION",
+      "title": "After migration: execute full C3 13-case matrix, 87 historical injections, POSITIVE_reorder tests, baseline and gate tests on final implementation",
+      "evidence": "test matrix; prior evidence only covers earlier phases",
+      "consequence": "future obligation."
+    },
+    {
+      "id": "F-02",
+      "classification": "FUTURE IMPLEMENTATION VERIFICATION",
+      "title": "SQLite/WAL/fencing/permission runtime behavior to be validated only under B-1/authorization",
+      "evidence": "governance / SPECIFICATION_REVIEW_ONLY",
+      "consequence": "not testable now."
+    }
+  ],
+  "resolved_historical_issues": [
+    "R6 batch exact sets corrected (2A.2B)",
+    "R7 statuses and R8 gate added (2A.2B)",
+    "R9 global gate precedence (2A.2C)",
+    "R10/R11 evidence reference + NA applicability (2A.2E)",
+    "R12 17-check count consistency (2A.2E/F/G)",
+    "R13/R14/R15 resolver/semantic/acceptance (2A.2F)",
+    "R16/R17 strict per-record binding and external/internal consistency (2A.2G)",
+    "R18 phase identity correction and R19 cross-file consistency (2A.2G-R1/R1a)"
+  ],
+  "verdict_rationale": "Design documents and gate constructs are coherent and internally consistent, but each of the 70 real gates is NOT_READY/BLOCKED with 490 PLANNED slots, and the required C4 migration (G1/G2/70 legacy paths) is not implemented/tested. These are substantive unresolved readiness items, so overall readiness is BLOCKED (not a fundamental architecture finding)."
+}
