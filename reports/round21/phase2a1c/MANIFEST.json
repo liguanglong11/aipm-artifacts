@@ -1,0 +1,30 @@
+{
+  "created": "2026-12-14T17:04:31+0800",
+  "files": [
+    {
+      "path": "/tmp/r21_phase2a1c/FINAL_EVIDENCE_CLOSURE.md",
+      "bytes": 4192,
+      "sha256": "ded40b7a8aa41119f8e0d27f1202e5c5661ea9371d625d9dce146a6fedffeba4"
+    },
+    {
+      "path": "/tmp/r21_phase2a1c/sites_v3.json",
+      "bytes": 50906,
+      "sha256": "80c17113b0415a820e9ffb337b457d112bb0ec7deefd3239ef9d6927f9c5617a"
+    },
+    {
+      "path": "/tmp/r21_phase2a1c/DUP_REPORT_DATAFLOW.md",
+      "bytes": 5090,
+      "sha256": "f510e8d98185c45a4e8c84692ad31e32b4f4368b21584c78be9304eb0b9ced23"
+    },
+    {
+      "path": "/tmp/r21_phase2a1c/FINDING_ID_SPEC.md",
+      "bytes": 1773,
+      "sha256": "e2e00071a1f0e7f706d0d52269741ef3146a06428df00d47e36fe0b5ebc7bab4"
+    },
+    {
+      "path": "/tmp/r21_phase2a1c/RED_TEAM_REPORT.md",
+      "bytes": 1093,
+      "sha256": "d98818e5ac05cbe23c1c1dc3bc5656bf57c0b6a464d9ea5ed0fbd634c8515d30"
+    }
+  ]
+}
