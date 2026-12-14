@@ -13,7 +13,7 @@
 | Artifact | Bytes | SHA-256 |
 | --- | ---: | --- |
 | `B9_G1_PHASE_2D_BPLUS_ARCHITECTURE_DECISION_REPORT.md` (final publication text; §12 records this review) | 40,001 | `e3569274d8f66e650f4a8f52706898d5763afe58bee63bcd9cc14c531c3e6ae2` |
-| `B9_G1_PHASE_2D_HUMAN_DECISION_MATRIX.md` | 13,344 | `9ceb75dc2a857324e337e98b698481d75126d5995081b6ff0356521ebcb72aef` |
+| `B9_G1_PHASE_2D_HUMAN_DECISION_MATRIX.md` | 13,568 | `9ceb75dc2a857324e337e98b698481d75126d5995081b6ff0356521ebcb72aef` |
 | G1 technical validation (fixed source) | 16,375 | `f668566e37ce9e99c9169f65e66687ababf5dd154c9e89bc5ecb784171a56569` |
 | Phase 2C feasibility report (fixed source) | 35,068 | `5a624b9bb11234b1300f329c76f02c7e45e1053e77035b70451d919cbbf36343` |
 
