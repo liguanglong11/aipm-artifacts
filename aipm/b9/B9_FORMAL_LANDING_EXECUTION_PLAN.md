@@ -52,7 +52,7 @@
 ## 2. 阶段 0 — 授权/冻结
 
 - Human 批准 B9 规则、Change ID、ADR 版本、Manifest 版本、五个正式路径。
-- 记录 Git HEAD `ebf898a4…`、branch、staged、6 diff、18 文件、freeze record hash。
+- 记录 Git HEAD `ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182`、branch、staged、6 diff、18 文件、freeze record hash。
 - 确认候选源 `docs/reviews/ADR_064_FINAL_REVISED_CANDIDATE.md`（19,776 bytes）的完整 SHA-256 `22d680e95aade5145460718f8ac5db0ea60e2de7875c67e96017a1134706456f` 与接受对象一致。
 - 获取单写者锁（建议路径待批准）；失败 → `ABORTED`。
 - 若任一 L0/L1/L4 正式路径意外已存在 → `ABORTED`，不得覆盖。
@@ -112,7 +112,7 @@ change_id, layer, operation, target_path
 pre_state (ABSENT|PRESENT), pre_hash (ABSENT|full 64)
 staging_hash (full 64), expected_post_hash (full 64)
 temp_path, temp_identity (dev/ino/size)
-backup_path / backup_hash (UPDATE)
+backup_path (UPDATE; backup_hash at BACKUP_VERIFIED)
 journal_state, execution_state, timestamp
 ```
 
@@ -140,7 +140,7 @@ journal_state, execution_state, timestamp
 | `APPLYING` | L0/L1 正式写入开始 | `LANDED`/`PARTIAL` |
 | `PARTIAL` | 部分正式文件写入/失败/外部变化 | `ROLLED_BACK`/`BLOCKED` |
 | `LANDED` | L0–L4 五份正式文件存在且 hash 链通过 | 结束 |
-| `ROLLED_BACK` | 恢复 pre-hash 成功 | 结束 |
+| `ROLLED_BACK` | 仅 UPDATE 有经校验 backup 且 Human 授权恢复 | 结束 |
 | `BLOCKED` | 无法安全恢复/校验 | Human |
 | `ABORTED` | 未写正式文件 | 结束 |
 
@@ -169,7 +169,7 @@ L0 (ABSENT -> post)
   -> L4 (refs L3/L2/L0/L1)
 ```
 
-- 每步 journal：`state`, `layer`, `final_path`, `pre_hash` (`ABSENT` for new), `post_hash`, `exists`, `timestamp`。
+- 每步 journal 使用 §8.1 统一字段：change_id, layer, operation, target_path, pre_state, pre_hash, staging_hash, expected_post_hash, temp_path, temp_identity, backup_path/backup_hash, journal_state, execution_state, timestamp。
 - 下一步前复核上一步 final path + post_hash。
 - Manifest 不包含自身/Receipt hash；Receipt 单向引用 Manifest。
 - 无 SHA-256 环。
@@ -179,7 +179,7 @@ L0 (ABSENT -> post)
 - L0 已落地、L1 未落地：`PARTIAL`；**不自动删除/回滚 final**；只有 Human 授权且 journal/backup/temp identity 可证时才恢复；否则 `BLOCKED`。
 - 仅 replace 前、identity/hash 全匹配的 temp 可清理。
 - L1/L2/L3/L4 部分：检查 journal/backup/identity；**不自动删除/覆盖/回滚 final**；只有 Human 授权且证据可证时才恢复；未知外部修改不覆盖。
-- 恢复后校验 pre_hash；成功 `ROLLED_BACK`；无法确认 `BLOCKED`。
+- 恢复后校验 pre_hash；仅 UPDATE + 经校验 backup + Human 授权可 `ROLLED_BACK`；CREATE 不自动删除/回滚 final，无法确认 `BLOCKED`。
 - 不自动重试；需 Human 授权。
 
 ## 13. 并发边界
