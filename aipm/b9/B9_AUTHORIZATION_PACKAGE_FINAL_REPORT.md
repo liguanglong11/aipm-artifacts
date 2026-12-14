@@ -155,7 +155,7 @@ journal_state, execution_state, timestamp
 | --- | --- |
 | 风险性质 | 同 inode/size 的 temp 内容可变；同用户/root 可在 hash 后改写 temp |
 | 当前状态 | **PENDING HUMAN RISK ACCEPTANCE**（R-23-v1） |
-| 缓解措施 | CREATE 和 UPDATE 均在各自最终写入前从同一 temp FD 完整重读并校验 SHA-256；CREATE no-replace 防目标覆盖；失败/不匹配 STOP/BLOCKED |
+| 缓解措施 | CREATE 和 UPDATE 均在各自最终写入前从同一 temp FD 完整重读并校验 SHA-256；CREATE no-replace 防目标覆盖；失败/不匹配 STOP/BLOCKED；禁止任何最终写入（CREATE no-replace，包括 renamex_np(RENAME_EXCL) 或 link fallback；以及 UPDATE os.replace）。 |
 | 缓解限制 | FD 重读/最终 hash 只能检测，不能绝对阻止；inode/size 不保证内容不变；不消除 R-23 |
 | Precheck FAIL 条件 | R-23 未接受、接受记录缺失/不可核验、或版本不匹配 R-23-v1 |
 | Human 决策 | **尚未完成**；不得预填接受 |
@@ -175,7 +175,7 @@ Both CREATE and UPDATE require a final complete reread and SHA-256 verification 
 
 | 文件 | 字节 | SHA-256 | URL |
 | --- | ---: | --- | --- |
-| 授权包 | 12,104 | `b5d4fc4b1ee03d326598ea47d25dedaf0f92cc84291841f2cf564f1116009911` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@ba68da328a7f4330e4ce505179bb5bc28da8d186/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
+| 授权包 | 12,365 | `85dec314adf1befc1dd77fd7b9ffc2b8fe5ae965de77014297b97863b2d53a62` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@f3021f387bfb6475d3d414a6469ff120c81e10a5/aipm/b9/B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md |
 | 预检矩阵 | 8,286 | `5ceb79d352cd9366ecb9faab28945ef1afe2d176aebc9b3d84fb1c8c1ffe8bdd` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@8efd6b6123244dac1e1b405525eeadaa4981e537/aipm/b9/B9_FORMAL_LANDING_PRECHECK_MATRIX.md |
 | STOP/恢复方案 | 12,686 | `034595ad73578150ccca40432349d0e1375659ff662dc732ce7af1512dbc1e13` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@8cb991e33cda5dfbbfc8b26789be20e09f488377/aipm/b9/B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md |
 | 执行计划（支持文件） | 14,250 | `f89650a80c3e2824e67bcc059da5bffe8c3755f6c52355417ef84ae967cf830d` | https://gcore.jsdelivr.net/gh/liguanglong11/aipm-artifacts@7af5b7058fcef6fff60b1fe9ac7116e50cc75bbe/aipm/b9/B9_FORMAL_LANDING_EXECUTION_PLAN.md |
