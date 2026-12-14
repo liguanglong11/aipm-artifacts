@@ -1,39 +1,24 @@
 {
-  "phase": "Round 21 Phase 2A.2F",
+  "phase": "Round 21 Phase 2A.2G",
   "check_count": 17,
   "checks": [
     {
-      "check": "70 unique source_ids",
+      "check": "matrix shape: 70 unique source_ids, 7 validation records each, 490 validation slots PLANNED",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "seven validation records each",
+      "check": "R10 evidence key schema present",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "all validation statuses PLANNED",
+      "check": "R11 applicability key schema present",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "R10 evidence keys present",
-      "pass": true,
-      "detail": ""
-    },
-    {
-      "check": "R11 applicability keys present",
-      "pass": true,
-      "detail": ""
-    },
-    {
-      "check": "no PASSED/NA currently",
-      "pass": true,
-      "detail": ""
-    },
-    {
-      "check": "all independent NOT_STARTED",
+      "check": "no PASSED/NA; independent acceptance NOT_STARTED",
       "pass": true,
       "detail": ""
     },
@@ -43,47 +28,62 @@
       "detail": ""
     },
     {
-      "check": "all 70 BLOCKED",
+      "check": "all 70 legacy BLOCKED, no ALLOWED, fully_verified_sites=0",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "all human NOT GRANTED",
+      "check": "all 70 human NOT GRANTED",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "no ALLOWED; fully_verified=0",
+      "check": "R13 resolver tests 10/10",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "R13 10/10",
+      "check": "R14 semantic tests 12/12",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "R14 12/12",
+      "check": "R15 acceptance tests 5/5",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "R15 5/5",
+      "check": "gate tests 3/3 (S900 full positive / PLANNED block / human not granted)",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "gate 3/3",
+      "check": "R16/R17 strict per-record binding tests 12/12",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "R16/R17 strict binding tests 12/12",
+      "check": "adversarial_count == adversarial_passed == 42",
       "pass": true,
       "detail": ""
     },
     {
-      "check": "count consistency 17",
+      "check": "Phase 2A.2G identity: matrix + 4 docs + GATE_HARNESS marker",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "current state: 70 NOT_READY/BLOCKED/NOT_STARTED/NOT GRANTED; 490 PLANNED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "phase value constant for regenerated JSON outputs",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "count consistency: claim 17 == len(checks)",
       "pass": true,
       "detail": ""
     }
