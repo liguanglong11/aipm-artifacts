@@ -16,17 +16,17 @@
 
 ## 0. Document lineage / 五份准备文件
 
-本请求基于以下五份 B9 准备文件；它们是 **R-19 决定前/授权前快照**，本次不修改：
+本请求基于以下五份 B9 准备文件；本轮已按审计修复并重新发布，以下 hash 为修复后的固定版本：
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `50513d205326a48dfeeb040bb67ce76f786680a0c173c14c23ab0d283f57e5f1` |
-| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `98e27a1993f3ab9ceabc7aa591e899211bd6037adfb0947bde2858eb8cbbe578` |
-| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `a8d208a642d95b99a61164a54bd5329c06193157dd73ef3cabb1a1e07bfed336` |
-| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `0291241c51bfff32149d6fe8418e2f2b50a2187bb1b8955ba921b4676ef107d3` |
-| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `1a3f812ef7a0a6dfe016b153b9f0d3087ae7fa7e67b0e270a5c1317fead183d1` |
+| `B9_FORMAL_LANDING_AUTHORIZATION_PACKAGE.md` | `e0c82680e949a83b47cabc19e357f88096fcc9e181b7aa06d4d3cd8ae3ae384f` |
+| `B9_FORMAL_LANDING_PRECHECK_MATRIX.md` | `5d7bcd5abff5814905d9c9b276e7c7584ca2e3466831bd4bb601173b731b5d1d` |
+| `B9_FORMAL_LANDING_STOP_AND_RECOVERY_PLAN.md` | `ba8a2df972ed26178637fab15daaebb716c65a0b17e7637879daaf8c225dd095` |
+| `B9_FORMAL_LANDING_EXECUTION_PLAN.md` | `a4f67741f6b66b0f0303c66d7a5bf0dfab3c4c1283c35c33735a3e710dc39a08` |
+| `B9_AUTHORIZATION_PACKAGE_FINAL_REPORT.md` | `1428831ec530098fd0bf24749acfd86e291fe263d5984502d9ac014ea326b565` |
 
-这些文件中的 `R-19 NOT ACCEPTED` 是历史快照；**本请求记录 2026-12-14 Human 的 R-19 接受决定**，为该状态的当前权威说明。其他规则/路径/版本继续沿用。
+历史文件中的 `R-19 NOT ACCEPTED` 仅作为修复前历史；修复后的五份文件与本请求均记录 2026-12-14 Human 的 R-19 接受决定。其他规则/路径/版本继续沿用。
 
 ## 1. Human Approval Snapshot
 
@@ -61,8 +61,8 @@
 | --- | --- | --- | --- |
 | L0 | `docs/ADR_M2_064_ACCEPTANCE_RECORD.md` | **CREATE** | ABSENT |
 | L1 | `docs/ADR_M2_064_CHANGE_RECORD_CORE.md` | **CREATE** | ABSENT |
-| L2 | `docs/adr/ADR-M2-064.md` | **UPDATE 0.1.0→1.0.0** | Candidate / `71c6199e…` |
-| L3 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | **UPDATE 1.2.5→1.2.6** | 1.2.5 / `b62c6c1c…` |
+| L2 | `docs/adr/ADR-M2-064.md` | **UPDATE 0.1.0→1.0.0** | Candidate / `71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3` |
+| L3 | `docs/M2_1_DESIGN_FREEZE_MANIFEST.md` | **UPDATE 1.2.5→1.2.6** | 1.2.5 / `b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a` |
 | L4 | `docs/ADR_M2_064_LANDING_RECEIPT.md` | **CREATE** | ABSENT |
 
 ### 3.1 内容来源与 Hash 规则
@@ -107,18 +107,49 @@ L0→L4, L1→L4, L2→L4, L3→L4
 
 ## 5. Durability / Journal 顺序
 
-所有 CREATE/UPDATE 统一：
+### 5.1 Journal intent（replace 前必须持久化）
 
-1. journal `intent`：写 journal 文件，`fsync(journal)`，`fsync(journal_parent_dir)`。
-2. L2/L3 备份 pre-image：`fsync(backup)`，`fsync(backup_parent_dir)`。
-3. 目标同目录 temp：写入，`fsync(temp_fd)`。
-4. `os.replace(temp, final)`。
-5. `fsync(final_parent_dir)`。
-6. 读取 final 精确字节，计算 `post_hash`；验证 `exists=true`。
-7. 写 post-image/evidence，`fsync(evidence)`，`fsync(evidence_parent_dir)`。
-8. journal `verified`：`fsync(journal)`，`fsync(journal_parent_dir)`。
+```text
+change_id, layer, operation, target_path
+pre_state (ABSENT|PRESENT), pre_hash (ABSENT|full 64)
+staging_hash (full 64), expected_post_hash (full 64)
+temp_path, temp_identity (dev/ino/size)
+backup_path / backup_hash (UPDATE)
+journal_state, execution_state, timestamp
+```
 
-**任一 fsync/replace/post-hash/父目录 fsync 失败：STOP，进入 `PARTIAL` 或 `BLOCKED`；不得继续下一层。多文件写入不是单一原子事务。**
+### 5.2 统一协议
+
+1. 预检 target：CREATE 必须 ABSENT；UPDATE 完整 SHA-256 必须等于 `pre_hash`。
+2. temp 写入 → `fsync(temp_fd)`。
+3. 读 temp 精确字节，计算完整 SHA-256，验证等于 staging hash；该值 = `expected_post_hash`。
+4. journal `INTENT_PERSISTED`，写入全部字段和 expected_post_hash；`fsync(journal)` + `fsync(journal_parent_dir)`。
+5. UPDATE：backup → `fsync(backup)` + `fsync(backup_parent_dir)` → 重读 backup，SHA-256 == `pre_hash` → journal `BACKUP_VERIFIED` + backup hash → fsync journal/dir。
+6. replace 前复核 target：CREATE 仍 ABSENT；UPDATE 仍等于 `pre_hash`；不匹配 STOP。
+7. 仅第 4–6 步全部成功后才 `os.replace`。
+8. `fsync(final_parent_dir)`；读 final，SHA-256 == `expected_post_hash`。
+9. post-evidence fsync；journal `POST_VERIFIED`/`VERIFIED` fsync。
+
+**不得在 replace 后才首次计算/持久化 expected_post_hash。多文件不是单一原子事务。**
+
+### 5.3 Crash-point Matrix
+
+| # | 故障点 | 已持久化证据 | 磁盘可能状态 | 归属可证 | 自动恢复 | 结果 |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | intent 前 | 无/旧 journal | target=pre；temp 可能无 | 否 | 否 | STOP/BLOCKED |
+| 2 | intent 后、temp 前 | intent | target=pre；无 temp | 部分 | 否 | STOP/BLOCKED |
+| 3 | temp 写后、fsync 前 | 无新 intent | target=pre；temp 不完整 | 否 | 否 | STOP/BLOCKED |
+| 4 | temp fsync 后、expected journal 前 | 无新 intent | target=pre；temp 完整 | 否 | 否 | STOP/BLOCKED |
+| 5 | expected journal 后、replace 前 | intent + expected + temp identity | target=pre；temp 完整 | 需 identity/hash 全匹配 | 仅可清理本次 temp；不删除 final | ABORTED/BLOCKED |
+| 6 | replace 后、parent fsync 前 | intent + expected | final 可能新，未持久 | 部分；不得仅凭 hash | 否 | STOP/BLOCKED |
+| 7 | parent fsync 后、post-evidence 前 | intent + expected | final 新且持久 | 部分 | 否 | STOP/BLOCKED |
+| 8 | post-evidence 后、verified 前 | intent + expected + evidence | final 新 | 部分 | 否 | STOP/PARTIAL |
+| 9 | verified 后 | intent + expected + evidence + verified | final 新 | 该层可验证 | 仅可按 Gate 继续；不自动跨层 | PARTIAL/Human |
+| 10 | 外部未知 hash | journal/evidence | 非 pre/expected | 否 | 否 | BLOCKED |
+| 11 | backup 创建/验证失败 | intent | target=pre；backup 不完整 | 否 | 否 | STOP/BLOCKED |
+| 12 | journal/parent fsync 失败 | 无可靠新 intent | target=pre 或新 | 否 | 否 | STOP/BLOCKED |
+
+**禁止**：仅凭文件存在删除 CREATE final；自动覆盖未知 hash；无法证明归属时自动恢复。
 
 ## 6. 状态机与 STOP/恢复
 
@@ -142,23 +173,26 @@ PREPARED → ABORTED
 ### 6.2 STOP 条件
 
 - L0/L1/L4 目标已存在；
-- L2 pre != `71c6199e…` 或 L3 pre != `b62c6c1c…`；
-- 任一 post_hash/引用不匹配；
+- L2 pre 不等于完整 `71c6199e394f8ccc3bcfcc0c11a13aad6da4aab41c414ca9ce2bb5766ef537b3`；
+- L3 pre 不等于完整 `b62c6c1ce7ff720e969e572244b633c1f45ddf7d622be8a00ac49bd8abe3fc4a`；
+- 任一 pre/expected/post hash 或引用不匹配；
 - 外部写入/锁冲突/未知 hash；
 - 18 冻结/记录、ADR 索引 #16 或其他保护文件变化；
 - 权限不足/沙箱拒绝；
 - fsync/replace/post-hash/parent fsync 失败；
-- 恢复无法确认 pre-hash。
+- 恢复无法证明文件归属。
 
 ### 6.3 恢复
 
-- 只恢复当前 hash 等于本次 `post_hash` 的文件；
+- 只处理具有 journal identity + expected_post_hash + 完整 hash 证据的文件；
 - 当前为 `pre_hash`：跳过；
-- 当前为外部/未知 hash：**不覆盖**，保留 evidence，`BLOCKED`，交 Human；
+- 当前为 `expected_post_hash` 且 journal 证明本次操作：可按 Gate 处理，不得仅凭存在删除 final；
+- 外部/未知 hash：**不覆盖**，保留 evidence，`BLOCKED`，交 Human；
+- 无 temp identity/expected hash：不得自动删除/替换；
 - 逆序 L4→L3→L2→L1→L0；成功 `ROLLED_BACK`，失败 `BLOCKED`；
 - 不自动重试。
 
-## 7. 写入前 Precheck
+## 7. 写入前 Precheck## 7. 写入前 Precheck
 
 - [ ] Human 已批准 B9 规则/Change ID/ADR 1.0.0/Manifest 1.2.6/五层路径/ADR 索引方案。
 - [ ] R-19 Human 接受已记录（2026-12-14）；仍理解风险未消除。
