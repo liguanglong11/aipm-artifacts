@@ -1,0 +1,28 @@
+{
+  "phase": "Round 21 / Phase 2A.1D",
+  "base_commit": "7d02df59998bfef28117cdd451265c933a5527ac",
+  "base_directory": "reports/round21/phase2a1c/",
+  "created": "2026-12-14T17:21:23+0800",
+  "files": [
+    {
+      "name": "FINAL_EVIDENCE_CLOSURE.md",
+      "bytes": 5145,
+      "sha256": "f714f3011bf2f298c1026206d61bc71fa76cf6261e7b806ec93035b789e45f41"
+    },
+    {
+      "name": "sites_v3.json",
+      "bytes": 50906,
+      "sha256": "80c17113b0415a820e9ffb337b457d112bb0ec7deefd3239ef9d6927f9c5617a"
+    },
+    {
+      "name": "DOCUMENTATION_CORRECTION_REPORT.md",
+      "bytes": 2794,
+      "sha256": "f3c158b5bb8de77eedf795ff66c46afe769d917db0257fe202be0a23491764e1"
+    },
+    {
+      "name": "RED_TEAM_REPORT.md",
+      "bytes": 1488,
+      "sha256": "524be5867b4b94b606005ee30d9618f4c3fb0bf1c613a111b3dda75f08cbc4d8"
+    }
+  ]
+}
