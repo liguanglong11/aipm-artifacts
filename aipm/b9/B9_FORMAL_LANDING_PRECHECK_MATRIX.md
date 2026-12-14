@@ -69,7 +69,27 @@ L0→L4, L1→L4, L2→L4, L3→L4
 - 多文件不是原子事务。
 - 无法证明文件归属 = BLOCKED，不得自动删除/覆盖。
 
-## 4. 已批准值一致性## 4. 已批准值一致性
+Journal 字段统一为：
+
+```text
+change_id, layer, operation, target_path
+pre_state, pre_hash, staging_hash, expected_post_hash
+temp_path, temp_identity
+backup_path, backup_hash (UPDATE)
+journal_state, execution_state, timestamp
+```
+
+## 4. 已批准值一致性Journal 字段统一为：
+
+```text
+change_id, layer, operation, target_path
+pre_state, pre_hash, staging_hash, expected_post_hash
+temp_path, temp_identity
+backup_path, backup_hash (UPDATE)
+journal_state, execution_state, timestamp
+```
+
+## 4. 已批准值一致性
 
 | 项 | Human 批准 | 本包 |
 | --- | --- | --- |
