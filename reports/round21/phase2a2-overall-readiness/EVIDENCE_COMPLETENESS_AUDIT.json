@@ -1,0 +1,2370 @@
+{
+  "audit": "G2 evidence completeness and site readiness",
+  "baseline": {
+    "repo": "https://github.com/liguanglong11/aipm-artifacts",
+    "commit": "c6fe4423329b2985bbda6f0718b44a6fc7e24545",
+    "sites_v3_sha256": "80c17113b0415a820e9ffb337b457d112bb0ec7deefd3239ef9d6927f9c5617a",
+    "gate_matrix_sha256": "1f03b679e81976cc255d690014a78d89c5e16e49a248167b6840a279156e5916"
+  },
+  "summary": {
+    "sites": 70,
+    "seven_fields_total": 490,
+    "field_status_totals": {
+      "VERIFIED": 31,
+      "NOT_APPLICABLE": 12,
+      "UNKNOWN": 436,
+      "PROPOSED": 11
+    },
+    "unresolved_field_count_total": 447,
+    "sites_with_unresolved_gt0": 70,
+    "sites_with_all_fields_verified_or_na": 0,
+    "validation_slots_planned": 490,
+    "validation_status_counts": {
+      "PLANNED": 490
+    },
+    "site_readiness": {
+      "NOT_READY": 70
+    },
+    "independent_acceptance_status": {
+      "NOT_STARTED": 70
+    },
+    "human_authorization_status": {
+      "NOT GRANTED": 70
+    },
+    "sites_with_evidence_ref": 0,
+    "sites_with_any_verified_field": 12,
+    "fully_verified_sites": 0
+  },
+  "checks": [
+    {
+      "id": "G2-1",
+      "assertion": "all 70 sites have 7 validation dimensions",
+      "pass": true
+    },
+    {
+      "id": "G2-2",
+      "assertion": "490 validation slots all PLANNED",
+      "pass": true
+    },
+    {
+      "id": "G2-3",
+      "assertion": "no PASSED validation without evidence",
+      "pass": true
+    },
+    {
+      "id": "G2-4",
+      "assertion": "no NA exemption currently",
+      "pass": true
+    },
+    {
+      "id": "G2-5",
+      "assertion": "all 70 NOT_READY / BLOCKED / NOT_STARTED / NOT GRANTED",
+      "pass": true
+    },
+    {
+      "id": "G2-6",
+      "assertion": "every site has at least one unresolved field; fully_verified_sites=0",
+      "pass": true
+    }
+  ],
+  "sites": [
+    {
+      "source_id": "S001",
+      "seven_field_status_summary": {
+        "VERIFIED": 5,
+        "NOT_APPLICABLE": 1,
+        "UNKNOWN": 1
+      },
+      "unresolved_field_count": 1,
+      "unresolved_fields": [
+        "source_evidence_source"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S002",
+      "seven_field_status_summary": {
+        "VERIFIED": 1,
+        "PROPOSED": 5,
+        "NOT_APPLICABLE": 1
+      },
+      "unresolved_field_count": 5,
+      "unresolved_fields": [
+        "expected_source",
+        "actual_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S003",
+      "seven_field_status_summary": {
+        "VERIFIED": 5,
+        "NOT_APPLICABLE": 1,
+        "UNKNOWN": 1
+      },
+      "unresolved_field_count": 1,
+      "unresolved_fields": [
+        "source_evidence_source"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S004",
+      "seven_field_status_summary": {
+        "VERIFIED": 4,
+        "NOT_APPLICABLE": 1,
+        "UNKNOWN": 2
+      },
+      "unresolved_field_count": 2,
+      "unresolved_fields": [
+        "source_token_source",
+        "source_evidence_source"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S005",
+      "seven_field_status_summary": {
+        "VERIFIED": 5,
+        "NOT_APPLICABLE": 1,
+        "UNKNOWN": 1
+      },
+      "unresolved_field_count": 1,
+      "unresolved_fields": [
+        "source_evidence_source"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S006",
+      "seven_field_status_summary": {
+        "VERIFIED": 5,
+        "NOT_APPLICABLE": 1,
+        "UNKNOWN": 1
+      },
+      "unresolved_field_count": 1,
+      "unresolved_fields": [
+        "source_evidence_source"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S007",
+      "seven_field_status_summary": {
+        "VERIFIED": 1,
+        "UNKNOWN": 4,
+        "NOT_APPLICABLE": 1,
+        "PROPOSED": 1
+      },
+      "unresolved_field_count": 5,
+      "unresolved_fields": [
+        "expected_source",
+        "actual_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S008",
+      "seven_field_status_summary": {
+        "VERIFIED": 1,
+        "UNKNOWN": 4,
+        "NOT_APPLICABLE": 1,
+        "PROPOSED": 1
+      },
+      "unresolved_field_count": 5,
+      "unresolved_fields": [
+        "expected_source",
+        "actual_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S009",
+      "seven_field_status_summary": {
+        "VERIFIED": 1,
+        "UNKNOWN": 4,
+        "NOT_APPLICABLE": 1,
+        "PROPOSED": 1
+      },
+      "unresolved_field_count": 5,
+      "unresolved_fields": [
+        "expected_source",
+        "actual_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S010",
+      "seven_field_status_summary": {
+        "VERIFIED": 1,
+        "UNKNOWN": 4,
+        "NOT_APPLICABLE": 1,
+        "PROPOSED": 1
+      },
+      "unresolved_field_count": 5,
+      "unresolved_fields": [
+        "expected_source",
+        "actual_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S011",
+      "seven_field_status_summary": {
+        "VERIFIED": 1,
+        "UNKNOWN": 4,
+        "NOT_APPLICABLE": 1,
+        "PROPOSED": 1
+      },
+      "unresolved_field_count": 5,
+      "unresolved_fields": [
+        "expected_source",
+        "actual_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S012",
+      "seven_field_status_summary": {
+        "VERIFIED": 1,
+        "UNKNOWN": 4,
+        "NOT_APPLICABLE": 1,
+        "PROPOSED": 1
+      },
+      "unresolved_field_count": 5,
+      "unresolved_fields": [
+        "expected_source",
+        "actual_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S013",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S014",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S015",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S016",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S017",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S018",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S019",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S020",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S021",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S022",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S023",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S024",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S025",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S026",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S027",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S028",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S029",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S030",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S031",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S032",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S033",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S034",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S035",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S036",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S037",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S038",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S039",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S040",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S041",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S042",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S043",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S044",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S045",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S046",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S047",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S048",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S049",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S050",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S051",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S052",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S053",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S054",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S055",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S056",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S057",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S058",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S059",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S060",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S061",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S062",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S063",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S064",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S065",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S066",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S067",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S068",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S069",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    },
+    {
+      "source_id": "S070",
+      "seven_field_status_summary": {
+        "UNKNOWN": 7
+      },
+      "unresolved_field_count": 7,
+      "unresolved_fields": [
+        "ir_object_or_comparison",
+        "expected_source",
+        "actual_source",
+        "condition_source",
+        "source_token_source",
+        "source_evidence_source",
+        "expected_canonical_rule"
+      ],
+      "validation_status_counts": {
+        "PLANNED": 7
+      },
+      "validation_statuses": {
+        "static_mapping_status": "PLANNED",
+        "dataflow_verification_status": "PLANNED",
+        "positive_test_status": "PLANNED",
+        "negative_test_status": "PLANNED",
+        "json_output_validation_status": "PLANNED",
+        "human_output_validation_status": "PLANNED",
+        "dedup_validation_status": "PLANNED"
+      },
+      "site_readiness": "NOT_READY",
+      "legacy_deletion_gate": "BLOCKED",
+      "independent_acceptance_status": "NOT_STARTED",
+      "human_authorization_status": "NOT GRANTED",
+      "any_evidence_ref": false
+    }
+  ],
+  "verdict": "PASS"
+}
