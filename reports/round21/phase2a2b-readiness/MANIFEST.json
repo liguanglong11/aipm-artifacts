@@ -1,0 +1,52 @@
+{
+  "phase": "Round 21 Phase 2A.2B",
+  "version": "v1.0",
+  "created": "2026-12-14T17:40:46+0800",
+  "files": [
+    {
+      "name": "READINESS_CORRECTION_REPORT.md",
+      "bytes": 4902,
+      "sha256": "87e5c7bee818c8ba7d97027c0d9f96d2bd0000d63a3155bd4955f4a8055a7d46"
+    },
+    {
+      "name": "UPDATED_MIGRATION_PLAN.md",
+      "bytes": 2646,
+      "sha256": "75f40c68af728e40efed1dae9f193458a0d90c377291d4ed683093b6aa231e22"
+    },
+    {
+      "name": "UPDATED_SOURCE_DATAFLOW_MATRIX.json",
+      "bytes": 112177,
+      "sha256": "da0954aa61a45ea3146fb8754d774b4208493983b25a8f7cacf11bdf85b5031b"
+    },
+    {
+      "name": "UPDATED_CANONICAL_FINDING_SPEC.md",
+      "bytes": 3223,
+      "sha256": "b24d4ea7d1c5076870dc04b5bd29660d80bc23ba38766fb97c7d36543d3408c4"
+    },
+    {
+      "name": "UPDATED_TEST_AND_ADVERSARIAL_MATRIX.md",
+      "bytes": 2214,
+      "sha256": "d30bdff7623ebf0c8cb4db5685a8f0bee8bc5d8b18b347ddf15744452f71bd52"
+    },
+    {
+      "name": "UPDATED_RISK_AND_ROLLBACK_PLAN.md",
+      "bytes": 954,
+      "sha256": "99c05c06ad14452fad106e580506a2e892ee55a8d149f316f1970c83588fbb0a"
+    },
+    {
+      "name": "RED_TEAM_REPORT.md",
+      "bytes": 1261,
+      "sha256": "ff5a02f9de40a1f21bbdc42c07d24f03fe831b59469202d425692bfc4a0f58a1"
+    },
+    {
+      "name": "TEST_GATE_MATRIX.json",
+      "bytes": 67218,
+      "sha256": "08f6b857891418135829acb4725bc152d799bec6717960a01a1c97775d149a40"
+    },
+    {
+      "name": "MECHANICAL_VALIDATION.json",
+      "bytes": 786,
+      "sha256": "0cbd9db8a688e5aa5f5ab747bf8194c328ddadbd58a20afa6a2f0a59dd3b3f7d"
+    }
+  ]
+}
