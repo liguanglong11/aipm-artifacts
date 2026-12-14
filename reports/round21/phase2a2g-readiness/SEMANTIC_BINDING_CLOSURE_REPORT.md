@@ -32,3 +32,10 @@ R13 Git resolver unchanged; R11 all seven REQUIRED / NA rejected; R12 17-check c
 
 ## Governance
 ADR DRAFT / NOT ACCEPTED; Implementation NOT GRANTED; B-1/B-2 BLOCKING; C2-F NOT APPROVED; PoC-1B NOT AUTHORIZED; SQLite runtime SPECIFICATION_REVIEW_ONLY; Phase 3 NOT AUTHORIZED; Batch A–E NOT AUTHORIZED. No source/legacy/ADR/Review Notes change; no PoC/SQLite.
+
+
+## R18/R19 — Phase identity & cross-file consistency correction (2A.2G-R1)
+
+The internal `phase` fields of GATE_LOGIC_TEST_RESULTS.json, MECHANICAL_VALIDATION.json and UPDATED_TEST_GATE_MATRIX.json were previously carried over as "Round 21 Phase 2A.2F". They are corrected to "Round 21 Phase 2A.2G" by re-running GATE_HARNESS/RUN_TESTS (not string-only edit): 42/42 tests PASS, 17/17 mechanical checks PASS, errors=[].
+
+Added R19 cross-file automated checks: phase marker is present in gate matrix (phase field), report, semantic evidence spec, test report, RED_TEAM_REPORT, and GATE_HARNESS marker; adversarial_count == adversarial_passed == 42; check_count == len(checks) == 17; 70 gates NOT_READY/BLOCKED/NOT_STARTED/NOT GRANTED; 490 validation slots PLANNED; fully_verified_sites=0. Manifest files/bytes/SHA-256 are verified by PHASE_CONSISTENCY_CHECK.json (generated after the manifest; the check file is then included in the manifest). Old commit 61a44ce9… is untouched; a new commit publishes these corrected files.
