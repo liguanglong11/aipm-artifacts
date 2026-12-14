@@ -124,7 +124,7 @@ change_id, layer, operation, target_path
 pre_state (ABSENT|PRESENT), pre_hash (ABSENT|64 hex)
 staging_hash (64 hex), expected_post_hash (64 hex)
 temp_path, temp_identity (dev/ino/size)
-backup_path, backup_hash (64 hex)   # UPDATE
+backup_path (UPDATE; backup_hash at BACKUP_VERIFIED)
 journal_state, execution_state, timestamp
 ```
 
@@ -133,7 +133,7 @@ journal_state, execution_state, timestamp
 1. 预检 target：CREATE 必须 ABSENT；UPDATE 当前 SHA-256 必须等于完整 `pre_hash`。
 2. 同目录 temp 写入，`fsync(temp_fd)`。
 3. 读取 temp 精确字节，计算完整 SHA-256，验证等于 staging 内容 hash；该值即 `expected_post_hash`。
-4. 写 journal `INTENT_PERSISTED`，包含全部字段和 `expected_post_hash`；`fsync(journal)` + `fsync(journal_parent_dir)`。
+4. 写 journal `INTENT_PERSISTED`：包含 operation/pre_state/pre_hash/expected_post_hash/temp identity/backup_path（UPDATE；backup_hash 暂为 PENDING）；`fsync(journal)` + `fsync(journal_parent_dir)`。
 5. UPDATE：创建 backup，`fsync(backup)` + `fsync(backup_parent_dir)`；重新读取 backup，SHA-256 必须等于完整 `pre_hash`；journal `BACKUP_VERIFIED` + backup hash；fsync journal/dir。
 6. replace 前再次检查 target：CREATE 仍 ABSENT；UPDATE 仍等于完整 `pre_hash`；否则 STOP。
 7. 只有第 4/5/6 步全部成功，才允许 `os.replace(temp, final)`。
@@ -191,7 +191,7 @@ Human 若授权执行，仅允许：
 2. Complete 10 条 hash 引用全部验证；
 3. Manifest 1.2.6 生效；18 冻结/记录不变；
 4. ADR 索引 #16 未改；
-5. Git HEAD `ebf898a4…`、branch `main`、staged 空、6 diff 不变；
+5. Git HEAD `ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182`、branch `main`、staged 空、6 diff 不变；
 6. L2/L3 protected pre-hash 正确；
 7. Receipt 记录 `exists=true` 和全部 final hash；
 8. 无 PARTIAL/未知外部 hash 残留。
