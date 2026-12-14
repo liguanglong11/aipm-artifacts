@@ -113,24 +113,39 @@ L0→L4, L1→L4, L2→L4, L3→L4
 
 Candidate 是 L0 外部输入，**不属于五节点 DAG**，不计节点/边。
 
-## 5.1 Filesystem durability
+## 5.1 Filesystem durability / journal contract
 
-CREATE/UPDATE 统一顺序：
+### 5.1.1 Journal intent 字段
 
-1. journal 写 `intent`，fsync journal 文件与 journal 父目录；
-2. L2/L3 备份原文件，fsync backup 与 evidence 父目录；
-3. 目标同目录 temp 写入，`fsync(temp_fd)`；
-4. `os.replace(temp, final)`；
-5. `fsync(final_parent_dir_fd)`；
-6. 读取 final 计算 post_hash；校验 exists；
-7. 写 post-image/evidence，fsync evidence 与父目录；
-8. journal 写 `verified`，fsync journal 与父目录。
+replace 前必须持久化：
 
-- 任一 fsync/replace/post-hash 失败 → **STOP**，进入 `PARTIAL`/`BLOCKED`。
-- journal/evidence 顺序不得颠倒；未持久化前不得进入下一层。
+```text
+change_id, layer, operation, target_path
+pre_state (ABSENT|PRESENT), pre_hash (ABSENT|64 hex)
+staging_hash (64 hex), expected_post_hash (64 hex)
+temp_path, temp_identity (dev/ino/size)
+backup_path, backup_hash (64 hex)   # UPDATE
+journal_state, execution_state, timestamp
+```
+
+### 5.1.2 统一顺序
+
+1. 预检 target：CREATE 必须 ABSENT；UPDATE 当前 SHA-256 必须等于完整 `pre_hash`。
+2. 同目录 temp 写入，`fsync(temp_fd)`。
+3. 读取 temp 精确字节，计算完整 SHA-256，验证等于 staging 内容 hash；该值即 `expected_post_hash`。
+4. 写 journal `INTENT_PERSISTED`，包含全部字段和 `expected_post_hash`；`fsync(journal)` + `fsync(journal_parent_dir)`。
+5. UPDATE：创建 backup，`fsync(backup)` + `fsync(backup_parent_dir)`；重新读取 backup，SHA-256 必须等于完整 `pre_hash`；journal `BACKUP_VERIFIED` + backup hash；fsync journal/dir。
+6. replace 前再次检查 target：CREATE 仍 ABSENT；UPDATE 仍等于完整 `pre_hash`；否则 STOP。
+7. 只有第 4/5/6 步全部成功，才允许 `os.replace(temp, final)`。
+8. `fsync(final_parent_dir)`；读取 final，SHA-256 必须等于 `expected_post_hash`。
+9. 写 post-evidence，fsync evidence/父目录；journal `POST_VERIFIED`/`VERIFIED`，fsync journal/dir。
+
+- **不得在 replace 后才首次计算或持久化 expected_post_hash。**
+- hash 相等不构成绝对所有权；恢复必须结合 change_id/layer/operation/target/pre_hash/expected_post_hash/temp identity/backup/journal/actual hash。
+- 无法证明归属：`BLOCKED`，不得自动删除/覆盖。
 - 多文件写入不是单一原子事务。
 
-## 6. 条件、残余与外部依赖（必须进入正式记录）
+## 6. 条件、残余与外部依赖## 6. 条件、残余与外部依赖（必须进入正式记录）
 
 | 项 | 正式记录要求 |
 | --- | --- |
@@ -142,11 +157,11 @@ CREATE/UPDATE 统一顺序：
 | HDC-1…5 | 保持批准状态 |
 | HDC-6 | DEFERRED / SPEC GAP |
 
-## 6.1 R-19 风险接受（独立门）
+## 6.1 R-19 风险接受（已获 Human 接受）
 
 - R-19：协作式 `flock`、外部写者、hash 检查与 `os.replace` 之间的不可消除 TOCTOU。
 - **B9 治理规则批准不等于 R-19 风险接受。**
-- Human 必须单独、明确接受该残余风险；当前记录：**NOT ACCEPTED**。
+- Human 已于 2026-12-14 接受该残余风险；风险未消除。
 - 未获得单独风险接受：不得执行正式写入；`STOP`。
 - 发生外部写入/未知 hash：停止、保留 evidence、交 Human；不得自行覆盖。
 
@@ -192,7 +207,7 @@ Human 若授权执行，仅允许：
 - 18 冻结/记录、ADR 索引 #16、受保护文件变化；
 - 权限不足/沙箱拒绝；
 - fsync/replace/post-hash/parent-dir fsync 失败；
-- R-19 未获 Human 单独风险接受；
+- R-19 接受缺失（当前已记录接受；门禁保留）；
 - 恢复无法确认 pre-hash。
 
 ## 11. 状态
