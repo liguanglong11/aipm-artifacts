@@ -1,0 +1,24 @@
+commit 64648c5b5365d59c7be9aee32ae55880044c7485
+Author:     DeepSeek Harness <deepseek-harness@local>
+AuthorDate: Wed Dec 16 00:10:22 2026 +0800
+Commit:     DeepSeek Harness <deepseek-harness@local>
+CommitDate: Wed Dec 16 00:10:22 2026 +0800
+
+    A1.1: implement Resolver and foundation acceptance coverage
+
+ aipm_engine/core/config.py                |  17 +-
+ aipm_engine/db/__init__.py                |   3 +
+ aipm_engine/db/migrate.py                 |  59 +++++-
+ aipm_engine/db/migration_guard.py         |  11 +-
+ aipm_engine/db/resolver.py                | 286 ++++++++++++++++++++++++++++++
+ aipm_engine/db/session.py                 |  44 ++++-
+ aipm_engine/db/sql_normalize.py           |   2 +
+ backend/aipm_backend/cli.py               |  14 +-
+ backend/aipm_backend/main.py              |  12 +-
+ migrations/env.py                         |  23 ++-
+ tests/integration/test_health_meta.py     |   3 +
+ tests/unit/test_ci_manifest_a11.py        | 207 +++++++++++++++++++++
+ tests/unit/test_frozen_manifest_18_a11.py |  25 +++
+ tests/unit/test_resolver_a11.py           | 201 +++++++++++++++++++++
+ tests/unit/test_tokenizer_a11.py          |  89 ++++++++++
+ 15 files changed, 959 insertions(+), 37 deletions(-)
