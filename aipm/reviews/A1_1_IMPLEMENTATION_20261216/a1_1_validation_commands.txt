@@ -1,0 +1,24 @@
+Working directory: AIPM repository root at candidate commit 64648c5
+Scope: temporary SQLite only; no real database operations.
+
+1) .venv/bin/python -m pytest -q -p no:cacheprovider --tb=short \
+     tests/unit/test_resolver_a11.py tests/unit/test_tokenizer_a11.py \
+     tests/unit/test_ci_manifest_a11.py tests/unit/test_frozen_manifest_18_a11.py
+   exit 0: 40 passed
+
+2) .venv/bin/python -m pytest -q -p no:cacheprovider --tb=short tests/unit tests/integration
+   exit 0: 267 passed, 79 subtests passed
+
+3) .venv/bin/python -m pytest -q -p no:cacheprovider --tb=no
+   exit 1: 272 passed, 22 failed, 79 subtests passed
+   All 22 failures are exact baseline expected-red contract tests (identical node-ID set to pre-change baseline commit a23c5d9).
+   No new failure; no non-contract failure.
+
+4) .venv/bin/python -m compileall -q aipm_engine backend migrations <new test files>
+   exit 0
+
+5) git diff --check (code-only change at 64648c5, before report/patch files)
+   exit 0. The embedded .patch file later added is a diff text artifact: its context lines begin with the required diff prefix, so a global whitespace check on the report commit does not apply.
+
+Not available in .venv: ruff, mypy (ModuleNotFoundError); not claimed as run.
+The pre-change a23c5d9 contract run was: 22 failed, 5 passed; exact same 22 failure node IDs.
