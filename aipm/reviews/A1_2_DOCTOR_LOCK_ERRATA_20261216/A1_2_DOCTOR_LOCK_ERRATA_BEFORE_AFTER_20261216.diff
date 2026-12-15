@@ -1,0 +1,18 @@
+--- a/docs/ISOLATION_AND_LOCK_SPEC.md (1.0.2, 8fa2f36d...)
++++ b/docs/ISOLATION_AND_LOCK_SPEC.md (proposed 1.0.3-review-candidate)
+@@ -40,7 +40,14 @@
+ | db_lock | `<db>.lock` | 新服务/迁移/维护（权威） |
+ 
+ - 顺序固定：legacy → db；第二个失败释放第一个。
+-- `doctor` 不取锁。
++- **doctor 锁边界**：
++  - `doctor --env`（纯环境/配置检查，不访问数据库）：不获取数据库锁。
++  - `doctor --db`（任何实际读取数据库的检查）：必须在打开 SQLite 连接前
++    获取适用的 AIPM 数据库应用层锁；只读连接不构成豁免。
++  - 若 doctor 不获取锁，则不得访问数据库；其输出不得作为 Gate、备份、
++    Migration 或恢复的依据，并必须标注为非权威诊断。
++- 备份、Migration、恢复和普通 DB 操作仍按本 ADR 及正式锁规范执行。
++  ADR-064 只提供 `lock_path`，不定义锁顺序。
+ - 旧 CLI（M1.1）不取锁，**锁不能阻止它**；只能包移除 + 维护窗口 + ISO-3/4 + OP-7。
+ - 迁移进程持锁范围：ISO-7 获取起，覆盖 OP-4.1、OP-5A、OP-5B、OP-5C、ISO-8；ISO-8 通过后 OP-4R 释放。
+ - **成功路径固定**：OP-5C 成功后迁移进程仍持有 legacy+db 双锁 → ISO-8 → OP-4R 释放 → OP-6 新服务重新获取；禁止在 Migration 成功后提前释放，禁止 ISO-8 在释放后执行。
