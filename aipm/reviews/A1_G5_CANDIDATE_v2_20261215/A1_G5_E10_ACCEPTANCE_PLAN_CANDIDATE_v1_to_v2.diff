@@ -1,0 +1,68 @@
+--- aipm/reviews/A1_G2_G5_20261215/A1_G5_E10_ACCEPTANCE_PLAN_CANDIDATE.md
++++ aipm/reviews/A1_G5_CANDIDATE_v2_20261215/A1_G5_E10_ACCEPTANCE_PLAN_CANDIDATE.md
+@@ -109,14 +109,15 @@
+ 
+ | Responsibility | Proposed slot | Current status / classification |
+ | --- | --- | --- |
+-| **Execution** for E10-01..E10-10 | `E10-EXEC-01` … `E10-EXEC-10` | **G5-NECESSARY** (responsibility must be approved). **UNASSIGNED.** Human may identify a named person, a named role/office, or another unambiguous responsible party. Harness capability is not an appointment. |
++| **Execution** for E10-01..E10-10 | `E10-EXECUTOR` | **G5-NECESSARY** (the single execution-responsibility role must be approved). **UNASSIGNED.** This one role covers E10-01 through E10-10. Human approves the specific execution-responsibility subject at the G5 decision. Harness capability is not an appointment. |
+ | **Independent verification** of evidence (not the executor) | `E10-VERIFIER` | **RECOMMENDED, not a Gate condition.** UNASSIGNED; Human may adopt it or choose another arrangement. |
+ | **G5 approval** of this plan and its execution responsibilities | `E10-G5-APPROVER` | **Approval is required by the Gate; the approving authority is not named in Freeze §6.** The decision record must show the approval; no specific job title or individual is prescribed. |
+ | **A1.8 stage acceptance** | `E10-STAGE-ACCEPTOR` | **FROZEN-PLAN:** A1 Plan §10 says "阶段验收"; no role or person is named. UNASSIGNED. |
+ 
+-The same per-scenario execution slot is used for E10-01 through E10-10 to
+-avoid pretending that ten unnamed individuals exist. If the Human wants
+-different executors per scenario, list each separately in the G5 record.
++One unified execution-responsibility role, `E10-EXECUTOR`, covers all
++E10-01 through E10-10. The role is **UNASSIGNED**; Human approves the
++specific execution-responsibility subject at the G5 decision. This does
++not require ten independent execution responsibility holders.
+ 
+ ### Conflict and authority review
+ 
+@@ -134,21 +135,22 @@
+ ### Per-scenario responsibility matrix
+ 
+ Every entry below is a proposed slot. **No individual has been appointed.**
+-The execution slot is G5-necessary only in that a responsible party must be
+-approved; the particular role/person choice remains Human's.
++The execution role is G5-necessary only in that a specific responsibility
++for `E10-EXECUTOR` must be approved; the particular responsible party
++remains Human's decision.
+ 
+ | ID | Execution responsibility | Approval responsibility | Acceptance responsibility |
+ | --- | --- | --- | --- |
+-| E10-01 | `E10-EXEC-01` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
+-| E10-02 | `E10-EXEC-02` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
+-| E10-03 | `E10-EXEC-03` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
+-| E10-04 | `E10-EXEC-04` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
+-| E10-05 | `E10-EXEC-05` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
+-| E10-06 | `E10-EXEC-06` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
+-| E10-07 | `E10-EXEC-07` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
+-| E10-08 | `E10-EXEC-08` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
+-| E10-09 | `E10-EXEC-09` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
+-| E10-10 | `E10-EXEC-10` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
++| E10-01 | `E10-EXECUTOR` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
++| E10-02 | `E10-EXECUTOR` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
++| E10-03 | `E10-EXECUTOR` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
++| E10-04 | `E10-EXECUTOR` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
++| E10-05 | `E10-EXECUTOR` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
++| E10-06 | `E10-EXECUTOR` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
++| E10-07 | `E10-EXECUTOR` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
++| E10-08 | `E10-EXECUTOR` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
++| E10-09 | `E10-EXECUTOR` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
++| E10-10 | `E10-EXECUTOR` — UNASSIGNED | Approval required; approving authority not named by freeze | `E10-STAGE-ACCEPTOR` — UNASSIGNED (plan) |
+ 
+ For independent verification, the same proposed `E10-VERIFIER` (UNASSIGNED)
+ applies to all ten result records; it is a control proposed by this candidate,
+--- aipm/reviews/A1_G2_G5_20261215/REQUIREMENT_CLASSIFICATION_MATRIX.md
++++ aipm/reviews/A1_G5_CANDIDATE_v2_20261215/REQUIREMENT_CLASSIFICATION_MATRIX.md
+@@ -61,7 +61,7 @@
+ | A1.8 is after A1.7 and requires ADR-059/065 | **FROZEN-PLAN** | Preconditions in Plan §10, line 1017 |
+ | E-10 remains unexecuted until A1.8 | **FROZEN-PLAN** | Do not claim verification now |
+ | "E-10 acceptance plan and execution responsibility approved" | **G5-NECESSARY** | Exact Gate condition |
+-| Candidate uses per-scenario `E10-EXEC-01`..`10` slots | **CANDIDATE-PLAN** | A convenience proposal; not a frozen per-item role model |
++| Candidate uses one unified `E10-EXECUTOR` role for all ten E10 scenarios | **CANDIDATE-PLAN** | A convenience proposal; not a frozen role model; the role is UNASSIGNED |
+ | Candidate per-run evidence metadata (hashes, timestamps, commands, environment) | **CANDIDATE-PLAN** | Proposed for auditability; not frozen text |
+ | Candidate plan's fail-closed rerun/no-overwrite rule | **CANDIDATE-PLAN** | Proposed plan rule |
+ | Independent verification by a non-executor | **RECOMMENDED** | Not a frozen condition; do not gate A1-G5 on it |
