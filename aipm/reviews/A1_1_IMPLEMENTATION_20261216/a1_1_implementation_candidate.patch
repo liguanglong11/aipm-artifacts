@@ -1,0 +1,1242 @@
+diff --git a/aipm_engine/core/config.py b/aipm_engine/core/config.py
+index e2d20d0..3229a2c 100644
+--- a/aipm_engine/core/config.py
++++ b/aipm_engine/core/config.py
+@@ -9,9 +9,13 @@ from __future__ import annotations
+ import os
+ from dataclasses import dataclass
+ from pathlib import Path
++from typing import TYPE_CHECKING
+ 
+ from aipm_engine import __version__
+ 
++if TYPE_CHECKING:
++    from aipm_engine.db.resolver import ResolvedDatabase
++
+ DEFAULT_HOST = "127.0.0.1"
+ DEFAULT_PORT = 8787
+ LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+@@ -35,7 +39,18 @@ class Settings:
+ 
+     @property
+     def db_path(self) -> Path:
+-        return self.home / "aipm.db"
++        """Return the canonical path derived from ``database_url`` (A1.1)."""
++
++        return self.resolve_database(allow_missing=True).path
++
++    def resolve_database(self, *, allow_missing: bool = False) -> "ResolvedDatabase":
++        """Resolve ``database_url`` once relative to this settings home."""
++
++        from aipm_engine.db.resolver import resolve_database
++
++        return resolve_database(
++            self.database_url, base_dir=self.home, allow_missing=allow_missing
++        )
+ 
+     @property
+     def credentials_path(self) -> Path:
+diff --git a/aipm_engine/db/__init__.py b/aipm_engine/db/__init__.py
+index e667cba..b97dbb6 100644
+--- a/aipm_engine/db/__init__.py
++++ b/aipm_engine/db/__init__.py
+@@ -4,6 +4,7 @@ from __future__ import annotations
+ 
+ from aipm_engine.db.base import Base
+ from aipm_engine.db.models import Actor, Approval, AuditEvent, IdempotencyKey, Project
++from aipm_engine.db.resolver import ResolvedDatabase, resolve_database
+ from aipm_engine.db.session import make_engine, make_session_factory, session_scope
+ 
+ __all__ = [
+@@ -13,7 +14,9 @@ __all__ = [
+     "Base",
+     "IdempotencyKey",
+     "Project",
++    "ResolvedDatabase",
+     "make_engine",
+     "make_session_factory",
++    "resolve_database",
+     "session_scope",
+ ]
+diff --git a/aipm_engine/db/migrate.py b/aipm_engine/db/migrate.py
+index 0591e7c..feb0306 100644
+--- a/aipm_engine/db/migrate.py
++++ b/aipm_engine/db/migrate.py
+@@ -14,27 +14,72 @@ from alembic.script import ScriptDirectory
+ from sqlalchemy import Engine, inspect, text
+ 
+ from aipm_engine.db.migration_guard import assert_preparation_only
++from aipm_engine.db.resolver import ResolvedDatabase, resolve_database
+ 
+ REPO_ROOT = Path(__file__).resolve().parents[2]
+ ALEMBIC_INI = REPO_ROOT / "alembic.ini"
+ MIGRATIONS_DIR = REPO_ROOT / "migrations"
+ 
+ 
+-def _config(database_url: str) -> Config:
++def _base_config() -> Config:
+     cfg = Config(str(ALEMBIC_INI))
+     cfg.set_main_option("script_location", str(MIGRATIONS_DIR))
+-    cfg.set_main_option("sqlalchemy.url", database_url)
+     return cfg
+ 
+ 
+-def upgrade_to_head(database_url: str) -> None:
+-    """显式升级到最新版本（由 CLI 调用，不在服务启动时调用）。"""
+-    assert_preparation_only(database_url)
+-    command.upgrade(_config(database_url), "head")
++def _config(
++    database_url: str | ResolvedDatabase,
++    *,
++    base_dir: str | Path | None = None,
++    allow_missing: bool = True,
++) -> Config:
++    """Build an Alembic config carrying the one Resolver result."""
++
++    if isinstance(database_url, ResolvedDatabase):
++        resolved = database_url
++    else:
++        resolved = resolve_database(
++            database_url,
++            base_dir=base_dir if base_dir is not None else Path.home(),
++            allow_missing=allow_missing,
++        )
++    cfg = _base_config()
++    cfg.set_main_option("sqlalchemy.url", str(resolved.sqlalchemy_url))
++    cfg.attributes["aipm_resolved_database"] = resolved
++    return cfg
++
++
++def upgrade_to_head(
++    database_url: str | ResolvedDatabase,
++    *,
++    base_dir: str | Path | None = None,
++    allow_missing: bool = True,
++) -> None:
++    """显式升级到最新版本（由 CLI 调用，不在服务启动时调用）。
++
++    ``allow_missing=True`` is used only by explicit operator bootstrap
++    commands (the baseline ``aipm init`` / ``aipm migrate`` contract) and
++    isolated test fixtures.  Application connections use the strict
++    Resolver default instead.
++    """
++
++    resolved = (
++        database_url
++        if isinstance(database_url, ResolvedDatabase)
++        else resolve_database(
++            database_url,
++            base_dir=base_dir if base_dir is not None else Path.home(),
++            allow_missing=allow_missing,
++        )
++    )
++    if resolved.read_only:
++        raise ValueError("a read-only SQLite database cannot be migrated")
++    assert_preparation_only(str(resolved.sqlalchemy_url))
++    command.upgrade(_config(resolved), "head")
+ 
+ 
+ def head_revision() -> str:
+-    head = ScriptDirectory.from_config(_config("sqlite+pysqlite://")).get_current_head()
++    head = ScriptDirectory.from_config(_base_config()).get_current_head()
+     if head is None:  # pragma: no cover - 迁移目录缺失时才会发生
+         raise RuntimeError("migrations 目录中没有可用的 revision")
+     return head
+diff --git a/aipm_engine/db/migration_guard.py b/aipm_engine/db/migration_guard.py
+index bf7e7ca..10f1f98 100644
+--- a/aipm_engine/db/migration_guard.py
++++ b/aipm_engine/db/migration_guard.py
+@@ -1,10 +1,9 @@
+-"""Fail-closed guard for the A1-G1 preparation-only migration package.
++"""Fail-closed temp-only guard for the A1.1 review candidate.
+ 
+-A1 is not authorized and production recovery prerequisites (ADR-059/065) are
+-still DEFERRED.  The preparation migrations may only run against SQLite files
+-inside the OS temporary directory.  This blocks accidental use of a normal
+-AIPM home/database; it is not a production safety gate and does not authorize
+-unlocking the deferred architecture.
++A1.1 implementation is authorized, but this task does not authorize any real
++database migration.  Production recovery prerequisites (ADR-059/065) remain
++separate and DEFERRED.  The migration tests may run only against SQLite files
++inside the OS temporary directory; normal AIPM databases stay blocked.
+ """
+ 
+ from __future__ import annotations
+diff --git a/aipm_engine/db/resolver.py b/aipm_engine/db/resolver.py
+new file mode 100644
+index 0000000..27ad10e
+--- /dev/null
++++ b/aipm_engine/db/resolver.py
+@@ -0,0 +1,286 @@
++"""A1.1 database-path resolver (ADR-M2-064).
++
++The Resolver is the single source for the canonical SQLite path, its
++derived lock path, and the connection arguments.  It never opens a
++database.  Missing files are denied for normal use; an explicit bootstrap
++must opt into the ``allow_missing`` initialization case.
++"""
++
++from __future__ import annotations
++
++import re
++import stat as stat_module
++from dataclasses import dataclass
++from pathlib import Path
++from types import MappingProxyType
++from typing import Mapping
++from urllib.parse import quote, unquote, urlsplit
++
++from sqlalchemy.engine import URL, make_url
++
++
++class DatabaseResolutionError(ValueError):
++    """Base class for fail-closed database URL resolution errors."""
++
++
++class InvalidDatabaseUrl(DatabaseResolutionError):
++    """The database URL or its URI options are outside the approved grammar."""
++
++
++class UnsupportedDatabaseUrl(DatabaseResolutionError):
++    """The URL selects a database backend other than SQLite."""
++
++
++class MemoryDatabaseNotAllowed(DatabaseResolutionError):
++    """SQLite in-memory databases are not accepted."""
++
++
++class DatabaseParentMissing(DatabaseResolutionError):
++    """The database parent directory does not exist."""
++
++
++class DatabaseFileMissing(DatabaseResolutionError):
++    """The database file does not exist and initialization was not requested."""
++
++
++class DatabasePathNotRegular(DatabaseResolutionError):
++    """The database target is not a regular file."""
++
++
++RUNTIME_BUSY_TIMEOUT_SECONDS = 5.0
++_URI_QUERY_KEYS = frozenset({"mode", "uri"})
++_URI_MODES = frozenset({"ro", "rw"})
++_ENCODED_PATH_FORBIDDEN = re.compile(r"%(?:2f|5c|3f|23|00)", re.IGNORECASE)
++
++
++def _decode_once(value: str, *, reject_path_escapes: bool = False) -> str:
++    """Decode one layer of percent-encoding, reject malformed escapes."""
++
++    i = 0
++    while i < len(value):
++        if value[i] == "%":
++            if i + 2 >= len(value) or any(
++                character not in "0123456789abcdefABCDEF" for character in value[i + 1 : i + 3]
++            ):
++                raise InvalidDatabaseUrl("malformed percent-encoding in database URL")
++            i += 3
++        else:
++            i += 1
++    if reject_path_escapes and _ENCODED_PATH_FORBIDDEN.search(value):
++        raise InvalidDatabaseUrl("encoded path separator or delimiter is not allowed")
++    try:
++        decoded = unquote(value, encoding="utf-8", errors="strict")
++    except UnicodeDecodeError as exc:
++        raise InvalidDatabaseUrl("invalid UTF-8 in percent-encoded database URL") from exc
++    if "\x00" in decoded:
++        raise InvalidDatabaseUrl("NUL byte is not allowed in a database path")
++    return decoded
++
++
++def _parse_query(raw_query: str, *, query_present: bool) -> dict[str, str]:
++    if not query_present:
++        return {}
++    if not raw_query:
++        raise InvalidDatabaseUrl("empty database query is not allowed")
++
++    params: dict[str, str] = {}
++    for segment in raw_query.split("&"):
++        if "=" not in segment:
++            raise InvalidDatabaseUrl("database query parameter must have a value")
++        raw_key, raw_value = segment.split("=", 1)
++        key = _decode_once(raw_key)
++        value = _decode_once(raw_value)
++        if key in params:
++            raise InvalidDatabaseUrl(f"duplicate database query parameter: {key}")
++        if key not in _URI_QUERY_KEYS:
++            raise InvalidDatabaseUrl(f"unsupported database query parameter: {key}")
++        params[key] = value
++    return params
++
++
++def _parse_file_uri(database: str) -> Path:
++    if not database.startswith("file:"):
++        raise InvalidDatabaseUrl("uri=true requires a file: SQLite URI")
++    parsed = urlsplit(database)
++    if parsed.scheme != "file":
++        raise InvalidDatabaseUrl("uri=true requires a file: SQLite URI")
++    if parsed.fragment:
++        raise InvalidDatabaseUrl("SQLite URI fragments are not allowed")
++    if parsed.netloc and parsed.netloc.lower() != "localhost":
++        raise InvalidDatabaseUrl("SQLite URI authority must be empty or localhost")
++    if parsed.netloc and not parsed.path.startswith("/"):
++        raise InvalidDatabaseUrl("a SQLite URI with an authority requires an absolute path")
++    if not parsed.path:
++        raise InvalidDatabaseUrl("SQLite URI has no database path")
++    decoded = _decode_once(parsed.path, reject_path_escapes=True)
++    if decoded in {"", ":memory:"}:
++        raise MemoryDatabaseNotAllowed("SQLite in-memory databases are not allowed")
++    return Path(decoded)
++
++
++def resolve_database(
++    database_url: str,
++    *,
++    base_dir: str | Path,
++    allow_missing: bool = False,
++) -> "ResolvedDatabase":
++    """Resolve a SQLite URL into the single immutable path/lock/connection record.
++
++    ``base_dir`` is the AIPM home directory, never the process working
++    directory.  ``allow_missing`` is reserved for an explicit bootstrap
++    flow; a missing file is otherwise rejected and the Resolver never
++    creates a file or its parent directory.
++    """
++
++    if not isinstance(database_url, str) or not database_url:
++        raise InvalidDatabaseUrl("database URL must be a non-empty string")
++    if any(ord(character) < 0x20 for character in database_url):
++        raise InvalidDatabaseUrl("control characters are not allowed in a database URL")
++    if "#" in database_url:
++        raise InvalidDatabaseUrl("database URL fragments are not allowed")
++
++    try:
++        url = make_url(database_url)
++    except Exception as exc:  # SQLAlchemy may raise several parser exception types
++        raise InvalidDatabaseUrl("cannot parse database URL") from exc
++    if url.get_backend_name() != "sqlite":
++        raise UnsupportedDatabaseUrl("only SQLite database URLs are supported")
++    if url.username is not None or url.password is not None or url.host is not None or url.port:
++        raise InvalidDatabaseUrl("SQLite URLs must not contain credentials or a host")
++
++    split = urlsplit(database_url)
++    query = _parse_query(split.query, query_present="?" in database_url)
++    if query.get("mode") == "memory":
++        raise MemoryDatabaseNotAllowed("SQLite in-memory databases are not allowed")
++    uri_mode = "uri" in query
++    if uri_mode and query["uri"] not in {"true", "1"}:
++        raise InvalidDatabaseUrl("uri must be true or 1")
++    if uri_mode:
++        if "mode" not in query:
++            raise InvalidDatabaseUrl("a SQLite file URI must declare mode=ro or mode=rw")
++        mode = query["mode"]
++        if mode == "memory":
++            raise MemoryDatabaseNotAllowed("SQLite in-memory databases are not allowed")
++        if mode not in _URI_MODES:
++            raise InvalidDatabaseUrl(f"unsupported SQLite URI mode: {mode}")
++        read_only = mode == "ro"
++    else:
++        if query:
++            raise InvalidDatabaseUrl("query parameters require uri=true and a supported mode")
++        mode = None
++        read_only = False
++
++    database = url.database
++    if database in (None, "", ":memory:"):
++        raise MemoryDatabaseNotAllowed("SQLite in-memory databases are not allowed")
++    if database.startswith("file:") and not uri_mode:
++        raise InvalidDatabaseUrl("file: database names require uri=true")
++    if uri_mode:
++        resolved_path = _parse_file_uri(database)
++        uri_params = MappingProxyType({"mode": mode})
++    else:
++        resolved_path = Path(database)
++        uri_params = MappingProxyType({})
++
++    base = Path(base_dir).expanduser().resolve(strict=False)
++    if not resolved_path.is_absolute():
++        resolved_path = base / resolved_path
++    try:
++        path = resolved_path.resolve(strict=False)
++    except OSError as exc:
++        raise InvalidDatabaseUrl("database path cannot be canonicalized") from exc
++
++    parent = path.parent
++    if not parent.exists():
++        raise DatabaseParentMissing(f"database parent directory does not exist: {parent}")
++    if not parent.is_dir():
++        raise DatabaseParentMissing(f"database parent is not a directory: {parent}")
++
++    exists = path.exists()
++    if exists:
++        try:
++            path_stat = path.stat()
++        except OSError as exc:
++            raise DatabasePathNotRegular(f"cannot inspect database path: {path}") from exc
++        if not stat_module.S_ISREG(path_stat.st_mode):
++            raise DatabasePathNotRegular(f"database path is not a regular file: {path}")
++    elif read_only or not allow_missing:
++        raise DatabaseFileMissing(f"database file does not exist: {path}")
++
++    lock_path = path.with_name(path.name + ".lock")
++    connect_args = MappingProxyType(
++        {
++            "uri": uri_mode,
++            "timeout": RUNTIME_BUSY_TIMEOUT_SECONDS,
++            "check_same_thread": False,
++        }
++    )
++    return ResolvedDatabase(
++        original_url=database_url,
++        backend="sqlite",
++        path=path,
++        parent=parent,
++        exists=exists,
++        memory=False,
++        uri_mode=uri_mode,
++        uri_params=uri_params,
++        read_only=read_only,
++        immutable=False,
++        base_dir=base,
++        lock_path=lock_path,
++        connect_args=connect_args,
++    )
++
++
++@dataclass(frozen=True, slots=True)
++class ResolvedDatabase:
++    """Immutable result of one complete Resolver pass (ADR-M2-064 D08)."""
++
++    original_url: str
++    backend: str
++    path: Path
++    parent: Path
++    exists: bool
++    memory: bool
++    uri_mode: bool
++    uri_params: Mapping[str, str]
++    read_only: bool
++    immutable: bool
++    base_dir: Path
++    lock_path: Path
++    connect_args: Mapping[str, object]
++
++    @property
++    def sqlalchemy_url(self) -> URL:
++        """Return the canonical SQLAlchemy URL derived from this object."""
++
++        if self.uri_mode:
++            database = "file:" + quote(self.path.as_posix(), safe="/")
++            query = dict(self.uri_params)
++            query["uri"] = "true"
++            return URL.create("sqlite+pysqlite", database=database, query=query)
++        return URL.create("sqlite+pysqlite", database=str(self.path))
++
++
++def check_resolved_exists(resolved: ResolvedDatabase) -> None:
++    """Re-check the resolved target before opening (fail closed on drift)."""
++
++    if not resolved.path.exists():
++        raise DatabaseFileMissing(f"database file no longer exists: {resolved.path}")
++    if not resolved.path.is_file():
++        raise DatabasePathNotRegular(f"database path is not a regular file: {resolved.path}")
++
++
++__all__ = [
++    "DatabaseFileMissing",
++    "DatabaseParentMissing",
++    "DatabasePathNotRegular",
++    "DatabaseResolutionError",
++    "InvalidDatabaseUrl",
++    "MemoryDatabaseNotAllowed",
++    "ResolvedDatabase",
++    "RUNTIME_BUSY_TIMEOUT_SECONDS",
++    "UnsupportedDatabaseUrl",
++    "check_resolved_exists",
++    "resolve_database",
++]
+diff --git a/aipm_engine/db/session.py b/aipm_engine/db/session.py
+index d812c32..3ff9193 100644
+--- a/aipm_engine/db/session.py
++++ b/aipm_engine/db/session.py
+@@ -14,6 +14,12 @@ from sqlalchemy.orm import Session, sessionmaker
+ from aipm_engine.core.config import Settings
+ from aipm_engine.core.errors import GovernanceBypass
+ from aipm_engine.core.gate_state import current_state
++from aipm_engine.db.resolver import (
++    RUNTIME_BUSY_TIMEOUT_SECONDS,
++    ResolvedDatabase,
++    check_resolved_exists,
++    resolve_database,
++)
+ 
+ 
+ def _enforce_governed_commit(session: Session) -> None:  # noqa: ARG001 - SQLAlchemy 事件签名
+@@ -35,20 +41,44 @@ if not event.contains(Session, "before_commit", _enforce_governed_commit):
+     event.listen(Session, "before_commit", _enforce_governed_commit)
+ 
+ 
+-def make_engine(settings: Settings) -> Engine:
++def make_engine(
++    settings: Settings | ResolvedDatabase, *, require_exists: bool = True
++) -> Engine:
++    """Build an engine from the Resolver's canonical path and connect args."""
++
++    if isinstance(settings, ResolvedDatabase):
++        resolved = settings
++        if require_exists and not resolved.exists:
++            check_resolved_exists(resolved)
++    else:
++        resolved = resolve_database(
++            settings.database_url,
++            base_dir=settings.home,
++            allow_missing=not require_exists,
++        )
++
+     engine = create_engine(
+-        settings.database_url,
++        resolved.sqlalchemy_url,
+         future=True,
+-        connect_args={"check_same_thread": False},
++        connect_args=dict(resolved.connect_args),
+     )
+ 
+     @event.listens_for(engine, "connect")
+     def _sqlite_pragmas(dbapi_connection, _record) -> None:  # noqa: ANN001
+         cursor = dbapi_connection.cursor()
+-        cursor.execute("PRAGMA foreign_keys=ON")
+-        cursor.execute("PRAGMA journal_mode=WAL")
+-        cursor.execute("PRAGMA busy_timeout=5000")
+-        cursor.close()
++        try:
++            cursor.execute("PRAGMA foreign_keys=ON")
++            if cursor.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
++                raise RuntimeError("runtime connection could not enable foreign_keys")
++            cursor.execute(
++                f"PRAGMA busy_timeout={int(RUNTIME_BUSY_TIMEOUT_SECONDS * 1000)}"
++            )
++            if not resolved.read_only:
++                cursor.execute("PRAGMA journal_mode=WAL")
++            else:
++                cursor.execute("PRAGMA query_only=ON")
++        finally:
++            cursor.close()
+ 
+     return engine
+ 
+diff --git a/aipm_engine/db/sql_normalize.py b/aipm_engine/db/sql_normalize.py
+index 22e60ff..d1eff18 100644
+--- a/aipm_engine/db/sql_normalize.py
++++ b/aipm_engine/db/sql_normalize.py
+@@ -95,6 +95,8 @@ def tokenize(sql: str) -> list[tuple[str, str]]:
+                 else:
+                     unquoted = raw[1:-1]
+                 lowered = unquoted.lower()
++                if not lowered.isascii():
++                    raise SqlNormalizationError("non-ASCII identifiers are not allowed")
+                 if (
+                     re.fullmatch(r"[a-z_][a-z0-9_]*", lowered)
+                     and lowered not in KEYWORDS
+diff --git a/backend/aipm_backend/cli.py b/backend/aipm_backend/cli.py
+index 049898d..ad41eac 100644
+--- a/backend/aipm_backend/cli.py
++++ b/backend/aipm_backend/cli.py
+@@ -29,8 +29,9 @@ def _settings(args: argparse.Namespace) -> Settings:
+ def cmd_init(args: argparse.Namespace) -> int:
+     settings = _settings(args)
+     settings.ensure_home()
+-    upgrade_to_head(settings.database_url)
+-    engine = make_engine(settings)
++    resolved = settings.resolve_database(allow_missing=True)
++    upgrade_to_head(resolved)
++    engine = make_engine(resolved)
+     factory = make_session_factory(engine)
+     session = factory()
+     try:
+@@ -59,7 +60,7 @@ def cmd_init(args: argparse.Namespace) -> int:
+ 
+     print(f"project:   {result.project.name} ({result.project.id})")
+     print(f"home:      {settings.home}")
+-    print(f"database:  {settings.db_path}")
++    print(f"database:  {resolved.path}")
+     print(f"tokens:    {settings.credentials_path} (mode 0600)")
+     if args.show_tokens:
+         print(f"human token: {result.human_token}")
+@@ -71,8 +72,11 @@ def cmd_init(args: argparse.Namespace) -> int:
+ def cmd_migrate(args: argparse.Namespace) -> int:
+     settings = _settings(args)
+     settings.ensure_home()
+-    upgrade_to_head(settings.database_url)
+-    print(f"database:  {settings.db_path}")
++    # `aipm migrate` is an explicit operator bootstrap path (the baseline CLI
++    # creates the database on first invocation); ordinary callers remain strict.
++    resolved = settings.resolve_database(allow_missing=True)
++    upgrade_to_head(resolved)
++    print(f"database:  {resolved.path}")
+     print(f"revision:  {head_revision()}")
+     return 0
+ 
+diff --git a/backend/aipm_backend/main.py b/backend/aipm_backend/main.py
+index ddbc5f6..a3fc5fa 100644
+--- a/backend/aipm_backend/main.py
++++ b/backend/aipm_backend/main.py
+@@ -22,6 +22,7 @@ from aipm_engine.core.config import Settings, is_loopback_host
+ from aipm_engine.core.errors import AIPMError
+ from aipm_engine.core.ids import new_id
+ from aipm_engine.core.instance import InstanceLock
++from aipm_engine.db.resolver import resolve_database
+ from aipm_engine.db.session import make_engine, make_session_factory
+ from aipm_backend.api import approvals, audit, health, projects
+ from aipm_backend.errors import (
+@@ -104,9 +105,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
+     @asynccontextmanager
+     async def lifespan(app: FastAPI):  # noqa: ANN001
+         lock.acquire()
++        engine = None
+         try:
++            resolved_db = resolve_database(resolved.database_url, base_dir=resolved.home)
++            engine = make_engine(resolved_db)
++            app.state.resolved_database = resolved_db
++            app.state.engine = engine
++            app.state.session_factory = make_session_factory(engine)
+             yield
+         finally:
++            if engine is not None:
++                engine.dispose()
+             lock.release()
+ 
+     app = FastAPI(
+@@ -119,10 +128,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
+     )
+     app.state.instance_lock = lock
+ 
+-    engine = make_engine(resolved)
+     app.state.settings = resolved
+-    app.state.engine = engine
+-    app.state.session_factory = make_session_factory(engine)
+     app.state.clock = SystemClock()
+ 
+     app.add_middleware(LocalOnlyMiddleware)
+diff --git a/migrations/env.py b/migrations/env.py
+index 0552b7d..2f61f06 100644
+--- a/migrations/env.py
++++ b/migrations/env.py
+@@ -7,6 +7,7 @@ from __future__ import annotations
+ 
+ import os
+ from logging.config import dictConfig
++from pathlib import Path
+ 
+ from sqlalchemy import create_engine, event, pool
+ 
+@@ -14,6 +15,7 @@ from alembic import context
+ from aipm_engine.db.base import Base
+ from aipm_engine.db import models  # noqa: F401 - 确保模型注册到 metadata
+ from aipm_engine.db.migration_guard import assert_preparation_only
++from aipm_engine.db.resolver import ResolvedDatabase, resolve_database
+ 
+ config = context.config
+ 
+@@ -27,18 +29,24 @@ if config.config_file_name is not None:
+         }
+     )
+ 
+-url = os.environ.get("AIPM_DATABASE_URL") or config.get_main_option("sqlalchemy.url")
+-if url:
+-    config.set_main_option("sqlalchemy.url", url)
++resolved_database = config.attributes.get("aipm_resolved_database")
++if not isinstance(resolved_database, ResolvedDatabase):
++    url = os.environ.get("AIPM_DATABASE_URL") or config.get_main_option("sqlalchemy.url")
++    if not url:
++        raise RuntimeError("database URL is required for migrations")
++    resolved_database = resolve_database(
++        url, base_dir=Path.home() / ".aipm", allow_missing=True
++    )
++    config.set_main_option("sqlalchemy.url", str(resolved_database.sqlalchemy_url))
+ 
+-assert_preparation_only(url)
++assert_preparation_only(str(resolved_database.sqlalchemy_url))
+ 
+ target_metadata = Base.metadata
+ 
+ 
+ def run_migrations_offline() -> None:
+     context.configure(
+-        url=url,
++        url=str(resolved_database.sqlalchemy_url),
+         target_metadata=target_metadata,
+         literal_binds=True,
+         dialect_opts={"paramstyle": "named"},
+@@ -48,11 +56,10 @@ def run_migrations_offline() -> None:
+ 
+ 
+ def run_migrations_online() -> None:
+-    section = config.get_section(config.config_ini_section, {})
+     connectable = create_engine(
+-        section["sqlalchemy.url"],
++        resolved_database.sqlalchemy_url,
+         poolclass=pool.NullPool,
+-        connect_args={"check_same_thread": False},
++        connect_args=dict(resolved_database.connect_args),
+     )
+ 
+     @event.listens_for(connectable, "connect")
+diff --git a/tests/integration/test_health_meta.py b/tests/integration/test_health_meta.py
+index dd8b467..a3d07ec 100644
+--- a/tests/integration/test_health_meta.py
++++ b/tests/integration/test_health_meta.py
+@@ -45,6 +45,9 @@ def test_meta_reports_capabilities_when_authenticated(client, project) -> None:
+ 
+ def test_readyz_is_503_without_schema_and_leaks_nothing(tmp_path) -> None:
+     settings = Settings.for_home(tmp_path / "empty-home")
++    # A1.1 Resolver requires an initialized file; an empty SQLite file has no schema.
++    settings.ensure_home()
++    settings.db_path.touch()
+     with TestClient(create_app(settings), **CLIENT) as client:
+         response = client.get("/readyz")
+     assert response.status_code == 503
+diff --git a/tests/unit/test_ci_manifest_a11.py b/tests/unit/test_ci_manifest_a11.py
+new file mode 100644
+index 0000000..e18a7a9
+--- /dev/null
++++ b/tests/unit/test_ci_manifest_a11.py
+@@ -0,0 +1,207 @@
++"""A1.1 Manifest / CI acceptance tests (test IDs CI-1..CI-7)."""
++
++from __future__ import annotations
++
++import json
++import sqlite3
++from pathlib import Path
++
++import pytest
++from alembic import command
++from scripts.build_schema_manifest import build
++
++from aipm_engine.db.migrate import _config
++from aipm_engine.db.migration_checks import preflight_0002a
++from aipm_engine.db.schema_fingerprint import build_manifest_record
++from aipm_engine.db.schema_manifest import load_manifest, verify_schema
++from schema.manifest import REVISIONS, HEAD_REVISION
++
++
++def _canonical_json(value: object) -> bytes:
++    return json.dumps(
++        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
++    ).encode("utf-8")
++
++
++def _create_manifest_head_db(path: Path) -> Path:
++    conn = sqlite3.connect(path)
++    try:
++        conn.execute("PRAGMA foreign_keys=OFF")
++        for object_type in ("table", "index", "trigger"):
++            objects = sorted(
++                (item for item in REVISIONS[HEAD_REVISION] if item["type"] == object_type),
++                key=lambda item: item["name"],
++            )
++            for item in objects:
++                conn.executescript(item["sql"])
++        conn.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
++        conn.execute("INSERT INTO alembic_version VALUES (?)", (HEAD_REVISION,))
++        conn.commit()
++    finally:
++        conn.close()
++    return path
++
++
++def _create_manifest_0001_db(path: Path) -> Path:
++    conn = sqlite3.connect(path)
++    try:
++        conn.execute("PRAGMA foreign_keys=OFF")
++        for object_type in ("table", "index"):
++            for item in sorted(
++                (item for item in REVISIONS["0001_m1_initial"] if item["type"] == object_type),
++                key=lambda item: item["name"],
++            ):
++                conn.executescript(item["sql"])
++        conn.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
++        conn.execute("INSERT INTO alembic_version VALUES ('0001_m1_initial')")
++        conn.commit()
++    finally:
++        conn.close()
++    return path
++
++
++def test_CI_01_manifest_generation_is_byte_deterministic() -> None:
++    assert _canonical_json(build()) == _canonical_json(build())
++    assert build() == load_manifest()
++
++
++def test_CI_02_empty_db_from_manifest_ddl_reverse_verifies(tmp_path) -> None:
++    path = _create_manifest_head_db(tmp_path / "manifest-ddl.db")
++    conn = sqlite3.connect(path)
++    try:
++        result = verify_schema(conn)
++        assert result["ok"] is True
++        assert build_manifest_record(conn, HEAD_REVISION) == load_manifest()["revisions"][
++            HEAD_REVISION
++        ]
++    finally:
++        conn.close()
++
++
++def test_CI_03_preflight_does_not_change_the_same_db(tmp_path) -> None:
++    path = _create_manifest_0001_db(tmp_path / "preflight.db")
++    conn = sqlite3.connect(path)
++    try:
++        before = build_manifest_record(conn, "0001_m1_initial")
++        preflight_0002a(conn)
++        preflight_0002a(conn)
++        after = build_manifest_record(conn, "0001_m1_initial")
++        assert before == after
++    finally:
++        conn.close()
++
++
++def test_CI_04_fingerprint_is_repeatable(tmp_path) -> None:
++    path = _create_manifest_head_db(tmp_path / "fingerprint.db")
++    conn = sqlite3.connect(path)
++    try:
++        first = build_manifest_record(conn, HEAD_REVISION)["fingerprint_v2"]
++        second = build_manifest_record(conn, HEAD_REVISION)["fingerprint_v2"]
++        assert first == second == load_manifest()["revisions"][HEAD_REVISION]["fingerprint_v2"]
++    finally:
++        conn.close()
++
++
++def test_CI_05_0001_to_head_fingerprint_matches_manifest(tmp_path) -> None:
++    path = tmp_path / "upgrade.db"
++    command.upgrade(
++        _config(f"sqlite+pysqlite:///{path}", allow_missing=True), "0001_m1_initial"
++    )
++    command.upgrade(_config(f"sqlite+pysqlite:///{path}", allow_missing=True), "head")
++    conn = sqlite3.connect(path)
++    try:
++        actual = build_manifest_record(conn, HEAD_REVISION)["fingerprint_v2"]
++        assert actual == load_manifest()["revisions"][HEAD_REVISION]["fingerprint_v2"]
++        assert verify_schema(conn)["ok"] is True
++    finally:
++        conn.close()
++
++
++def test_CI_06_add_column_must_go_red(tmp_path) -> None:
++    path = _create_manifest_head_db(tmp_path / "add-column.db")
++    conn = sqlite3.connect(path)
++    try:
++        conn.execute("ALTER TABLE projects ADD COLUMN unexpected TEXT")
++        conn.commit()
++        assert verify_schema(conn)["ok"] is False
++    finally:
++        conn.close()
++
++
++def test_CI_06_drop_index_must_go_red(tmp_path) -> None:
++    path = _create_manifest_head_db(tmp_path / "drop-index.db")
++    conn = sqlite3.connect(path)
++    try:
++        index_name = conn.execute(
++            "SELECT name FROM sqlite_master WHERE type='index' "
++            "AND name NOT LIKE 'sqlite_%' ORDER BY name LIMIT 1"
++        ).fetchone()[0]
++        conn.execute(f'DROP INDEX "{index_name}"')
++        conn.commit()
++        assert verify_schema(conn)["ok"] is False
++    finally:
++        conn.close()
++
++
++def test_CI_06_change_check_must_go_red(tmp_path) -> None:
++    path = _create_manifest_head_db(tmp_path / "change-check.db")
++    conn = sqlite3.connect(path)
++    try:
++        original = conn.execute(
++            "SELECT sql FROM sqlite_master WHERE type='table' AND name='capability_catalog'"
++        ).fetchone()[0]
++        assert original.rstrip().endswith(")")
++        changed = original.rstrip()[:-1].rstrip() + ", CHECK (length(description) >= 1))"
++        conn.execute("PRAGMA writable_schema=ON")
++        conn.execute(
++            "UPDATE sqlite_master SET sql=? WHERE type='table' AND name='capability_catalog'",
++            (changed,),
++        )
++        conn.execute("PRAGMA schema_version=999")
++        conn.commit()
++    finally:
++        conn.close()
++    conn = sqlite3.connect(path)
++    try:
++        assert verify_schema(conn)["ok"] is False
++    finally:
++        conn.close()
++
++
++def test_CI_07_injected_unregistered_table_is_reported(tmp_path) -> None:
++    path = _create_manifest_head_db(tmp_path / "unregistered.db")
++    conn = sqlite3.connect(path)
++    try:
++        conn.execute("CREATE TABLE injected_unregistered (id INTEGER)")
++        conn.commit()
++        result = verify_schema(conn)
++        assert result["ok"] is False
++        assert result["changed_objects"] == ["injected_unregistered"]
++    finally:
++        conn.close()
++
++
++def test_CI_07_injected_unknown_column_is_reported(tmp_path) -> None:
++    path = _create_manifest_head_db(tmp_path / "unknown-column.db")
++    conn = sqlite3.connect(path)
++    try:
++        conn.execute("ALTER TABLE projects ADD COLUMN injected_column TEXT")
++        conn.commit()
++        result = verify_schema(conn)
++        assert result["ok"] is False
++        assert result["changed_objects"] == ["projects"]
++    finally:
++        conn.close()
++
++
++def test_CI_07_injected_extra_index_is_reported(tmp_path) -> None:
++    path = _create_manifest_head_db(tmp_path / "extra-index.db")
++    conn = sqlite3.connect(path)
++    try:
++        conn.execute("CREATE INDEX injected_extra_index ON projects(name)")
++        conn.commit()
++        result = verify_schema(conn)
++        assert result["ok"] is False
++        assert result["changed_objects"] == ["injected_extra_index", "projects"]
++    finally:
++        conn.close()
+diff --git a/tests/unit/test_frozen_manifest_18_a11.py b/tests/unit/test_frozen_manifest_18_a11.py
+new file mode 100644
+index 0000000..c1863b2
+--- /dev/null
++++ b/tests/unit/test_frozen_manifest_18_a11.py
+@@ -0,0 +1,25 @@
++"""A1.1 acceptance criterion: the frozen-design Manifest's 18/18 hashes match."""
++
++from __future__ import annotations
++
++import hashlib
++import re
++from pathlib import Path
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++MANIFEST = REPO_ROOT / "docs" / "M2_1_DESIGN_FREEZE_MANIFEST.md"
++ROW = re.compile(r"^\|\s*\d+\s*\|\s*`([^`]+)`\s*\|.*`([0-9a-f]{64})`\s*\|\s*$")
++
++
++def test_manifest_18_of_18_frozen_file_hashes_match() -> None:
++    frozen_section = MANIFEST.read_text(encoding="utf-8").split("## 1. 冻结文件", 1)[1]
++    frozen_section = frozen_section.split("\n## 2.", 1)[0]
++    rows = [match.groups() for line in frozen_section.splitlines() if (match := ROW.match(line))]
++
++    assert len(rows) == 18
++    mismatches = []
++    for relative_path, expected in rows:
++        actual = hashlib.sha256((REPO_ROOT / relative_path).read_bytes()).hexdigest()
++        if actual != expected:
++            mismatches.append((relative_path, expected, actual))
++    assert mismatches == []
+diff --git a/tests/unit/test_resolver_a11.py b/tests/unit/test_resolver_a11.py
+new file mode 100644
+index 0000000..d32ea4e
+--- /dev/null
++++ b/tests/unit/test_resolver_a11.py
+@@ -0,0 +1,201 @@
++"""A1.1 Resolver acceptance tests (ADR-M2-064, test IDs R-01..R-10)."""
++
++from __future__ import annotations
++
++import sqlite3
++from dataclasses import FrozenInstanceError
++from pathlib import Path
++from urllib.parse import quote
++
++import pytest
++
++from aipm_engine.core.config import Settings
++from aipm_engine.db.resolver import (
++    DatabaseFileMissing,
++    DatabaseParentMissing,
++    DatabasePathNotRegular,
++    InvalidDatabaseUrl,
++    MemoryDatabaseNotAllowed,
++    UnsupportedDatabaseUrl,
++    resolve_database,
++)
++from aipm_engine.db.session import make_engine
++
++
++def _create_db(path: Path) -> Path:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    conn = sqlite3.connect(path)
++    try:
++        conn.execute("CREATE TABLE t (x INTEGER)")
++        conn.commit()
++    finally:
++        conn.close()
++    return path
++
++
++def _url(path: Path) -> str:
++    return f"sqlite+pysqlite:///{path.as_posix()}"
++
++
++def _uri(path: Path, query: str) -> str:
++    return f"sqlite+pysqlite:///file:{quote(path.as_posix(), safe='/')}?{query}"
++
++
++def test_R01_relative_path_uses_base_dir_not_cwd(tmp_path, monkeypatch) -> None:
++    base = tmp_path / "home"
++    base.mkdir()
++    path = _create_db(base / "aipm.db")
++    one = tmp_path / "cwd-one"
++    two = tmp_path / "cwd-two"
++    one.mkdir()
++    two.mkdir()
++
++    monkeypatch.chdir(one)
++    first = resolve_database("sqlite+pysqlite:///aipm.db", base_dir=base)
++    monkeypatch.chdir(two)
++    second = resolve_database("sqlite+pysqlite:///aipm.db", base_dir=base)
++
++    assert first.path == path.resolve()
++    assert second.path == first.path
++    assert first.lock_path == second.lock_path
++
++
++def test_R02_symlink_is_canonicalized_and_lock_follows_real_file(tmp_path) -> None:
++    real = _create_db(tmp_path / "real" / "aipm.db")
++    link = tmp_path / "link.db"
++    link.symlink_to(real)
++
++    resolved = resolve_database(_url(link), base_dir=tmp_path)
++
++    assert resolved.path == real.resolve()
++    assert resolved.lock_path == real.resolve().with_name("aipm.db.lock")
++    assert resolved.lock_path != link.with_name("link.db.lock").resolve()
++
++
++def test_R03_read_only_uri_is_resolved_and_opens_without_lock_creation(tmp_path) -> None:
++    path = _create_db(tmp_path / "aipm.db")
++    resolved = resolve_database(_uri(path, "mode=ro&uri=true"), base_dir=tmp_path)
++
++    assert resolved.uri_mode is True
++    assert resolved.read_only is True
++    assert resolved.immutable is False
++    assert resolved.connect_args["uri"] is True
++    assert not resolved.lock_path.exists()
++
++    engine = make_engine(resolved)
++    try:
++        with engine.connect() as connection:
++            assert connection.exec_driver_sql("SELECT count(*) FROM t").scalar() == 0
++    finally:
++        engine.dispose()
++
++    assert not resolved.lock_path.exists()
++
++
++def test_R04_mode_memory_is_rejected(tmp_path) -> None:
++    path = _create_db(tmp_path / "aipm.db")
++    with pytest.raises(MemoryDatabaseNotAllowed):
++        resolve_database(_uri(path, "mode=memory&uri=true"), base_dir=tmp_path)
++
++
++@pytest.mark.parametrize("url", ["sqlite+pysqlite:///:memory:", "sqlite+pysqlite://"])
++def test_R05_in_memory_databases_are_rejected(url: str, tmp_path) -> None:
++    with pytest.raises(MemoryDatabaseNotAllowed):
++        resolve_database(url, base_dir=tmp_path)
++
++
++def test_R06_non_sqlite_backend_is_rejected(tmp_path) -> None:
++    with pytest.raises(UnsupportedDatabaseUrl):
++        resolve_database("postgresql://user:pass@localhost/aipm", base_dir=tmp_path)
++
++
++def test_R07_missing_parent_is_rejected(tmp_path) -> None:
++    with pytest.raises(DatabaseParentMissing):
++        resolve_database("sqlite+pysqlite:///missing/sub/aipm.db", base_dir=tmp_path)
++
++
++def test_R08_absolute_sqlite_url_resolves_exactly(tmp_path) -> None:
++    path = _create_db(tmp_path / "abs" / "aipm.db")
++    resolved = resolve_database(_url(path), base_dir=tmp_path / "other-home")
++    assert resolved.path == path.resolve()
++    assert resolved.parent == path.resolve().parent
++
++
++def test_R09_different_entrypaths_have_the_same_lock(tmp_path, monkeypatch) -> None:
++    real = _create_db(tmp_path / "home" / "aipm.db")
++    link = tmp_path.parent / f"{tmp_path.name}-link.db"
++    link.symlink_to(real)
++    base = tmp_path / "home"
++    one = tmp_path / "cwd-one"
++    two = tmp_path / "cwd-two"
++    one.mkdir()
++    two.mkdir()
++    try:
++        monkeypatch.chdir(one)
++        first = resolve_database(_url(real), base_dir=base)
++        monkeypatch.chdir(two)
++        second = resolve_database(_url(link), base_dir=base)
++    finally:
++        link.unlink(missing_ok=True)
++
++    assert first.path == second.path
++    assert first.lock_path == second.lock_path
++
++
++def test_R10_cache_shared_is_rejected(tmp_path) -> None:
++    path = _create_db(tmp_path / "aipm.db")
++    with pytest.raises(InvalidDatabaseUrl, match="cache"):
++        resolve_database(_uri(path, "mode=ro&cache=shared&uri=true"), base_dir=tmp_path)
++
++
++def test_missing_file_requires_explicit_initialization_opt_in(tmp_path) -> None:
++    missing = tmp_path / "aipm.db"
++    with pytest.raises(DatabaseFileMissing):
++        resolve_database(_url(missing), base_dir=tmp_path)
++    assert not missing.exists()
++
++    resolved = resolve_database(_url(missing), base_dir=tmp_path, allow_missing=True)
++    assert resolved.exists is False
++    assert not missing.exists()
++
++
++def test_file_uri_strict_allowlist_rejects_disallowed_forms(tmp_path) -> None:
++    path = _create_db(tmp_path / "aipm.db")
++    encoded = quote(path.as_posix(), safe="/")
++    bad_urls = [
++        f"sqlite+pysqlite:///file:{encoded}?mode=rwc&uri=true",
++        f"sqlite+pysqlite:///file:{encoded}?mode=ro&immutable=1&uri=true",
++        f"sqlite+pysqlite:///file:{encoded}?mode=ro&uri=true&mode=rw",
++        f"sqlite+pysqlite:///file:{encoded}?uri=true",
++        f"sqlite+pysqlite:///file:{encoded}?mode=RO&uri=true",
++        f"sqlite+pysqlite:///file:{encoded}?mode=ro&uri=true#fragment",
++        f"sqlite+pysqlite:///file://elsewhere{encoded}?mode=ro&uri=true",
++        f"sqlite+pysqlite:///file:{encoded}?mode=ro&uri=true&cache=private",
++    ]
++    for url in bad_urls:
++        with pytest.raises(InvalidDatabaseUrl):
++            resolve_database(url, base_dir=tmp_path)
++
++
++def test_resolved_record_and_connection_args_are_immutable(tmp_path) -> None:
++    path = _create_db(tmp_path / "aipm.db")
++    resolved = resolve_database(_url(path), base_dir=tmp_path)
++    with pytest.raises(FrozenInstanceError):
++        resolved.path = Path("/tmp/other.db")  # type: ignore[misc]
++    with pytest.raises(TypeError):
++        resolved.connect_args["uri"] = True  # type: ignore[index]
++
++
++def test_settings_uses_resolver_for_non_default_database_url(tmp_path) -> None:
++    custom = _create_db(tmp_path / "custom.db")
++    settings = Settings.for_home(tmp_path / "home", database_url=_url(custom))
++    assert settings.db_path == custom.resolve()
++    resolved = settings.resolve_database()
++    assert resolved.path == custom.resolve()
++
++
++def test_non_regular_database_target_is_rejected(tmp_path) -> None:
++    path = tmp_path / "a-directory"
++    path.mkdir()
++    with pytest.raises(DatabasePathNotRegular):
++        resolve_database(_url(path), base_dir=tmp_path)
+diff --git a/tests/unit/test_tokenizer_a11.py b/tests/unit/test_tokenizer_a11.py
+new file mode 100644
+index 0000000..03c4790
+--- /dev/null
++++ b/tests/unit/test_tokenizer_a11.py
+@@ -0,0 +1,89 @@
++"""A1.1 SQL Tokenizer acceptance tests (test IDs TK-01..TK-12)."""
++
++from __future__ import annotations
++
++import pytest
++
++from aipm_engine.db.sql_normalize import (
++    SqlNormalizationError,
++    normalize_sql,
++    sql_sha256,
++    validate_expression,
++    validate_trigger_sql,
++)
++
++
++def test_TK_01_operator_spacing_is_normalized() -> None:
++    assert normalize_sql("a>0") == normalize_sql("a > 0") == "a > 0"
++    assert sql_sha256("a>0") == sql_sha256("a > 0")
++
++
++def test_TK_02_in_list_spacing_is_normalized() -> None:
++    assert normalize_sql("status IN('a','b')") == normalize_sql(
++        "status IN ('a', 'b')"
++    )
++
++
++def test_TK_03_inequality_aliases_have_same_hash() -> None:
++    assert normalize_sql("a!=1") == "a <> 1"
++    assert sql_sha256("a!=1") == sql_sha256("a<>1")
++
++
++def test_TK_04_unary_minus_spacing_is_normalized() -> None:
++    assert normalize_sql("-1") == normalize_sql("- 1") == "- 1"
++
++
++def test_TK_05_quoted_string_internal_spacing_is_preserved() -> None:
++    assert normalize_sql("x='a  b'") == "x = 'a  b'"
++
++
++def test_TK_06_comments_and_unterminated_quotes_are_rejected() -> None:
++    for sql in ("a=1 -- comment", "a=1 /* comment */", "'unterminated"):
++        with pytest.raises(SqlNormalizationError):
++            normalize_sql(sql)
++
++
++def test_TK_07_case_expression_is_rejected() -> None:
++    with pytest.raises(SqlNormalizationError):
++        validate_expression("CASE WHEN a = 1 THEN 1 ELSE 0 END")
++
++
++def test_TK_08_check_subquery_is_rejected() -> None:
++    with pytest.raises(SqlNormalizationError):
++        validate_expression("a IN (SELECT 1)")
++
++
++def test_TK_09_trigger_when_subquery_is_accepted_and_normalized() -> None:
++    first = (
++        "CREATE TRIGGER tr AFTER INSERT ON t "
++        "WHEN EXISTS (SELECT 1 FROM t a WHERE a.id = new.id) "
++        "BEGIN SELECT RAISE(ABORT, 'bad'); END"
++    )
++    second = (
++        "CREATE TRIGGER tr AFTER INSERT ON t "
++        "WHEN EXISTS(SELECT 1 FROM t a WHERE a.id=new.id) "
++        "BEGIN SELECT RAISE(ABORT, 'bad'); END"
++    )
++    validate_trigger_sql(first)
++    validate_trigger_sql(second)
++    assert sql_sha256(first) == sql_sha256(second)
++
++
++def test_TK_10_trigger_update_body_is_rejected() -> None:
++    with pytest.raises(SqlNormalizationError):
++        validate_trigger_sql(
++            "CREATE TRIGGER tr AFTER INSERT ON t BEGIN UPDATE t SET id = 1; END"
++        )
++
++
++def test_TK_11_unknown_function_is_rejected() -> None:
++    with pytest.raises(SqlNormalizationError):
++        validate_expression("foo(x) > 0")
++
++
++def test_TK_12_non_ascii_identifier_is_rejected() -> None:
++    for sql in ("é", "select é from t", '"é"', "`é`"):
++        with pytest.raises(SqlNormalizationError):
++            normalize_sql(sql)
++    # Non-ASCII string-literal content remains permitted.
++    assert normalize_sql("x='é'") == "x = 'é'"
