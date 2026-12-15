@@ -1,0 +1,29 @@
+....FF.FFFFFFFFFFFFFFFFFFFF............................................. [ 24%]
+........................................................................ [ 48%]
+................................................................ [ 70%]
+......................................................................... [ 95%]
+.............                                                            [100%]
+=========================== short test summary info ============================
+FAILED tests/contract/test_c8_canonicalization.py::test_m2_rejects_float_payload_expected_red
+FAILED tests/contract/test_c8_revision_service.py::test_revision_service_module_contract
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_01_submit_approve_apply_success
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_02_approval_events_do_not_advance_content_revision
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_03_apply_increments_content_revision_once_for_multiple_commands
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_04_same_key_retry_does_not_duplicate_side_effects
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_05_revoked_executor_cannot_apply_approved_changeset
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_06_expired_approval_cannot_apply
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_07_tampered_payload_is_rejected
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_08_task_complete_command_cannot_bypass_gate
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_09_agent_cannot_directly_confirm_fact
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_10_r3_operation_cannot_be_smuggled_into_r2_changeset
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_11_unknown_command_is_rejected
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_12_stale_base_conflicts
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_13_rejected_changeset_is_terminal
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_14_repeat_first_apply_reuses_approval
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_15_true_concurrent_two_changesets
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_16_true_concurrent_same_changeset
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_18_rejected_can_only_requeue_via_supersedes
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_19_command_removed_vs_unknown_command
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_20_identity_separation_fields
+FAILED tests/contract/test_c8_scenarios.py::test_scenario_21_approver_has_no_automatic_executor_permission
+22 failed, 272 passed, 79 subtests passed in 31.41s
