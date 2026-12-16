@@ -1,0 +1,38 @@
+--- a/docs/ISOLATION_AND_LOCK_SPEC.md (1.0.2)
++++ b/docs/ISOLATION_AND_LOCK_SPEC.md (1.0.3-review-candidate)
+@@ -1,13 +1,16 @@
+ # AIPM M2.1 — Isolation & Lock Specification
++
++> **REVIEW CANDIDATE — NOT LANDED — NOT EFFECTIVE**
++> This complete 1.0.3 successor candidate integrates the accepted doctor-lock errata text exactly; no other clause changed.
+ 
+ | 字段 | 值 |
+ | --- | --- |
+-| 文档版本 | **1.0.2（M2.1 Design Freeze Candidate；R8 formal change + lock-release clarification）** |
++| 文档版本 | **1.0.3-review-candidate（review candidate based on 1.0.2 + ISO-1.0.2-DOCTOR-LOCK-ERRATA-01）** |
+ | 状态 | 设计冻结候选；**未实现、未执行测试**；A1 **NOT AUTHORIZED**；待独立审计 |
+-| 日期 | 2026-12-13 |
++| 日期 | 2026-12-16（Asia/Shanghai） |
+ | 上游 | A0.4.10 §7、A0.4.11 §4/§5、A0.4.12 §3 |
+ | 权威 | 本文件是 **旧/新隔离、离线迁移与锁协议**的唯一规范来源 |
+-| 变更依据 | `docs/reviews/A1_G2_ISO_WAL_FINAL_CHANGE_PACKAGE_R8.md`（Human 已批准） |
++| 变更依据 | `docs/reviews/A1_G2_ISO_WAL_FINAL_CHANGE_PACKAGE_R8.md`（base 1.0.2）；accepted design decision 2026-12-16: `ISO-1.0.2-DOCTOR-LOCK-ERRATA-01`（candidate only; no landing authorization） |
+ 
+ > **当前状态**：A1 尚未获得执行授权；OP-0 未启动；未获取双锁；未执行句柄检查、MSP、正式备份或 Migration。本文件中的 OP/ISO 是未来协议，不是已执行记录。
+ 
+@@ -40,7 +43,14 @@
+ | db_lock | `<db>.lock` | 新服务/迁移/维护（权威） |
+ 
+ - 顺序固定：legacy → db；第二个失败释放第一个。
+-- `doctor` 不取锁。
++- **doctor 锁边界**：
++  - `doctor --env`（纯环境/配置检查，不访问数据库）：不获取数据库锁。
++  - `doctor --db`（任何实际读取数据库的检查）：必须在打开 SQLite 连接前
++    获取适用的 AIPM 数据库应用层锁；只读连接不构成豁免。
++  - 若 doctor 不获取锁，则不得访问数据库；其输出不得作为 Gate、备份、
++    Migration 或恢复的依据，并必须标注为非权威诊断。
++- 备份、Migration、恢复和普通 DB 操作仍按本 ADR 及正式锁规范执行。
++  ADR-064 只提供 `lock_path`，不定义锁顺序。
+ - 旧 CLI（M1.1）不取锁，**锁不能阻止它**；只能包移除 + 维护窗口 + ISO-3/4 + OP-7。
+ - 迁移进程持锁范围：ISO-7 获取起，覆盖 OP-4.1、OP-5A、OP-5B、OP-5C、ISO-8；ISO-8 通过后 OP-4R 释放。
+ - **成功路径固定**：OP-5C 成功后迁移进程仍持有 legacy+db 双锁 → ISO-8 → OP-4R 释放 → OP-6 新服务重新获取；禁止在 Migration 成功后提前释放，禁止 ISO-8 在释放后执行。
