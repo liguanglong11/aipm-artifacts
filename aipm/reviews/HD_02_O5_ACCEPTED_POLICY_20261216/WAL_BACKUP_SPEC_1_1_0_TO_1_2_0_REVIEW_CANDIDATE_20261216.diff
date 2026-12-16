@@ -1,0 +1,152 @@
+diff --git a/docs/reviews/WAL_BACKUP_SPEC_1_1_0_REVIEW_CANDIDATE_20261216.md b/docs/reviews/WAL_BACKUP_SPEC_1_2_0_REVIEW_CANDIDATE_20261216.md
+index d373ebc..5918e81 100644
+--- a/docs/reviews/WAL_BACKUP_SPEC_1_1_0_REVIEW_CANDIDATE_20261216.md
++++ b/docs/reviews/WAL_BACKUP_SPEC_1_2_0_REVIEW_CANDIDATE_20261216.md
+@@ -4,14 +4,14 @@
+ 
+ | 字段 | 值 |
+ | --- | --- |
+-| 文档版本 | **1.1.0-review-candidate（HD-02 integration successor of 1.0.0）** |
+-| 状态 | Review candidate; **未接受、未落地、未生效**；E-10 与 HD-02 acceptance points 未执行、未验证 |
++| 文档版本 | **1.2.0-review-candidate（HD-02-O5 accepted-policy integration successor of 1.1.0）** |
++| 状态 | Review candidate; **未接受、未落地、未生效**；E-10、HD-02 与 HD-02-O5 acceptance points 未执行、未验证 |
+ | 日期 | 2026-12-16（Asia/Shanghai） |
+-| 上游 | A0.4.10 §9、A0.4.11 §4、A0.4.12；ADR-M2-059 v0.4.0-review-candidate；2026-12-16 HD-02-M1..M6 accepted decisions |
++| 上游 | A0.4.10 §9、A0.4.11 §4、A0.4.12；ADR-M2-059 v0.5.0-review-candidate；2026-12-16 HD-02-M1..M6 and HD-02-O5-N1..N6 accepted decisions |
+ | 权威 | 本文件是 **WAL 快照/恢复**唯一规范来源；此为候选 successor，1.0.0 remains effective until acceptance |
+-| 变更依据 | 2026-12-16 Human-accepted HD-02-M1..M6; `HD_02_TECHNICAL_DECISION_REPORT_20261216.md`; `HD_02_R2_CORRECTION_SUMMARY_20261216.md` |
++| 变更依据 | 2026-12-16 Human-accepted HD-02-M1..M6 and HD-02-O5-N1..N6 (Option B); `HD_02_O5_ACCEPTED_DECISIONS_RECORD_20261216.md`; `HD_02_TECHNICAL_DECISION_REPORT_20261216.md`; `HD_02_R2_CORRECTION_SUMMARY_20261216.md` |
+ 
+-> **当前状态**：本 successor 不是已接受规范。E-10 和新增 HD-02 acceptance points 均未执行；不得声称备份/恢复已通过。A1.2 仍 NOT READY / NOT AUTHORIZED。Official `WAL_BACKUP_SPEC` 1.0.0 remains effective until governance accepts this successor.
++> **当前状态**：本 successor 不是已接受规范。E-10、HD-02 与 HD-02-O5 acceptance points 均未执行；不得声称备份/恢复已通过。A1.2 仍 NOT READY / NOT AUTHORIZED。Human 的 HD-02-O5 acceptance 是设计政策输入，不表示接受本规范或授权实施。Official `WAL_BACKUP_SPEC` 1.0.0 remains effective until governance accepts this successor.
+ 
+ ## 1. 备份（迁移前 / A1.3-PROD-BACKUP）
+ 
+@@ -33,6 +33,11 @@
+ - **safety copy** — a new, validated copy created under §2.7 before any Human-authorized rollback. It is not a substitute for the original preservation copy.
+ - **Bootstrap record** — the durable, positive record required before the first restore-capable startup (§2.2).
+ - **restore state record** — the durable record of phase and classification (§2.9, §2.4).
++- **database_lineage_id** — immutable identity for the database under this protection regime; established with the Bootstrap record, independent of content, unchanged by ordinary writes, clean-shutdown reseals or restores of that database. It is not a path/hash and does not prove content.
++- **bootstrap_id** — unique identity of the one durable positive Bootstrap record for the lineage, created before first restore-capable startup; it is not renewed by normal restarts or restores. A new Bootstrap requires a new `database_lineage_id`.
++- **restore_lineage_id** — unique identifier for one authorized restore episode, allocated at durable INTENT and linked from its successful `CLEAN_AFTER_RESTORE` baseline; a later restore gets a new id.
++- **baseline_generation** — positive ordinal of a successfully sealed clean baseline within the `database_lineage_id`; see §2.11.
++- **state_record_sequence** — separate strictly increasing ordinal of durable state-record transitions, independent of `baseline_generation`; see §2.11.
+ - **composite fingerprint** — canonical main-DB SHA-256 **plus actual sidecar state**: `-wal` presence, size and digest when present; `-shm` presence/identity metadata. A main-DB hash alone is never sufficient while sidecars may exist. The exact serialization is HD-04 OPEN.
+ - **logical validation set** — `integrity_check`, `foreign_key_check`, database head, table set, row counts, per-table hashes, and audit chain.
+ 
+@@ -43,13 +48,18 @@ The scope is a validated **logical SQLite-consistent snapshot**. It includes all
+ 1. A **durable positive Bootstrap record** must exist before the first restore-capable startup. Absence of a record is not a Bootstrap record and is not proof that restore never started.
+ 2. On every startup, before normal service opens a SQLite connection, read and verify the Bootstrap/state record. Normal startup is allowed only when:
+    - the record is positively valid, complete and internally contiguous;
+-   - the state is exactly `CLEAN_NEVER_RESTORED` or `CLEAN_AFTER_RESTORE`; and
++   - the state is exactly `CLEAN_NEVER_RESTORED` or `CLEAN_AFTER_RESTORE`;
++   - `baseline_generation` is the valid contiguous current value for this `database_lineage_id`, and `state_record_sequence` is valid (§2.11); and
+    - the current **composite fingerprint** matches the expected recorded state.
+-3. A missing, corrupt, partial or non-contiguous record, an unknown state, or any fingerprint mismatch must be classified **UNRESOLVED** and must block service startup. No absence-based default, implicit clean state, or automatic Bootstrap is permitted.
++3. A missing, corrupt, partial or non-contiguous record (including a generation gap/duplicate/stale value), an unknown state, or any fingerprint mismatch must be classified **UNRESOLVED** and must block service startup. No absence-based default, implicit clean state, or automatic Bootstrap is permitted.
+ 4. The same startup rule applies after process crash, power loss and reboot. Volatile in-memory knowledge alone is insufficient.
+ 5. A completed restore leaves a positive `CLEAN_AFTER_RESTORE` terminal record. "Clean" is never represented by deleting the record.
+ 6. State storage medium, trust basis and implementation mechanism remain **OPEN** (HD-02-O1, HD-02-O4). The requirements above bind whichever medium is chosen.
+-7. How a clean-baseline composite fingerprint advances after ordinary non-restore writes is still **OPEN** (HD-02-O5). Until defined, a mismatch is not silently ignored: it is UNRESOLVED and blocks startup.
++7. After startup verification passes, the state is sealed. Before opening the database for any normal service connection, persist `NORMAL_SESSION_ACTIVE` (§2.9) with the next `state_record_sequence` and the last sealed `baseline_generation`. A failure to persist blocks normal startup. While active, no clean-baseline match is claimed and the clean states are not valid startup states.
++8. A clean baseline may advance only during a clean-shutdown reseal that satisfies the HD-03 **Exclusive Reseal Window** of §2.12. Before any fingerprint/publication, stop accepting new work; all SQLite connections must be closed; the HD-03-required application-layer exclusion must be held continuously from before final state observation through record publication and durability verification; only after that may it be released. All connections closed is not proof that no other process or code path can open a connection or change main/WAL/SHM.
++9. If HD-03 cannot guarantee this property, clean-shutdown resealing is unavailable. The state remains `NORMAL_SESSION_ACTIVE` or UNRESOLVED and normal startup remains blocked. No lock design is chosen by this candidate.
++10. Any unclean exit, power loss, failed/ambiguous shutdown, missing or corrupt record, or composite fingerprint mismatch means startup classification is **UNRESOLVED**; a durable `NORMAL_SESSION_ACTIVE` record is never normal-startup authority. No automatic reseal, recovery or rollback may clear it; a separate explicit Human decision is required.
++11. Baseline advancement is not recovery or rollback and may not alter the original preservation copy, the Bootstrap record, or M4/M5 protections.
+ 
+ ### 2.3 Pre-restore preflight
+ 
+@@ -112,6 +122,7 @@ The following proposed candidate vocabulary makes the accepted M3 state requirem
+ | --- | --- | --- |
+ | `CLEAN_NEVER_RESTORED` | Valid positive Bootstrap/current record; no restore has started | **Yes**, only after positive record and composite fingerprint verification |
+ | `CLEAN_AFTER_RESTORE` | Restore validated and Runtime Gate passed | **Yes**, only after positive record and composite fingerprint verification |
++| `NORMAL_SESSION_ACTIVE` | Clean startup verified; ordinary service operation in progress; no clean-baseline claim | **No** — a durable active record at startup is UNRESOLVED and blocks |
+ | `INTENT` | Durable restore start recorded | No |
+ | `RESTORE_SNAPSHOT_VALIDATED` | Preflight of the restore snapshot passed | No |
+ | `PRESERVING_ORIGINAL` | Creating/validating original preservation copy | No |
+@@ -129,16 +140,43 @@ The following proposed candidate vocabulary makes the accepted M3 state requirem
+ - **Persist state before every destructive operation.** Each phase must record an explicit outcome classification: **SUCCESS**, **FAILURE**, or **INTERRUPTION**. A restart that finds an in-progress phase without a valid success record classifies it as INTERRUPTION; failure/interruption cannot be treated as success.
+ - Any missing, corrupt, partial or non-contiguous record, unknown state, or composite fingerprint mismatch is **UNRESOLVED and blocks service startup**. Only positive verification of `CLEAN_NEVER_RESTORED` or `CLEAN_AFTER_RESTORE` with matching composite fingerprint permits normal startup.
+ - An unknown or unreported outcome is not a new permissive state: fail closed (UNRESOLVED).
++- Clean-session transition (accepted O5-N1..N6): after positive verification of `CLEAN_NEVER_RESTORED` or `CLEAN_AFTER_RESTORE` and before opening a normal service connection, record `NORMAL_SESSION_ACTIVE`. After a clean-shutdown reseal under §2.12 and a successful new clean baseline record, return to the same clean class with `baseline_generation` advanced by exactly one. `NORMAL_SESSION_ACTIVE` is never eligible for normal startup.
++- A normal write or checkpoint during `NORMAL_SESSION_ACTIVE` does not trigger a clean-baseline claim. A crash leaves the durable active record whose startup classification is UNRESOLVED; it never auto-reseals.
++- The clean-shutdown reseal must observe actual main/WAL/SHM state under the §2.12 exclusion. A checkpoint call or its success return alone is not sufficient evidence of complete checkpointing or steady sidecar lifecycle.
+ - A pre-replacement failure/interruption does not open the service automatically; the path back to a clean state must follow an authorized, verified procedure. This is not an automatic rollback and does not weaken M4.
+ - State record type/mapping to HD-04 is a proposed candidate vocabulary, not an effective report schema.
+ 
+ ### 2.10 Locks, doctor and boundary compatibility
+ 
+-1. **HD-03 OPEN**: this candidate does not set the restore lock set, acquisition order, hold points, ownership or release rules. All phases needing a lock (including validation connection, checkpoint, sidecar quarantine/rename, replacement, post-validation and recovery) depend on the eventual HD-03 decision. No new lock type or lock order is introduced.
++1. **HD-03 OPEN**: this candidate does not set the restore lock set, acquisition order, hold points, ownership or release rules. All phases needing a lock (including validation connection, checkpoint, sidecar quarantine/rename, replacement, post-validation and recovery) depend on the eventual HD-03 decision. No new lock type or lock order is introduced. Clean-shutdown resealing additionally depends on the HD-03 Exclusive Reseal Window of §2.12. Until HD-03 supplies that capability, it must remain unavailable.
+ 2. The general `legacy → db` dual-lock protocol, ISO-6/ISO-7 order, OP-5B/OP-5C order, and handoff rules of ISOLATION/ADR-065 and the A1 Plan are not changed. This candidate does not authorize A1.2.
+ 3. **Doctor lock boundary** (accepted 2026-12-16 doctor-lock errata text; 1.0.3 candidate not landed): `doctor --env` (pure environment/config, no DB access) takes no database lock; any `doctor --db` that actually reads the DB must acquire the applicable AIPM application-level DB lock before opening SQLite (read-only is not exempt); if no lock is acquired it must not access the DB, and its output is not authoritative for Gate, backup, migration or restore. The old blanket `doctor 不取锁` wording in 1.0.2 is superseded by the accepted errata direction.
+ 4. **A1 Plan boundary**: `A1.3-PROD-BACKUP` remains a pre-migration backup under OP-5B/ISO-6, not a substitute for the §2.4 original preservation copy. The S2–S4 restore allowance and S5 forward-only boundary are unchanged. No stage or authorization is created by this candidate.
+-5. **HD-04 OPEN**: reporting/evidence schema and state serialization remain unresolved; the vocabulary in §2.9 is conceptual, not a field schema.
++5. **HD-04 OPEN**: reporting/evidence schema and state serialization remain unresolved; the vocabulary in §2.9 and the lineage/generation fields in §2.11 are conceptual, not a field schema.
++
++### 2.11 Baseline identity, restore lineage and generation
++
++This section implements the accepted HD-02-O5-N5 definitions; it adds no
++implementation storage format (HD-04 and HD-02-O4 remain OPEN).
++
++- `database_lineage_id` identifies the database lineage and is immutable for its lifetime. `(database_lineage_id, baseline_generation)` identifies one successfully sealed clean-baseline slot.
++- `bootstrap_id` identifies the single initial Bootstrap record for the lineage. It does not change on restart, reseal or restore. A new Bootstrap starts a new lineage and must not reuse an old lineage/bootstrap id.
++- `restore_lineage_id` identifies one authorized restore episode. It is not a database lineage and not a generation. On successful completion its resulting `CLEAN_AFTER_RESTORE` baseline links to it.
++- `baseline_generation` is a positive ordinal of a successfully sealed clean baseline within the database lineage. The initial Bootstrap, after the initial clean state and its complete composite fingerprint are verified and the durable record exists, creates generation 1. Each successful clean-shutdown reseal and each successful restore completion that publishes a clean baseline increment the prior valid generation by exactly one. Within a lineage it is strictly increasing, contiguous and never reset, reused or decremented — including after a restore. No increment occurs for a failed/interrupted attempt, ordinary writes, checkpointing or a restart.
++- `state_record_sequence` is the separate contiguous ordinal of durable state-record transitions. It establishes M3 record continuity and is not `baseline_generation`.
++- `baseline_generation` is not proof of content integrity. Startup also requires the valid latest clean record and a composite fingerprint match. Missing, corrupt, partial, non-contiguous, duplicate or stale generation records are UNRESOLVED and block; no "highest wins" guess is allowed.
++- A clean baseline must not be published before the complete fingerprint is computed from actual quiescent main/WAL/SHM state and the state record is durably verified under §2.12. A partially verified/unverified record is not a clean baseline.
++
++### 2.12 Clean-shutdown reseal, HD-03 Exclusive Reseal Window and WAL state
++
++1. This section implements the accepted HD-02-O5-N1..N4 clean-session policy. It does not choose the HD-03 lock design, ownership, acquisition order, timeout, release/wake-up protocol, lock set or legacy-CLI coverage; those remain HD-03 OPEN.
++2. Required safety property: (a) normal-service writers stopped; (b) all SQLite connections closed; (c) no new database connection can be opened by another process or code path; (d) the HD-03-required database-lifecycle/application-layer exclusion is held continuously from before final state observation through fingerprint calculation, state-record publication and durability verification; (e) it may be released only after the clean record is durably verified. The interval from last close to established exclusion must be proven free of intervening access; an unproved gap or actual open invalidates the attempt.
++3. With exclusion continuously held, inspect actual canonical main, `-wal` and `-shm` state. Never assume a last-connection checkpoint deleted the WAL/SHM; an unclean exit or read-only last client may leave them. `-shm` is not database content, but its actual presence is part of sidecar state. The composite fingerprint includes actual main DB plus actual sidecars; main-only is never sufficient while WAL may exist.
++4. WAL commits may exist only in the WAL until a checkpoint. If a checkpoint is attempted during shutdown, its documented result (e.g. `SQLITE_BUSY` versus complete; `pnLog`/`pnCkpt`) must be evaluated and actual post-checkpoint state then observed. A checkpoint call or success return alone is not proof that all sidecar-lifecycle conditions are satisfied. If no checkpoint is made, actual WAL state is included in the fingerprint.
++5. Residual `-wal`/`-shm` after a checkpoint remain subject to accepted HD-02-M2: verify and quarantine residual sidecars rather than blindly deleting them (HD-02-O2 mechanics remain OPEN). Never move/delete a live WAL/SHM.
++6. Only after the complete fingerprint is computed and the new clean record (next `baseline_generation`, next state sequence) is written and durably verified may exclusion be released and the clean baseline be current. Any failure enters UNRESOLVED, blocks startup, and prohibits automatic reseal, recovery or rollback.
++7. If HD-03 cannot guarantee this property, clean-shutdown resealing is unavailable. The state remains `NORMAL_SESSION_ACTIVE`/UNRESOLVED and normal startup remains blocked.
++8. A successfully denied open attempt with proven no effect does not itself publish a clean baseline. The shutdown/reseal flow may continue only while exclusion remains continuous and denial/no-effect is proven; Human intervention is unnecessary only when that outcome is proven, otherwise it is required.
+ 
+ ## 3. 边界
+ 
+@@ -186,17 +224,37 @@ These are candidate test objectives, all **unexecuted**. They supplement, not re
+ - HD-02-E13: process crash, power loss and reboot recovery are covered with no reliance on volatile state.
+ - HD-02-E14: HD-03 lock lifecycle dependency and HD-04 evidence schema remain explicitly unresolved; no hidden lock/evidence assumption.
+ - HD-02-E15: accepted doctor-lock boundary is respected: doctor DB reads require the applicable app-level lock and cannot provide restore authority.
++- HD-02-E16: clean startup verification transitions to `NORMAL_SESSION_ACTIVE` before any normal connection; no normal startup while active.
++- HD-02-E17: after a verified quiescent shutdown, the new main+sidecar fingerprint is recomputed; the new clean baseline matches actual state and has generation +1.
++- HD-02-E18: crash/power loss at any point during an active session or shutdown leaves the startup classification UNRESOLVED; it never produces a clean false positive and never auto-reseals.
++- HD-02-E19: ordinary writes/checkpoints in an active session do not falsely match the previous sealed fingerprint; a stale clean record is UNRESOLVED.
++- HD-02-E20: if a new connection appears before fingerprint capture, the shutdown is invalid and does not seal clean.
++- HD-02-E21: no clean reseal may overwrite the original preservation copy or clear an UNRESOLVED state without separate Human authority.
++- HD-02-E22: WAL-resident committed state is covered by the closed-state fingerprint.
++- HD-02-E23: checkpoint blocked/incomplete due to active readers → no clean seal.
++- HD-02-E24: last-close auto checkpoint is not assumed; actual main/WAL/SHM observed.
++- HD-02-E25: checkpoint return alone not accepted as sidecar-lifecycle proof.
++- HD-02-E26: residual sidecars use accepted M2 verification/quarantine, not blind delete.
++- HD-02-E27: reseal unavailable without the continuous HD-03 exclusive window.
++- HD-02-E28: generation values are 1 at Bootstrap, +1 exactly at valid clean publication, never reset; duplicate/stale/gap → UNRESOLVED.
++- HD-02-E29: crash after publication but before durability verification does not permit clean startup.
++- HD-02-E30: after successful verified publication before exclusion release, standard startup re-verification may proceed; no new reseal is needed.
+ 
+ ## 5. 状态
+ 
+-This successor is **review candidate only; not accepted, not landed, not effective**. E-10 and all HD-02 acceptance points are **unexecuted**; no backup/restore validation may be claimed. Official `WAL_BACKUP_SPEC` 1.0.0 and the effective Manifest 1.2.7 remain unchanged until an authorized acceptance/landing process. The HD-02-M1..M6 decisions are accepted decision inputs; this candidate is not acceptance.
++This successor is **review candidate only; not accepted, not landed, not effective**. E-10 and all HD-02 acceptance points are **unexecuted**; no backup/restore validation may be claimed. Official `WAL_BACKUP_SPEC` 1.0.0 and the effective Manifest 1.2.7 remain unchanged until an authorized acceptance/landing process. The HD-02-M1..M6 and HD-02-O5-N1..N6 decisions are accepted decision inputs; this candidate is not acceptance. HD-03 Exclusive Reseal Window capability remains a prerequisite for the O5 clean-shutdown path and is not supplied by this candidate.
+ 
+ ## 6. Source Traceability
+ 
+ | 来源 | 版本 | 章节 | 用途 |
+ | --- | --- | --- | --- |
+-| `docs/reviews/ADR_M2_059_v0_4_0_REVIEW_CANDIDATE_20261216.md` | v0.4.0-review-candidate | §§8.1, 13, 15 | Companion ADR candidate; HD-02 normative decision integration |
++| `docs/reviews/ADR_M2_059_v0_5_0_REVIEW_CANDIDATE_20261216.md` | v0.5.0-review-candidate | §§8.1–8.2, 13, 15 | Companion ADR candidate; HD-02 + accepted HD-02-O5 integration |
+ | `docs/reviews/HD_02_V0_4_0_ACCEPTED_DECISIONS_RECORD_20261216.md` | 2026-12-16 | M1–M6 | Human-accepted decisions transcription |
++| `docs/reviews/HD_02_O5_ACCEPTED_DECISIONS_RECORD_20261216.md` | 2026-12-16 | O5-N1–N6 | Human-accepted O5 decision transcription (design policy only) |
++| `docs/reviews/HD_02_O5_N1_N6_TRACEABILITY_MATRIX_20261216.md` | 2026-12-16 | O5-N1–N6 | Decision-to-clause traceability |
++| `docs/reviews/HD_02_O5_R2_N5_GENERATION_SEMANTICS_20261216.md` | R2 | §1 | N5 `baseline_generation` definition |
++| `docs/reviews/HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md` | R2 | §2–§4 | HD-03 Exclusive Reseal Window dependency |
++| `docs/reviews/HD_02_O5_R2_WAL_SIDECAR_CONSISTENCY_20261216.md` | R2 | §1–§2 | WAL/SHM consistency recheck |
+ | `docs/WAL_BACKUP_SPEC.md` | 1.0.0 | §§1–5 | Predecessor; effective baseline until superseded |
+ | `docs/reviews/HD_02_TECHNICAL_DECISION_REPORT_20261216.md` and `HD_02_R2_CORRECTION_SUMMARY_20261216.md` | 2026-12-16 | cited research | SQLite/durability/state evidence |
+ | `docs/ISOLATION_AND_LOCK_SPEC.md` | 1.0.2 | §1/§3/§5 | Lock/stage boundary |
