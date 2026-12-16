@@ -1,0 +1,57 @@
+diff --git a/docs/reviews/HD_02_V0_5_0_CRASH_POINT_FAILURE_MODE_MATRIX_20261216.md b/docs/reviews/HD_02_V0_5_1_CRASH_POINT_FAILURE_MODE_MATRIX_20261216.md
+index ecc24ec..947324e 100644
+--- a/docs/reviews/HD_02_V0_5_0_CRASH_POINT_FAILURE_MODE_MATRIX_20261216.md
++++ b/docs/reviews/HD_02_V0_5_1_CRASH_POINT_FAILURE_MODE_MATRIX_20261216.md
+@@ -1,4 +1,4 @@
+-# HD-02 v0.5.0 — Crash-Point and Failure-Mode Matrix
++# HD-02 v0.5.1 — Crash-Point and Failure-Mode Matrix
+ 
+ > **REVIEW CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
+ 
+@@ -6,7 +6,7 @@ Date: 2026-12-16 (Asia/Shanghai)
+ 
+ Conceptual companion to the accepted HD-02-M1..M6 and HD-02-O5-N1..N6 and
+ the state vocabulary in `HD_02_V0_5_0_STATE_MACHINE_20261216.md` /
+-WAL_BACKUP_SPEC 1.2.0 §2.9, §2.11–2.12. All rows are **unexecuted** design
++WAL_BACKUP_SPEC 1.2.1 §2.9, §2.11–2.12. All rows are **unexecuted** design
+ cases, not evidence of tests.
+ 
+ ## 1. Startup classification
+@@ -76,8 +76,7 @@ contiguous `baseline_generation`/`state_record_sequence`.
+ ## 4. Accepted HD-02-O5 cases (incorporated by reference)
+ 
+ The accepted O5 clean-session cases apply unchanged and are fully enumerated
+-in **`HD_02_O5_CRASH_POINT_MATRIX_20261216.md` §2.1** (the reviewed R2 matrix
+-with the R2-B03A row repair retained). They are Option B rows with explicit
++in the integrated copy at **`aipm/reviews/HD_02_O5_ACCEPTED_POLICY_P1_FIX_20261216/HD_02_O5_CRASH_POINT_MATRIX_20261216.md` §2.1** (source commit `bc58b1164441205b5dae5cc5d20c02d647b92a3a`; SHA-256 `df127adc710794a0729b9bcfb129f7cbf32520c74d3316b66c6430cf84d5c064`; byte-identical to the reviewed R2 matrix with the R2-B03A row repair retained). They are Option B rows with explicit
+ durable-state, restart-knowledge, startup, reseal and Human-intervention
+ columns:
+ 
+@@ -92,9 +91,25 @@ and Gates; it does not authorize a new reseal. The current authoritative
+ Option B matrix for the accepted O5 policy is that §2.1 set; no second
+ conflicting matrix is created here.
+ 
++
++### 4.1 B03A evidence boundary (P1 clarification)
++
++A B03A denial/no-effect conclusion requires an independently verifiable,
++retained and traceable record proving: (i) the open attempt actually occurred
++and was denied by the HD-03 exclusion; (ii) the HD-03 exclusion continuously
++covered the relevant operation window from before final state observation
++through fingerprint calculation, state-record publication and durability
++verification; and (iii) the attempt produced no change to DB, WAL or SHM.
++The detailed evidence mechanism is not defined here and remains OPEN (HD-03
++proof/capability evidence; HD-04 evidence/report schema). If HD-03 or HD-04
++is not implemented or verified, or the required evidence capability is not
++established, denial/no-effect is not proven and B03A may not be used. B03A
++is not an independent exception to the HD-03 Exclusive Reseal Window and
++does not authorize normal startup.
++
+ ## 5. Traceability
+ 
+ Mandatory safety checks 1–12 map to clause IDs in
+ `HD_02_M1_M6_TRACEABILITY_MATRIX_20261216.md` §B. State and clause IDs are
+-also in ADR-059 v0.5.0 §8.1–8.2. This matrix is illustrative decision support,
+-not a normative substitute for WAL_BACKUP_SPEC 1.2.0.
++also in ADR-059 v0.5.1 §8.1–8.2. This matrix is illustrative decision support,
++not a normative substitute for WAL_BACKUP_SPEC 1.2.1.
