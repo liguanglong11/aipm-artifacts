@@ -1,0 +1,109 @@
+diff --git a/docs/reviews/HD_02_O5_CRASH_POINT_MATRIX_20261216.md b/docs/reviews/HD_02_O5_CRASH_POINT_MATRIX_20261216.md
+index ba564d0..36640e3 100644
+--- a/docs/reviews/HD_02_O5_CRASH_POINT_MATRIX_20261216.md
++++ b/docs/reviews/HD_02_O5_CRASH_POINT_MATRIX_20261216.md
+@@ -70,6 +70,40 @@ intentionally non-clean. The new clean baseline is written only after quiescent
+ observation; before then the active record blocks. There is no clean record
+ ahead of actual state.
+ 
++### 2.1 R2 explicit Option B cases (HD-03 Exclusive Reseal Window)
++
++These are Option B rows. They expand the earlier summary rows for the R2
++requirement without changing any substantive decision. The precondition is
++the HD-03 Exclusive Reseal Window: no other process/code path can open a DB
++connection or change DB/WAL/SHM, with the exclusion held continuously from
++before final state observation through fingerprint calculation, durable clean
++record publication and durability verification, and released only after that
++verification. A denied open attempt and an actual open or uncertain access
++are deliberately separate rows.
++
++| ID | Scenario | Durable state before crash/event | What can be known after restart | Normal startup allowed? | Clean reseal permitted? | Human intervention required? |
++| --- | --- | --- | --- | --- | --- | --- |
++| R2-B01 | Crash after writers stopped, before all connections close | `NORMAL_SESSION_ACTIVE` | Active record persists; at least one connection was not proven closed; rollback/commit state is not proven | **No** | **No** | **Yes** |
++| R2-B02 | Crash after all connections close, before HD-03 exclusion is established | `NORMAL_SESSION_ACTIVE`; no exclusion established | Connections were closed at one point, but no continuous exclusion covers the gap; a new connection may have opened | **No** | **No** | **Yes** |
++| R2-B03A | Another process attempts to open the DB during resealing and is **successfully denied without effect** by the exclusion | `NORMAL_SESSION_ACTIVE`; HD-03 exclusion held continuously | If the exclusion denied the attempt with no DB/WAL/SHM change and continuity/no-effect is proven: attempt had no effect; no clean baseline exists yet. This event alone does not complete or publish a reseal. | **No** until a valid clean record exists and normal verification/Gates pass | **Yes — the shutdown/reseal flow may continue only if exclusion remains continuous and denial/no-effect is proven** | **No** for a proved denied attempt without effect; **Yes** on any doubt |
++| R2-B03B | Another process actually opens the DB, or access/exclusion outcome is uncertain | `NORMAL_SESSION_ACTIVE`; exclusion claimed but safety property failed or is unproven | Actual open or unproven access means no continuous-exclusion proof; DB/WAL/SHM may have changed → `UNRESOLVED` | **No** | **No** | **Yes** |
++| R2-B04 | Crash during fingerprint calculation | `NORMAL_SESSION_ACTIVE`; exclusion held | Active record remains; no verified clean publication | **No** | **No** | **Yes** |
++| R2-B05 | Crash after fingerprint calculation, before generation publication | `NORMAL_SESSION_ACTIVE`; exclusion held | A fingerprint may have existed only in volatile state; no durable clean baseline | **No** | **No** | **Yes** |
++| R2-B06 | Crash during state-record publication | prior active record; candidate/late clean record may be partial or unverified | Record is partial/corrupt or its verification is unestablished → `UNRESOLVED`; the old active record may remain | **No** | **No** | **Yes** |
++| R2-B07 | Crash after publication, before durability verification | prior active record; a candidate clean record may exist but is not durably verified | Verification did not complete; a clean-looking record is not a valid clean baseline | **No** | **No** | **Yes** |
++| R2-B08 | Crash after successful durable verification, before exclusion release | verified new `CLEAN_NEVER_RESTORED` or `CLEAN_AFTER_RESTORE` record | Clean record and observed fingerprint can be rechecked after restart | **Yes — only after normal startup re-verification and Gates** | **No new reseal** until a new clean session starts and is properly stopped | **No** for standard startup; **Yes** on mismatch/uncertainty |
++| R2-B09 | Successful restore followed by clean-baseline generation advancement | after restore: `CLEAN_AFTER_RESTORE`, baseline generation *n*; then `NORMAL_SESSION_ACTIVE`; clean shutdown with HD-03 exclusion | Gen *n+1* clean baseline in the same database lineage, with the new fingerprint and linked restore lineage; verify record/fingerprint | **Yes — only as normal clean startup after verification** | **Permitted** only through the same HD-03-constrained clean-shutdown flow | **No** if the policy is accepted and all checks pass |
++| R2-B10 | Duplicate or stale generation record | conflicting/stale record(s); actual state may be clean or unknown | Cannot identify one valid latest baseline → `UNRESOLVED`; no "highest wins" inference | **No** | **No** | **Yes** |
++| R2-B11 | HD-03 capability unavailable or lost during resealing | `NORMAL_SESSION_ACTIVE`, or `UNRESOLVED` after capability loss | No continuous exclusion proof; no clean baseline may be produced | **No — state remains ACTIVE/UNRESOLVED** | **No** | **Yes** |
++| R2-B12 | Crash after exclusion established, before final state observation/fingerprint starts | `NORMAL_SESSION_ACTIVE`; exclusion held | Active record persists; no clean baseline | **No** | **No** | **Yes** |
++| R2-B13 | Crash during HD-03 exclusion acquisition | `NORMAL_SESSION_ACTIVE` | Whether exclusion was acquired or continuously held is unknown; no clean publication | **No** | **No** | **Yes** |
++
++The critical distinctions are preserved: R2-B03A only describes a successfully
++denied, no-effect attempt that does not itself publish a clean baseline;
++R2-B03B covers an actual open or any uncertainty; R2-B11 covers unavailable or
++lost exclusion capability. R2-B08 permits normal startup after re-verification
++but does not authorize a new reseal. R2-B09 is a success path, not a crash.
++
+ ## 3. Option C — transactional generation/epoch (conditional)
+ 
+ Assumed: the generation marker and data are changed in the same SQLite
+@@ -118,34 +152,32 @@ active/unresolved until a separately authorized Human procedure re-seals.
+ None of these matrices is an executed test. The exact proposal text is in
+ `HD_02_O5_ADR_WAL_CHANGE_PROPOSAL_20261216.md`.
+ 
+-## 6. R2 required cases — HD-03 exclusive reseal window and N5 generation
+-
+-**R2 minimal clarification:** this section adds the independently reviewed
+-HD-03 and O5-N5 cases. Where it is more specific than §§1–4, this section
+-controls; Options A/C/D are not re-analysed and no earlier result is reopened.
+-The precondition is the property in
+-`HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md`: no other process/code
+-path can open a DB connection or change DB/WAL/SHM, with the exclusion held
+-continuously from before final state observation through durable clean-record
+-verification, and released only afterwards.
+-
+-| ID | Scenario | Durable state before crash | What can be known after restart | Startup allowed? | Reseal permitted? | Human intervention required? |
+-| --- | --- | --- | --- | --- | --- | --- |
+-| R2-B01 | Crash after writers stopped, before all connections close | `NORMAL_SESSION_ACTIVE` | At least active state persists; active connections/rollback state not proven closed | **No** | **No** | **Yes** — cannot infer clean shutdown |
+-| R2-B02 | Crash after all connections closed but before HD-03 exclusion established | `NORMAL_SESSION_ACTIVE` | Connections were closed at one point, but no exclusion/proof covers the gap; a new connection may have opened | **No** | **No** | **Yes** |
+-| R2-B03 | Another process attempts to open the DB during resealing | `NORMAL_SESSION_ACTIVE` + HD-03 exclusion | If exclusion actually denied it and continuity/no-effect is proved: attempt had no effect. If it opened or cannot be proven: safety property failed → `UNRESOLVED` | **No**; for a proved-denied attempt, the shutdown flow may continue, not startup | Only if exclusion stayed continuous and denied access; otherwise **No** | **Yes** on any actual open or uncertainty |
+-| R2-B04 | Crash during fingerprint calculation | `NORMAL_SESSION_ACTIVE`, exclusion held | Active record remains; no verified clean publication | **No** | **No** | **Yes** |
+-| R2-B05 | Crash after fingerprint calculation, before generation publication | `NORMAL_SESSION_ACTIVE`, exclusion held | A fingerprint may have existed in volatile state only; no durable clean baseline | **No** | **No** | **Yes** |
+-| R2-B06 | Crash during state-record publication | active or partial/unverified new clean record | Record is partial, corrupt, or its verification is not established → `UNRESOLVED`; old active may remain | **No** | **No** | **Yes** |
+-| R2-B07 | Crash after publication, before durability verification | `NORMAL_SESSION_ACTIVE`; a candidate new clean record may exist | Verification did not complete; an unverified record is not a valid clean baseline | **No** | **No** | **Yes** |
+-| R2-B08 | Crash after successful publication and durability verification, before exclusion release | verified new `CLEAN_*` record | Clean record and observed fingerprint can be rechecked after restart | **Yes only after normal startup re-verification and Gates** | **No new reseal** until a new clean session is started and properly stopped | **No** for standard recovery/startup; escalate on mismatch |
+-| R2-B09 | Restore followed by clean reseal | after restore: `CLEAN_AFTER_RESTORE`, generation *n*; then `NORMAL_SESSION_ACTIVE` → shutdown | Gen *n+1* clean baseline with linked restore lineage; verify record/fingerprint | **Yes** only as normal clean startup after verification | **Permitted** through the same HD-03-constrained clean-shutdown flow | **No** if policy accepted and all checks pass |
+-| R2-B10 | Duplicate or stale generation record | conflicting/stale record(s); actual state may be clean or unknown | Cannot identify a unique valid latest baseline → `UNRESOLVED`; no "highest wins" inference | **No** | **No** | **Yes** |
+-| R2-B11 | HD-03 capability unavailable or lost (before/during reseal) | `NORMAL_SESSION_ACTIVE`, or `UNRESOLVED` after loss | No continuous exclusion proof; no clean baseline may be produced | **No** (state stays ACTIVE/UNRESOLVED) | **No** | **Yes** |
+-| R2-B12 | Crash after exclusion established, before final state observation/fingerprint starts | `NORMAL_SESSION_ACTIVE`, exclusion held | Active record persists; no clean baseline | **No** | **No** | **Yes** |
+-| R2-B13 | Crash during HD-03 exclusion acquisition | `NORMAL_SESSION_ACTIVE` | Whether exclusion was acquired/continuous is unknown; no clean publication | **No** | **No** | **Yes** |
+-
+-R2-B08 follows the accepted M3 rule: only a positively verified clean record
+-and matching composite fingerprint permits normal startup. "No new reseal" is
+-not a block on normal startup itself. All other rows leave active/UNRESOLVED
+-or unverified state and block startup. No automatic action clears those rows.
++## 6. R2 required-case mapping
++
++The R2 cases formerly listed in this section are now explicit Option B rows in
++§2.1. This removes the ambiguity identified by review: the required cases are
++no longer only a separate R2 table outside Option B. Identifiers R2-B01..R2-B13
++are retained; R2-B03 is split into **R2-B03A** (open attempt successfully
++denied without effect) and **R2-B03B** (actual open or any uncertainty).
++
++| Explicit Option B row | Former R2 row | Scenario |
++| --- | --- | --- |
++| R2-B01 | R2-B01 | Crash after writers stopped before all connections close |
++| R2-B02 | R2-B02 | Crash after all connections close before HD-03 exclusion |
++| R2-B03A | R2-B03 (denied case only) | Open attempt successfully denied without effect |
++| R2-B03B | R2-B03 (actual/uncertain case only) | Actual open or any uncertainty about access |
++| R2-B04 | R2-B04 | Crash during fingerprint calculation |
++| R2-B05 | R2-B05 | Crash after fingerprint calculation before generation publication |
++| R2-B06 | R2-B06 | Crash during state-record publication |
++| R2-B07 | R2-B07 | Crash after publication before durability verification |
++| R2-B08 | R2-B08 | Crash after successful durable verification before exclusion release |
++| R2-B09 | R2-B09 | Successful restore followed by clean-baseline generation advancement |
++| R2-B10 | R2-B10 | Duplicate or stale generation record |
++| R2-B11 | R2-B11 | HD-03 capability unavailable or lost during resealing |
++| R2-B12 | R2-B12 | Crash after exclusion established before observation/fingerprint |
++| R2-B13 | R2-B13 | Crash during HD-03 exclusion acquisition |
++
++All other options and their matrices are unchanged. The R2-B03 split preserves
++the required distinction; it is not a new policy decision and does not change
++any substantive R2 decision. No separate R2 table remains to conflict with
++§2.1. The current authoritative Option B crash matrix is §2.1.
