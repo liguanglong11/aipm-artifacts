@@ -1,0 +1,1384 @@
+diff --git a/docs/reviews/HD_02_O5_ADR_WAL_CHANGE_PROPOSAL_20261216.md b/docs/reviews/HD_02_O5_ADR_WAL_CHANGE_PROPOSAL_20261216.md
+index 2c9ccfd..a45f77f 100644
+--- a/docs/reviews/HD_02_O5_ADR_WAL_CHANGE_PROPOSAL_20261216.md
++++ b/docs/reviews/HD_02_O5_ADR_WAL_CHANGE_PROPOSAL_20261216.md
+@@ -1,4 +1,4 @@
+-# HD-02-O5 — Proposed ADR-059 / WAL_BACKUP_SPEC Changes (Option B)
++# HD-02-O5 — Proposed ADR-059 / WAL_BACKUP_SPEC Changes (Option B, R2)
+ 
+ > **REVIEW CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
+ >
+@@ -8,32 +8,43 @@
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+ 
+-If Human accepts Option B (clean-shutdown baseline reseal), the following are
+-the exact changes required. References are to:
++**R2 minimal clarification:** this replaces the earlier O5 proposal's wording
++for M3.9 and WAL §§2.2/2.9 with text that names the HD-03 exclusive-lifecycle
++precondition and defines baseline generation per the R2 N5 proposal. It does
++not rewrite the full O5 research or change the recommended Option B.
+ 
+-- ADR-M2-059 **v0.4.0-review-candidate**, §8.1 M3 clauses and §15 O5 line.
+-- WAL_BACKUP_SPEC **1.1.0-review-candidate**, §2.2, §2.9 and §4.2.
++References are to ADR-M2-059 **v0.4.0-review-candidate** and
++WAL_BACKUP_SPEC **1.1.0-review-candidate**. No other accepted HD-02-M1..M6
++clause changes.
+ 
+-No other accepted HD-02-M1..M6 clause changes.
++## 1. ADR-M2-059 §8.1 — add exactly this M3.9 after M3.8
+ 
+-## 1. ADR-M2-059 §8.1 — add a new M3.9 after M3.8
+-
+-**Add (exact proposed text, after the current M3.8 bullet):**
+-
+-> - **M3.9 (HD-02-O5, pending Human acceptance) — clean-session baseline
+->   advancement:** After a positively verified `CLEAN_NEVER_RESTORED` or
+->   `CLEAN_AFTER_RESTORE` startup, the system must durably record the
++> - **M3.9 (HD-02-O5; only after Human accepts O5-N1..N6) — clean-session
++>   baseline advancement:** After a positively verified `CLEAN_NEVER_RESTORED`
++>   or `CLEAN_AFTER_RESTORE` startup, the system must durably record the
+ >   non-startup state `NORMAL_SESSION_ACTIVE` before opening the database for
+->   normal service. While this state is active, no clean-baseline match is
+->   claimed and normal startup is not permitted. After a controlled shutdown
+->   procedure — writers stopped, all database connections closed, no new
+->   connection permitted, actual main/WAL/SHM state observed — the system may
+->   record a new clean baseline of the same class with the next baseline
+->   generation and the recomputed full composite fingerprint. Any crash,
+->   power loss, failed/ambiguous shutdown, or fingerprint mismatch leaves
+->   `NORMAL_SESSION_ACTIVE` or `UNRESOLVED` and blocks startup. No automatic
+->   reseal, recovery or rollback may clear it; a separate explicit Human
+->   decision is required. Baseline advancement is not a recovery or rollback.
++>   normal service. While active, no clean-baseline match is claimed and
++>   normal startup is not permitted. A clean baseline may advance only through
++>   a clean-shutdown reseal performed with all normal-service writers stopped,
++>   all SQLite connections closed, and the **HD-03 Exclusive Reseal Window**
++>   held continuously from before final state observation through fingerprint
++>   calculation, durable clean-record publication and durability verification,
++>   so that no other process or code path can open a database connection or
++>   change DB/WAL/SHM. The exclusion may be released only after durable
++>   verification. If HD-03 cannot guarantee this property, resealing is
++>   unavailable; the state remains `NORMAL_SESSION_ACTIVE` or `UNRESOLVED` and
++>   startup is blocked. A successful reseal records the next
++>   `baseline_generation` and recomputed full composite fingerprint.
++>   `baseline_generation` is the positive ordinal of a successfully sealed
++>   clean baseline within an immutable `database_lineage_id`: Bootstrap
++>   creates generation 1; each successful clean-shutdown reseal and each
++>   successful restore completion that publishes a clean baseline increment
++>   exactly one; it is strictly monotonic and contiguous, and never reset,
++>   reused or decremented within the lineage. It is not content proof, a
++>   restore identity or a record sequence. Duplicate, stale, missing, corrupt,
++>   discontinuous generation records or a composite fingerprint mismatch are
++>   UNRESOLVED. A clean baseline must not be published before its complete
++>   fingerprint and durable state record are verified.
+ 
+ **Replace the current ADR §15 line** (`HD-02-O5 OPEN — clean-baseline
+ fingerprint advancement …`) with:
+@@ -41,107 +52,187 @@ fingerprint advancement …`) with:
+ > - **HD-02-O5 — closed by accepted M3.9 (Option B)** after Human acceptance of
+ >   this O5 proposal; until that acceptance it remains OPEN.
+ 
+-**Also add to ADR §13 (implementation boundary), after the current HD-02
+-boundary bullet, one sentence:**
+-
+-> HD-02-O5 compliance also requires the clean-session model of M3.9: a
+-> verified clean state is sealed; normal writes require a durable
+-> `NORMAL_SESSION_ACTIVE` record; only a verified quiescent shutdown may
+-> advance the clean baseline.
+-
+-## 2. WAL_BACKUP_SPEC §2.2 — replace point 7 and add the O5 gate
+-
+-**Replace the current §2.2 point 7** (“How a clean-baseline composite
+-fingerprint advances after ordinary non-restore writes is still OPEN
+-(HD-02-O5)…” ) with the following four points:
+-
+-> 7. A state that passes the startup check of §2.2.2 is **sealed**. Before
+->    opening the database for any normal service connection, persist
+->    `NORMAL_SESSION_ACTIVE` (§2.9) in the durable state record. A failure to
+->    persist it blocks normal startup. While active, no clean-baseline match
+->    is claimed and `CLEAN_NEVER_RESTORED`/`CLEAN_AFTER_RESTORE` are not valid
+->    startup states.
++**Add to ADR §13 (implementation boundary), after the current HD-02 boundary
++bullet:**
++
++> HD-02-O5 compliance also requires the clean-session model of M3.9 and the
++> HD-03 Exclusive Reseal Window property. All lock design details remain
++> HD-03 OPEN; if HD-03 cannot guarantee that property, clean-shutdown
++> resealing is unavailable and startup remains blocked in active/unresolved
++> state.
++
++## 2. WAL_BACKUP_SPEC §2.1 — add these terms
++
++> - **database_lineage_id** — immutable identity for the database under the
++>   protection regime; established with the Bootstrap record, independent of
++>   content, unchanged by ordinary writes, clean-shutdown reseals or restores
++>   of that database. It is not a path/hash and does not prove content.
++> - **bootstrap_id** — unique identity of the one durable positive Bootstrap
++>   record for the lineage, created before first restore-capable startup; it
++>   is not renewed by normal restarts or restores. A new Bootstrap requires a
++>   new `database_lineage_id`.
++> - **restore_lineage_id** — unique identifier for one authorized restore
++>   episode, allocated at durable INTENT, carried through that restore's
++>   records and linked from its successful `CLEAN_AFTER_RESTORE` baseline;
++>   each later restore gets a new id.
++> - **clean-baseline generation / `baseline_generation`** — a positive
++>   integer identifying the ordinal of a successfully sealed clean baseline
++>   within the `database_lineage_id`; see §2.11.
++> - **state_record_sequence** — strictly increasing ordinal of durable
++>   state-record transitions, independent of `baseline_generation`; see §2.11.
++
++## 3. WAL_BACKUP_SPEC §2.2 — replace point 7 with points 7–11
++
++> 7. After startup verification passes, the state is sealed. Before opening
++>    the database for any normal service connection, persist
++>    `NORMAL_SESSION_ACTIVE` (§2.9) with the next `state_record_sequence` and
++>    the last sealed `baseline_generation`. A failure to persist blocks normal
++>    startup. While active, no clean-baseline match is claimed and the clean
++>    states are not valid startup states.
+ >
+-> 8. A clean baseline may advance only during a controlled shutdown: stop
+->    accepting new work; ensure every SQLite connection is closed and no
+->    writer or new connection can start; verify actual canonical main,
+->    `-wal`, and `-shm` state; compute the full composite fingerprint;
+->    write and durably sync a new clean terminal record of the same
+->    `CLEAN_NEVER_RESTORED` or `CLEAN_AFTER_RESTORE` class with baseline
+->    generation incremented by one; then flush its parent directory. Only
+->    after this may the database be sealed clean again. A checkpoint after
+->    the fingerprint invalidates the baseline; any later write or checkpoint
+->    requires a new seal.
++> 8. A clean baseline may advance only during a clean-shutdown reseal that
++>    satisfies the HD-03 **Exclusive Reseal Window** of §2.12. Before any
++>    fingerprint/publication, stop accepting new work; all SQLite connections
++>    must be closed; the HD-03-required application-layer exclusion must be
++>    held continuously from before final state observation through record
++>    publication and durability verification; only after that may it be
++>    released. All connections closed is not proof that no other process or
++>    code path can open a connection or change main/WAL/SHM.
+ >
+-> 9. An unclean exit, power loss, failed or ambiguous shutdown, a missing or
+->    corrupt record, or any composite-fingerprint mismatch leaves
+->    `NORMAL_SESSION_ACTIVE` or `UNRESOLVED` and blocks startup. There is no
+->    automatic reseal. No automatic recovery or rollback may clear such a
+->    state; a separate explicit Human decision is required.
++> 9. If HD-03 cannot guarantee this property, clean-shutdown resealing is
++>    unavailable. The state remains `NORMAL_SESSION_ACTIVE` or UNRESOLVED and
++>    normal startup remains blocked. No lock design is chosen by this
++>    candidate.
+ >
+-> 10. Baseline advancement is not recovery or rollback. It may not alter the
+->     original preservation copy, the bootstrap record, or any M4/M5
+->     protection.
++> 10. Any unclean exit, power loss, failed/ambiguous shutdown, missing or
++>     corrupt record, or composite fingerprint mismatch leaves
++>     `NORMAL_SESSION_ACTIVE` or UNRESOLVED and blocks startup. No automatic
++>     reseal, recovery or rollback may clear it; a separate explicit Human
++>     decision is required.
++>
++> 11. Baseline advancement is not recovery or rollback and may not alter the
++>     original preservation copy, the Bootstrap record, or M4/M5 protections.
+ 
+-## 3. WAL_BACKUP_SPEC §2.9 — add the state and lifecycle
++## 4. WAL_BACKUP_SPEC §2.9 — add state and transition notes
+ 
+ **Add to the state table:**
+ 
+ > | `NORMAL_SESSION_ACTIVE` | Clean startup verified; ordinary service operation in progress; no clean-baseline claim | **No** |
+ 
+-**Add after the current success-path / outcome bullets:**
++**Add after the existing outcome bullets:**
+ 
+ > - Clean-session transition: after positive verification of
+->   `CLEAN_NEVER_RESTORED` or `CLEAN_AFTER_RESTORE` and before opening a
+->   normal service connection, record `NORMAL_SESSION_ACTIVE`. After a
+->   controlled shutdown and successful new clean baseline record, return to
++>   `CLEAN_NEVER_RESTORED` or `CLEAN_AFTER_RESTORE` and before opening a normal
++>   service connection, record `NORMAL_SESSION_ACTIVE`. After a clean-shutdown
++>   reseal under §2.12 and a successful new clean baseline record, return to
+ >   the same clean class with baseline generation advanced by one.
+-> - An ordinary committed write or checkpoint during `NORMAL_SESSION_ACTIVE`
+->   does not trigger a clean-baseline claim. A crash in that state leaves
+->   `NORMAL_SESSION_ACTIVE` → UNRESOLVED at startup. It does not automatically
+->   re-seal.
+-> - All earlier state-table rules for `CLEAN_NEVER_RESTORED`,
+->   `CLEAN_AFTER_RESTORE` and `UNRESOLVED` remain unchanged; the new state
+->   is never eligible for normal startup.
+-
+-## 4. WAL_BACKUP_SPEC §4.2 — add O5 acceptance points
+-
+-**Add to §4.2 (candidate IDs; not existing official test IDs):**
+-
+-- `HD-02-E16`: clean startup verification transitions to
+-  `NORMAL_SESSION_ACTIVE` before any normal connection; no normal startup
+-  while active.
+-- `HD-02-E17`: after a verified quiescent shutdown, the new main+sidecar
+-  fingerprint is recomputed; the new clean baseline matches actual state and
+-  has generation +1.
+-- `HD-02-E18`: crash/power loss at any point during an active session or
+-  shutdown leaves active/UNRESOLVED; it never produces a clean false
+-  positive and never auto-reseals.
+-- `HD-02-E19`: ordinary writes/checkpoints in an active session do not
+-  falsely match the previous sealed fingerprint; a stale clean record is
+-  UNRESOLVED.
+-- `HD-02-E20`: if a new connection appears before fingerprint capture, the
+-  shutdown is invalid and does not seal clean.
+-- `HD-02-E21`: no clean reseal may overwrite the original preservation copy
+-  or clear an UNRESOLVED state without separate Human authority.
+-
+-## 5. WAL_BACKUP_SPEC §2.10 / dependencies — no change to lock or staging rules
+-
+-The existing HD-03 OPEN, HD-04 OPEN, doctor-lock boundary and A1 Plan
+-boundaries are unchanged. A clean-shutdown reseal must still satisfy HD-03
+-(lock lifecycle for closure/quiescence), HD-04 (report/evidence schema),
+-HD-02-O1/O4 (storage/implementation), HD-02-O2 (sidecar mechanics) and
+-HD-02-O3 (durability). This proposal does not choose those items.
+-
+-## 6. Status and what would not change
+-
+-- All accepted HD-02-M1..M6 requirements remain byte-for-byte in intent;
+-  their clause IDs are not renumbered. M3.9 is an additive new decision.
+-- No removal or weakening of M3.4/M3.5; no automatic recovery/rollback; no
+-  cleanup of original preservation copy.
+-- Without acceptance of this proposal, HD-02-O5 stays OPEN and a legitimate
+-  ordinary write followed by a clean startup remains blocked by the current
+-  M3.4 fingerprint-mismatch rule. The current safe failure behavior is not to
+-  ignore the mismatch.
+-- Proposed ADR v0.4.0 and WAL 1.1.0 files themselves are unchanged by this
+-  research.
++> - A normal write or checkpoint during `NORMAL_SESSION_ACTIVE` does not
++>   trigger a clean-baseline claim. A crash leaves `NORMAL_SESSION_ACTIVE` →
++>   UNRESOLVED at startup; it never auto-reseals.
++> - The clean-shutdown reseal must observe actual main/WAL/SHM state under the
++>   §2.12 exclusion. A checkpoint call or its success return alone is not
++>   sufficient evidence of complete checkpointing or steady sidecar lifecycle.
++
++## 5. WAL_BACKUP_SPEC §2.11 — add baseline identity and generation
++
++> ### 2.11 Baseline identity, restore lineage and generation
++>
++> - `database_lineage_id` identifies the database lineage and is immutable for
++>   its lifetime. `(database_lineage_id, baseline_generation)` identifies one
++>   successfully sealed clean-baseline slot.
++> - `bootstrap_id` identifies the single initial Bootstrap record for the
++>   lineage. It does not change on restart, reseal or restore. A new Bootstrap
++>   starts a new lineage and must not reuse an old lineage/bootstrap id.
++> - `restore_lineage_id` identifies one authorized restore episode. It is not
++>   a database lineage and not a generation. On successful completion its
++>   resulting `CLEAN_AFTER_RESTORE` baseline links to it.
++> - `baseline_generation` is a positive ordinal of a successfully sealed clean
++>   baseline within the database lineage. The initial Bootstrap, after the
++>   initial clean state and its complete composite fingerprint are verified and
++>   the durable record exists, creates generation 1. Each successful
++>   clean-shutdown reseal and each successful restore completion that publishes
++>   a clean baseline increment the prior valid generation by exactly one.
++>   Within a lineage it is strictly increasing, contiguous and never reset,
++>   reused or decremented — including after a restore. No increment occurs for
++>   a failed/interrupted attempt, ordinary writes, checkpointing or a restart.
++> - `state_record_sequence` is the separate contiguous ordinal of durable
++>   state-record transitions. It establishes M3 record continuity and is not
++>   `baseline_generation`.
++> - `baseline_generation` is not proof of content integrity. Startup also
++>   requires the valid latest clean record and a composite fingerprint match.
++>   Missing, corrupt, partial, non-contiguous, duplicate or stale generation
++>   records are UNRESOLVED and block; no "highest wins" guess is allowed.
++> - A clean baseline must not be published before the complete fingerprint is
++>   computed from actual quiescent main/WAL/SHM state and the state record is
++>   durably verified under §2.12. A partially verified/unverified record is
++>   not a clean baseline.
++
++## 6. WAL_BACKUP_SPEC §2.12 — add HD-03 Exclusive Reseal Window and WAL check
++
++> ### 2.12 Clean-shutdown reseal, HD-03 Exclusive Reseal Window and WAL state
++>
++> 1. This section applies only after Human accepts O5-N1..N6. It does not
++>    choose the HD-03 lock design, ownership, acquisition order, timeout,
++>    release/wake-up protocol, lock set or legacy-CLI coverage.
++> 2. Required safety property: (a) normal-service writers stopped; (b) all
++>    SQLite connections closed; (c) no new database connection can be opened
++>    by another process or code path; (d) the HD-03-required database-
++>    lifecycle/application-layer exclusion is held continuously from before
++>    final state observation through fingerprint calculation, state-record
++>    publication and durability verification; (e) it may be released only
++>    after the clean record is durably verified. The interval from last close
++>    to established exclusion must be proven free of intervening access; an
++>    unproved gap or actual open invalidates the attempt.
++> 3. With exclusion continuously held, inspect actual canonical main, `-wal`
++>    and `-shm` state. Never assume a last-connection checkpoint deleted the
++>    WAL/SHM; an unclean exit or read-only last client may leave them.
++>    `-shm` is not database content, but its actual presence is part of sidecar
++>    state. The composite fingerprint includes actual main DB plus actual
++>    sidecars; main-only is never sufficient while WAL may exist.
++> 4. WAL commits may exist only in the WAL until a checkpoint. If a checkpoint
++>    is attempted during shutdown, its documented result (e.g. `SQLITE_BUSY`
++>    versus complete; `pnLog`/`pnCkpt`) must be evaluated and actual post-
++>    checkpoint state then observed. A checkpoint call or success return alone
++>    is not proof that all sidecar-lifecycle conditions are satisfied. If no
++>    checkpoint is made, actual WAL state is included in the fingerprint.
++> 5. Residual `-wal`/`-shm` after a checkpoint remain subject to accepted
++>    HD-02-M2: verify and quarantine residual sidecars rather than blindly
++>    deleting them (HD-02-O2 mechanics remain OPEN). Never move/delete a live
++>    WAL/SHM.
++> 6. Only after the complete fingerprint is computed and the new clean record
++>    (next `baseline_generation`, next state sequence) is written and durably
++>    verified may exclusion be released and the clean baseline be current.
++>    Any failure leaves active/UNRESOLVED and blocks startup; no automatic
++>    reseal, recovery or rollback.
++> 7. If HD-03 cannot yet guarantee this property, clean-shutdown resealing is
++>    unavailable. The state stays `NORMAL_SESSION_ACTIVE`/UNRESOLVED and
++>    normal startup remains blocked.
++
++## 7. WAL_BACKUP_SPEC §2.10.1 and §4.2 — cross references and acceptance points
++
++In §2.10.1 add:
++
++> Clean-shutdown resealing additionally depends on the HD-03 Exclusive Reseal
++> Window of §2.12. Until HD-03 supplies that capability, it must remain
++> unavailable.
++
++Add to §4.2 (candidate-only IDs; not official IDs):
++
++- `HD-02-E16` .. `HD-02-E21`: O5 baseline advancement cases from the original O5 proposal.
++- `HD-02-E22`: WAL-resident committed state is covered by the closed-state fingerprint.
++- `HD-02-E23`: checkpoint blocked/incomplete due to active readers → no clean seal.
++- `HD-02-E24`: last-close auto checkpoint is not assumed; actual main/WAL/SHM observed.
++- `HD-02-E25`: checkpoint return alone not accepted as sidecar-lifecycle proof.
++- `HD-02-E26`: residual sidecars use accepted M2 verification/quarantine, not blind delete.
++- `HD-02-E27`: reseal unavailable without the continuous HD-03 exclusive window.
++- `HD-02-E28`: generation values are 1 at Bootstrap, +1 exactly at valid clean publication, never reset; duplicate/stale/gap → UNRESOLVED.
++- `HD-02-E29`: crash after publication but before durability verification does not permit clean startup.
++- `HD-02-E30`: after successful verified publication before exclusion release, standard startup re-verification may proceed; no new reseal is needed.
++
++## 8. Status
++
++- This R2 text remains a proposal. ADR-059 v0.4.0, WAL 1.1.0 and the earlier
++  O5 candidate files are unchanged unless a later accepted change revision
++  adopts this wording.
++- HD-03, HD-04, HD-02-O1..O4, HD-02-O6 and O5-N1..N6 remain unresolved unless
++  separately accepted by Human.
+diff --git a/docs/reviews/HD_02_O5_CRASH_POINT_MATRIX_20261216.md b/docs/reviews/HD_02_O5_CRASH_POINT_MATRIX_20261216.md
+index 2d0ad02..ba564d0 100644
+--- a/docs/reviews/HD_02_O5_CRASH_POINT_MATRIX_20261216.md
++++ b/docs/reviews/HD_02_O5_CRASH_POINT_MATRIX_20261216.md
+@@ -117,3 +117,35 @@ active/unresolved until a separately authorized Human procedure re-seals.
+ 
+ None of these matrices is an executed test. The exact proposal text is in
+ `HD_02_O5_ADR_WAL_CHANGE_PROPOSAL_20261216.md`.
++
++## 6. R2 required cases — HD-03 exclusive reseal window and N5 generation
++
++**R2 minimal clarification:** this section adds the independently reviewed
++HD-03 and O5-N5 cases. Where it is more specific than §§1–4, this section
++controls; Options A/C/D are not re-analysed and no earlier result is reopened.
++The precondition is the property in
++`HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md`: no other process/code
++path can open a DB connection or change DB/WAL/SHM, with the exclusion held
++continuously from before final state observation through durable clean-record
++verification, and released only afterwards.
++
++| ID | Scenario | Durable state before crash | What can be known after restart | Startup allowed? | Reseal permitted? | Human intervention required? |
++| --- | --- | --- | --- | --- | --- | --- |
++| R2-B01 | Crash after writers stopped, before all connections close | `NORMAL_SESSION_ACTIVE` | At least active state persists; active connections/rollback state not proven closed | **No** | **No** | **Yes** — cannot infer clean shutdown |
++| R2-B02 | Crash after all connections closed but before HD-03 exclusion established | `NORMAL_SESSION_ACTIVE` | Connections were closed at one point, but no exclusion/proof covers the gap; a new connection may have opened | **No** | **No** | **Yes** |
++| R2-B03 | Another process attempts to open the DB during resealing | `NORMAL_SESSION_ACTIVE` + HD-03 exclusion | If exclusion actually denied it and continuity/no-effect is proved: attempt had no effect. If it opened or cannot be proven: safety property failed → `UNRESOLVED` | **No**; for a proved-denied attempt, the shutdown flow may continue, not startup | Only if exclusion stayed continuous and denied access; otherwise **No** | **Yes** on any actual open or uncertainty |
++| R2-B04 | Crash during fingerprint calculation | `NORMAL_SESSION_ACTIVE`, exclusion held | Active record remains; no verified clean publication | **No** | **No** | **Yes** |
++| R2-B05 | Crash after fingerprint calculation, before generation publication | `NORMAL_SESSION_ACTIVE`, exclusion held | A fingerprint may have existed in volatile state only; no durable clean baseline | **No** | **No** | **Yes** |
++| R2-B06 | Crash during state-record publication | active or partial/unverified new clean record | Record is partial, corrupt, or its verification is not established → `UNRESOLVED`; old active may remain | **No** | **No** | **Yes** |
++| R2-B07 | Crash after publication, before durability verification | `NORMAL_SESSION_ACTIVE`; a candidate new clean record may exist | Verification did not complete; an unverified record is not a valid clean baseline | **No** | **No** | **Yes** |
++| R2-B08 | Crash after successful publication and durability verification, before exclusion release | verified new `CLEAN_*` record | Clean record and observed fingerprint can be rechecked after restart | **Yes only after normal startup re-verification and Gates** | **No new reseal** until a new clean session is started and properly stopped | **No** for standard recovery/startup; escalate on mismatch |
++| R2-B09 | Restore followed by clean reseal | after restore: `CLEAN_AFTER_RESTORE`, generation *n*; then `NORMAL_SESSION_ACTIVE` → shutdown | Gen *n+1* clean baseline with linked restore lineage; verify record/fingerprint | **Yes** only as normal clean startup after verification | **Permitted** through the same HD-03-constrained clean-shutdown flow | **No** if policy accepted and all checks pass |
++| R2-B10 | Duplicate or stale generation record | conflicting/stale record(s); actual state may be clean or unknown | Cannot identify a unique valid latest baseline → `UNRESOLVED`; no "highest wins" inference | **No** | **No** | **Yes** |
++| R2-B11 | HD-03 capability unavailable or lost (before/during reseal) | `NORMAL_SESSION_ACTIVE`, or `UNRESOLVED` after loss | No continuous exclusion proof; no clean baseline may be produced | **No** (state stays ACTIVE/UNRESOLVED) | **No** | **Yes** |
++| R2-B12 | Crash after exclusion established, before final state observation/fingerprint starts | `NORMAL_SESSION_ACTIVE`, exclusion held | Active record persists; no clean baseline | **No** | **No** | **Yes** |
++| R2-B13 | Crash during HD-03 exclusion acquisition | `NORMAL_SESSION_ACTIVE` | Whether exclusion was acquired/continuous is unknown; no clean publication | **No** | **No** | **Yes** |
++
++R2-B08 follows the accepted M3 rule: only a positively verified clean record
++and matching composite fingerprint permits normal startup. "No new reseal" is
++not a block on normal startup itself. All other rows leave active/UNRESOLVED
++or unverified state and block startup. No automatic action clears those rows.
+diff --git a/docs/reviews/HD_02_O5_NEW_DECISIONS_AND_TRACEABILITY_20261216.md b/docs/reviews/HD_02_O5_NEW_DECISIONS_AND_TRACEABILITY_20261216.md
+index 92d3ef8..bfe0040 100644
+--- a/docs/reviews/HD_02_O5_NEW_DECISIONS_AND_TRACEABILITY_20261216.md
++++ b/docs/reviews/HD_02_O5_NEW_DECISIONS_AND_TRACEABILITY_20261216.md
+@@ -4,6 +4,11 @@
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+ 
++**R2 minimal clarification:** O5-N3 now explicitly requires the HD-03
++Exclusive Reseal Window, and O5-N5 has the precise generation definition in
++`HD_02_O5_R2_N5_GENERATION_SEMANTICS_20261216.md`. These remain **unaccepted
++proposals**. No new top-level O5 decision ID was added.
++
+ This sheet separates already-accepted constraints from new decisions that only
+ Human can approve. Recommended Option B is **not accepted**.
+ 
+@@ -30,9 +35,9 @@ From 2026-12-16 HD-02-M3 (and unchanged M1–M6):
+ | --- | --- | --- |
+ | **HD-02-O5-N1** | Adopt **Option B — clean-shutdown baseline reseal** as the O5 mechanism. | Adds M3.9 and WAL 1.1.1 §2.2/§2.9 language; closes O5 via accepted amendment. |
+ | **HD-02-O5-N2** | Add and require non-clean state `NORMAL_SESSION_ACTIVE` persisted before opening a normal DB connection; never allowed for normal startup. | Enables normal writes without claiming the old clean fingerprint matches. |
+-| **HD-02-O5-N3** | Permit automatic *policy-level* baseline advancement only on a certified quiescent clean shutdown: writers stopped, all connections closed, no new connection, actual main+sidecar fingerprint observed, same clean class with generation +1, record+directory sync. | Does not give per-event Human approval; it is a mechanism policy decision. Not recovery/rollback. |
++| **HD-02-O5-N3** | Permit automatic *policy-level* baseline advancement only on a certified quiescent clean shutdown, **and only while the HD-03 Exclusive Reseal Window is held continuously** from before final state observation through fingerprint calculation, durable record publication and durability verification: writers stopped, all connections closed, no new connection/open by another process or code path, actual main+sidecar state observed, same clean class with generation +1, durable verified record. Release only after that verification. If HD-03 cannot guarantee the property, resealing is unavailable. | Does not give per-event Human approval; it is a mechanism policy decision. Not recovery/rollback. Still blocked on HD-03. |
+ | **HD-02-O5-N4** | On any crash, power loss, failed/ambiguous shutdown or mismatch: stay `NORMAL_SESSION_ACTIVE`/UNRESOLVED; no automatic reseal; separate explicit Human decision required. | Preserves fail-closed behavior after abnormal exit. |
+-| **HD-02-O5-N5** | Define what the clean record matches after ordinary writes (sealed baseline generation relation) and how generation is represented. | Baseline generation can advance only through N3; evidence schema remains HD-04. |
++| **HD-02-O5-N5** | Define `baseline_generation` as the positive ordinal of a successfully sealed clean baseline within immutable `database_lineage_id`: Bootstrap creates generation 1; +1 exactly per successful clean-shutdown reseal or successful restore clean completion; strictly monotonic and contiguous; never reset/reused/decremented within the lineage; separate from `bootstrap_id`, `restore_lineage_id` and `state_record_sequence`; not content proof. | Baseline generation can advance only through N3; invalid generation records are UNRESOLVED; evidence schema remains HD-04. |
+ | **HD-02-O5-N6** | If any non-B option is chosen, require its own Human approval; do not treat generation/epoch as a substitute for the content-fingerprint match without a new definition. | Prevents silent weakening of accepted M3.4/M3.5. |
+ 
+ ## 3. Options that do not require changing accepted wording
+@@ -46,7 +51,10 @@ represented as compliant today.
+ 
+ ## 4. Still OPEN after this research
+ 
+-- HD-03 lock set, acquisition order, lifecycle, ownership and release.
++- HD-03 lock set, acquisition order, lifecycle, ownership and release, and the
++  **Exclusive Reseal Window capability** required by O5-N3 (see the R2 HD-03
++  dependency clarification). Until HD-03 guarantees it, clean resealing is
++  unavailable and active/unresolved startup stays blocked.
+ - HD-04 reporting/evidence schema.
+ - HD-02-O1 bootstrap storage/trust mechanism.
+ - HD-02-O2 exact sidecar quarantine/recovery mechanics.
+diff --git a/docs/reviews/HD_02_O5_OPEN_ITEM_REGISTER_20261216.md b/docs/reviews/HD_02_O5_OPEN_ITEM_REGISTER_20261216.md
+new file mode 100644
+index 0000000..572a8e9
+--- /dev/null
++++ b/docs/reviews/HD_02_O5_OPEN_ITEM_REGISTER_20261216.md
+@@ -0,0 +1,29 @@
++# HD-02-O5 R2 — OPEN-Item Register
++
++> **REVIEW CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
++
++Date: 2026-12-16 (Asia/Shanghai)
++
++This R2 update preserves the predecessor O5 package's open items. It adds the
++HD-03 Exclusive Reseal Window dependency and states the exact O5-N5 proposal.
++Nothing here is accepted unless explicitly recorded by Human.
++
++| ID | Status | What is fixed/proposed | What remains OPEN / blocking |
++| --- | --- | --- | --- |
++| **HD-03** | **OPEN** | O5-N3 requires the safety property in `HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md`: continuously held exclusion from before final state observation through durable clean-record verification; no new connection by another process/code path; release only after verification. | Lock set; acquisition order; lifecycle/hold points; ownership; release; timeout/failure behavior; legacy CLI/direct access/read-only coverage; doctor boundary; handoff; the proof/capability itself. No lock design is chosen. **Without this capability, clean-shutdown resealing is unavailable**, state remains ACTIVE/UNRESOLVED, and startup stays blocked. |
++| **HD-04** | **OPEN** | Composite fingerprint/state-record semantics must be expressible (not a schema). | Reporting/evidence field schema, state serialization and any generation serialization; cannot be defined by this research. |
++| **HD-02-O1** | **OPEN** | Bootstrap record must identify the lineage/boot; positive evidence required. | Storage/trust medium, provenance, protection, initial Bootstrap authority. The R2 generation ids are semantic only, not a chosen format. |
++| **HD-02-O2** | **OPEN** | Accepted M2 rules for verify/quarantine sidecars remain; no blind deletion. | Exact sidecar quarantine path/naming/relocation/recovery mechanics. |
++| **HD-02-O3** | **OPEN** | Durability order and no silent downgrade remain. | Platform capability detection, supported filesystems, exact failure behavior and exceptions. |
++| **HD-02-O4** | **OPEN** | Semantic state names/sequence model are proposed. | State record format, serialization, generation encoding, ordering implementation, naming/IO mechanics; automatic read-only validation scope. |
++| **HD-02-O5** | **OPEN — Human decision required** | Recommended Option B; R2 clarifies O5-N5 definition and HD-03 precondition. | Acceptance of O5-N1..O5-N6 remains pending. Without that acceptance, baseline advancement is not authorized. |
++| **HD-02-O6** | **OPEN** | M5 no-auto-delete / Human-cleanup boundaries unchanged. | No fixed retention duration or capacity limit is established. |
++| **O5 evidence** | **NOT EXECUTED** | No source of operational validation. | E-10, HD-02 acceptance points, BK-01..06, LL; all unexecuted. Validation is documentation-only. |
++| **A1/acceptance dependencies** | **OPEN/blocked** | ADR-059 v0.4.0 and WAL 1.1.0 candidates are NOT ACCEPTED; A1.2 NOT READY / NOT AUTHORIZED. | Governance acceptance, A1.2 authorization, H-1..H-7, ISOLATION candidate landing and Manifest update paths. |
++
++## Revocation of reseal availability
++
++Even if O5-N1..N6 are later accepted, clean-shutdown resealing must remain
++unavailable whenever HD-03 cannot guarantee the Required Property in the R2
++HD-03 clarification. On loss of capability during the window: don't publish;
++state stays ACTIVE/UNRESOLVED; startup stays blocked.
+diff --git a/docs/reviews/HD_02_O5_R2_CORRECTION_SUMMARY_20261216.md b/docs/reviews/HD_02_O5_R2_CORRECTION_SUMMARY_20261216.md
+new file mode 100644
+index 0000000..92a312b
+--- /dev/null
++++ b/docs/reviews/HD_02_O5_R2_CORRECTION_SUMMARY_20261216.md
+@@ -0,0 +1,137 @@
++# HD-02-O5 R2 — Minimal Normative Clarification Summary
++
++> **REVIEW CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
++>
++> All new policy proposals below remain **UNACCEPTED / HUMAN DECISION REQUIRED**.
++
++Date: 2026-12-16 (Asia/Shanghai)
++
++## 0. Scope and predecessor
++
++This is a narrowly scoped R2 clarification of the published O5 research
++package. It makes no new full research pass and preserves the previous
++deliverables and decisions.
++
++- Predecessor local branch/commit: `review-aipm-hd02-o5-20261216` at
++  `82e72d7eb232ebfdc35bff7a3031f0f8035d675f`.
++- Predecessor artifact branch: `review-aipm-hd02-o5-20261216`; head:
++  `8aa8a70ebfb86af7d95d1582ca241cae301dceda`.
++- R2 review branch: `review-aipm-hd02-o5-r2-20261216`.
++- All eight predecessor O5 document hashes were verified before editing;
++  the 8 input source hashes were unchanged (see the O5 evidence TSV).
++- Old published O5 package/path remains untouched; the R2 artifacts are
++  published separately.
++
++The R2 changes address only the independent review's two matters plus the
++required WAL/sidecar recheck:
++
++1. **O5-N5 generation semantics** — new precise definition and examples.
++2. **HD-03 exclusive-lifecycle dependency** — clean-shutdown resealing is
++   conditional on a continuously held HD-03 capability.
++3. **WAL/sidecar consistency** — WAL-only commits, blocked checkpoints,
++   last-close assumptions and M2-aligned observation/quarantine.
++
++No accepted HD-02-M1..M6 requirement changed. Option B remains the
++recommendation for continued consideration; its adoption is still new.
++
++## 1. O5-N5 generation semantics added
++
++New normative proposal:
++`HD_02_O5_R2_N5_GENERATION_SEMANTICS_20261216.md`.
++
++The previous O5-N5 wording (“define baseline generation/lineage relation and
++how generation is represented”) left the actual meaning unspecified. R2 now
++distinguishes four independent concepts:
++
++| Concept | R2 semantic identity |
++| --- | --- |
++| Database identity / lineage | Immutable `database_lineage_id`; unchanged by normal writes, reseal or restore of that database; does not prove content |
++| Bootstrap identity and restore lineage | `bootstrap_id` (one initial Bootstrap record per lineage) and unique per-restore `restore_lineage_id`; neither is a generation |
++| Clean-baseline generation | Positive ordinal `baseline_generation` of a successfully sealed clean baseline in one lineage; 1 at Bootstrap; +1 exactly at a valid clean-shutdown reseal or successful restore clean completion; contiguous, strict monotonic, never reset/reused/decremented in a lineage |
++| State-record transition sequence | Separate contiguous `state_record_sequence` for every durable state record; establishes M3 record continuity |
++
++The proposal explicitly says generation is **not content proof** and does not
++replace the accepted composite-fingerprint match. It defines duplicate,
++stale, missing, corrupt and discontinuous generation handling as UNRESOLVED,
++and prohibits publishing a clean baseline before the complete fingerprint and
++durable record are verified. It also provides an alternative (restore-scoped
++generation under a new restore epoch) with trade-offs and two rejected
++alternatives.
++
++## 2. HD-03 exclusivity precondition added
++
++New clarification:
++`HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md`.
++
++The predecessor explicitly said `no new connection` for Option B but did not
++tie that condition to a capable HD-03 mechanism. R2 now states the required
++**safety property**:
++
++1. normal-service writers stopped;
++2. all SQLite connections closed;
++3. no new database connection can be opened by another process or code path;
++4. the required database-lifecycle/application-layer exclusion is held
++   continuously from before final state observation/fingerprint calculation
++   through durable clean-record publication and durability verification; and
++5. only after that verification may exclusion be released.
++
++This is a property only. The lock mechanism, set, acquisition order, ownership,
++hold/release lifecycle, timeout and legacy-CLI compatibility remain **HD-03
++OPEN**; no dual-lock protocol is chosen and closing our own connections is
++not proof of process-wide exclusivity. If HD-03 cannot yet guarantee the
++property, clean resealing remains unavailable, state remains ACTIVE/
++UNRESOLVED, and normal startup remains blocked.
++
++## 3. WAL and sidecar recheck added
++
++New clarification:
++`HD_02_O5_R2_WAL_SIDECAR_CONSISTENCY_20261216.md`.
++
++- WAL can hold committed state without the main file yet containing it; the
++  closed-state composite fingerprint must cover actual main+WAL state.
++- Checkpoints can be blocked/incomplete because of active readers; a
++  checkpoint call or success return alone is not proof of completion or
++  sidecar lifecycle.
++- Last-connection checkpoint/WAL deletion is usual but not guaranteed after
++  an unclean exit or read-only last client; actual canonical files must be
++  observed under exclusion.
++- Residual sidecars after a checkpoint are handled under accepted HD-02-M2
++  verification/quarantine rules, not blind deletion; HD-02-O2 mechanics remain
++  OPEN.
++- No accepted M2/M1/M3 rule was weakened.
++
++## 4. Superseded/clarified predecessor statements
++
++| Prior O5 location | Prior wording (summary) | R2 disposition |
++| --- | --- | --- |
++| Technical report §0 / Option B | “On a controlled shutdown: stop accepting new work, wait for connections to close and ... verify actual state” | **Clarified/superseded:** now explicitly requires the HD-03 Exclusive Reseal Window held continuously; all connections closed alone not proof; unavailable HD-03 → no reseal |
++| Technical report Option B WAL paragraph | “No new connection may open between the last close and fingerprint capture” | **Clarified:** implies and now depends on continuous HD-03 exclusion; last-close/checkpoint assumptions and M2 sidecar treatment clarified |
++| Change proposal M3.9 / WAL §2.2 | “no new connection permitted ... writers stopped connections closed” (no HD-03 responsibility) | **Superseded by R2:** full property + explicit HD-03 dependency and blocked behavior |
++| Change proposal WAL §2.2/§2.9 | “next baseline generation” with no definition | **Clarified/superseded:** exact baseline_generation/lineage/sequence meanings and update rules added in new §2.11 |
++| Decision matrix O5-N5 | “Define baseline generation/lineage relation and ... how represented” | **Replaced:** precise O5-N5 definition and exact proposed wording |
++| Decision matrix O5-N3 | “writers stopped, connections closed, no new connection” | **Clarified:** expressly conditioned on the continuous HD-03 Exclusive Reseal Window |
++| Crash matrix Option B rows | “new connection opens ... invalid”/“all connections closed but no-seal” without HD03 property | **Extended:** §6 adds all R2 cases with durable state, restart knowledge, startup/reseal permission and Human requirement |
++| Source references | O5-S1..S9 | **Added O5-S10** official checkpoint API contract; earlier citations remain |
++| README | only predecessor links | **Updated:** R2 links and HD-03 conditional message added |
++| Open items | no dedicated updated register | **Added** `HD_02_O5_OPEN_ITEM_REGISTER_20261216.md` |
++
++No other O5 analysis (Option A/C/D comparisons, rejected alternatives,
++performance discussion, accepted constraints) was rewritten.
++
++## 5. Not changed
++
++- Accepted HD-02-M1..M6 requirements: unchanged; no accepted decision is
++  reopened or weakened.
++- O5-N1..N6: still **unaccepted proposals requiring Human decision**.
++- Recommended Option B: still recommended for continued consideration, now
++  explicitly conditional on HD-03.
++- HD-03, HD-04, O1–O4 and O6 remain OPEN.
++- No official ADR/spec/Manifest/baseline was edited; no code/SQLite/operational
++  test occurred.
++
++## 6. Exact diff and evidence
++
++`HD_02_O5_R2_CORRECTIONS.diff` contains the precise diff from the predecessor
++O5 documents to the R2 documents. Evidence for validation is under
++`HD_02_O5_20261216_EVIDENCE/` (updated doc checks and candidate hashes) and is
++listed in the R2 source manifest.
+diff --git a/docs/reviews/HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md b/docs/reviews/HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md
+new file mode 100644
+index 0000000..0a1a034
+--- /dev/null
++++ b/docs/reviews/HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md
+@@ -0,0 +1,106 @@
++# HD-02-O5 R2 — HD-03 Exclusive-Lifecycle Dependency for Clean-Shutdown Resealing
++
++> **REVIEW CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
++>
++> **NEW POLICY PROPOSAL — HUMAN DECISION REQUIRED.** This document states a
++> required safety property only. It does not decide HD-03's lock design,
++> acquisition order, ownership, lifecycle, timeout or legacy compatibility.
++
++Date: 2026-12-16 (Asia/Shanghai)
++
++## 1. The required safety property
++
++A clean-shutdown baseline reseal (HD-02-O5 Option B) must **not become
++available** unless HD-03 supplies an exclusion capability that guarantees all
++of the following for the whole reseal boundary:
++
++1. All normal-service writers are stopped.
++2. All SQLite database connections are closed.
++3. No new database connection can be opened by another process or code path.
++4. The required database-lifecycle/application-layer exclusion is held
++   **continuously** from before final state observation/fingerprint
++   calculation through the durable clean-baseline publication and durability
++   verification.
++5. Only after the clean record is durably verified may the exclusion be
++   released.
++
++This is one continuous **Exclusive Reseal Window**: there must be no gap —
++including between "all connections closed" and "exclusion established" — in
++which another connection could open, or the database/WAL/SHM could be changed.
++Closing our own application connections and then checking whether the path
++looks quiet is **not** proof of process-wide or code-path-wide exclusion.
++An attempted open that the exclusion successfully denies does not itself
++invalidate the window if continuity and no-effect can be proved; an actual
++open or any doubt invalidates it.
++
++The exclusion must cover all database access paths that the accepted threat
++model requires, including read-only connections (they can still participate
++in WAL/SHM/checkpoint lifecycle). The known non-cooperating old CLI and
++direct SQLite access cannot be assumed excluded by an advisory lock; HD-03
++must say how the required property is met or whether it is unavailable.
++
++## 2. Property vs mechanism
++
++| Layer | Status / content |
++| --- | --- |
++| **Safety property** | Defined here: no connection/access or file change across the full interval from quiescence through durable verification; hold continuously; release only after verified. Required by O5-N3 if Option B is adopted. |
++| **Lock/capability mechanism** | **HD-03 OPEN.** The candidate does not choose lock names, lock type, implementation or whether existing locks are sufficient. The accepted general legacy→db dual-lock and doctor rules are not amended. |
++| **Open design questions** | lock set; acquisition order; lifecycle/hold points; ownership; release; timeout; failure/abort behavior; legacy CLI compatibility; coverage of direct SQLite access and read-only connections; handoff; proof/capability evidence. |
++
++The property does **not** create a new lock type or lock protocol. If HD-03
++declares the currently available mechanism cannot guarantee it, the permitted
++result is simply: no clean-shutdown reseal exists yet.
++
++## 3. Required sequence (conceptual)
++
++1. State is `NORMAL_SESSION_ACTIVE`; service is stopping. Stop accepting new
++   normal-service work and wait for writers to stop.
++2. Wait until every SQLite connection is closed.
++3. Establish/hold the HD-03-required application-layer lifecycle exclusion
++   that implements §1. The pre-exclusion period must still be proven free of
++   intervening access; otherwise this reseal attempt is invalid.
++4. With exclusion continuously held, confirm no active connection and observe
++   actual main/WAL/SHM state (see the R2 WAL consistency clarification).
++5. Compute the full composite fingerprint. Do not claim clean yet.
++6. Persist the next clean record with the next `baseline_generation`; write and
++   durably verify the record and its parent-directory state. No clean baseline
++   exists before this verification completes.
++7. Only after successful durable verification may the exclusion be released.
++8. Any crash, loss/uncertainty of exclusion, access attempt that actually
++   opens the DB, timeout, validation failure or fingerprint mismatch leaves
++   the state ACTIVE/UNRESOLVED, blocks startup and prohibits reseal. Human
++   handling is required; there is no automatic recovery.
++
++The exact ordering of HD-03 acquisition, what locks are held, and how release
++is audited remain HD-03 decisions. This list is the O5-side dependency, not a
++new dual-lock design.
++
++## 4. If HD-03 cannot yet guarantee the property
++
++- **Clean-shutdown resealing remains unavailable.**
++- A state that would otherwise proceed from normal operation stays
++  `NORMAL_SESSION_ACTIVE` (or `UNRESOLVED`); normal startup remains blocked.
++- No new generation may be published and the last sealed generation is not
++  considered current.
++- The same applies if the capability is lost mid-window: do not publish, do
++  not call it clean, block and require Human handling.
++- This does not change M3's independently evaluated positive startup from an
++  existing verified sealed clean state; but without HD-03 no new clean
++  baseline can be produced after a normal session, so such a session cannot
++  be cleanly resealed.
++
++## 5. Boundary against other accepted rules
++
++- HD-03 is still OPEN: lock set, acquisition order, lifecycle, ownership and
++  release rules are **not** selected here.
++- HD-04 remains OPEN: evidence/report schema is not defined here.
++- Existing `doctor` boundary (accepted 2026-12-16 direction): `doctor --env`
++  (no DB access) takes no DB lock; any `doctor --db` that actually reads the
++  database must acquire the applicable AIPM application-level DB lock before
++  opening SQLite; otherwise it must not access DB and its output is not
++  authoritative for Gate, backup, migration or restore. It cannot grant the
++  O5 exclusion or replace HD-03.
++- The A1 Plan stages and OP/ISO boundaries are unchanged. No new stage or
++  authorization is created.
++- No accepted requirement is weakened: all connections closing remains an
++  event to verify, never sufficient evidence of exclusivity.
+diff --git a/docs/reviews/HD_02_O5_R2_N5_GENERATION_SEMANTICS_20261216.md b/docs/reviews/HD_02_O5_R2_N5_GENERATION_SEMANTICS_20261216.md
+new file mode 100644
+index 0000000..b8b2fa1
+--- /dev/null
++++ b/docs/reviews/HD_02_O5_R2_N5_GENERATION_SEMANTICS_20261216.md
+@@ -0,0 +1,195 @@
++# HD-02-O5 R2 — O5-N5 Clean-Baseline Generation Semantics
++
++> **REVIEW CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
++>
++> **NEW POLICY PROPOSAL — HUMAN DECISION REQUIRED.** This document clarifies
++> the meaning of O5-N5. It does not accept O5-N5, Option B, ADR-059 or
++> WAL_BACKUP_SPEC, and chooses no storage format or database schema.
++
++Date: 2026-12-16 (Asia/Shanghai)
++
++This is the minimal R2 clarification of the predecessor's O5-N5. It adds no
++new accepted requirement. The predecessor recommendation of Option B is
++unchanged, but the HD-03 precondition in
++`HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md` additionally applies.
++
++## 1. Recommended normative definition
++
++**`baseline_generation` is a positive integer that identifies the ordinal of
++a successfully sealed clean baseline within one `database_lineage_id`.**
++It is metadata about the baseline publication event, not a hash of database
++content and not a substitute for the composite-fingerprint match.
++
++The conceptual identity relations are:
++
++- **database lineage** = `database_lineage_id`, an immutable identity for the
++  logical database under this protection regime. It is established with the
++  Bootstrap record, is independent of database contents, and does not change
++  on ordinary writes, clean-shutdown reseals or restores of that database.
++  It is not a filename/hash of the database and does not prove content.
++- **Bootstrap identity** = `bootstrap_id`, the unique identity of the one
++  durable positive Bootstrap record that starts the lineage, created before
++  the first restore-capable startup. It remains immutable for the lineage.
++  A new Bootstrap requires a new `database_lineage_id`; it is not a reset of
++  the existing lineage. Bootstrap creation also establishes the first clean
++  baseline (generation 1) after its initial clean state and full fingerprint
++  are verified and the record is durably recorded.
++- **restore lineage** = `restore_lineage_id`, a unique identifier for one
++  authorized restore episode. It is allocated at the restore's durable INTENT
++  and is carried through that restore's state records and, on success, the
++  resulting `CLEAN_AFTER_RESTORE` baseline. A later restore gets a new id. It
++  is not a database lineage and is not a generation.
++- **clean-baseline generation** = `baseline_generation`, described above.
++  `(database_lineage_id, baseline_generation)` identifies one baseline slot.
++  It is not computed from the fingerprint and does not prove it.
++- **state-record sequence** = `state_record_sequence`, a separate
++  monotonically increasing ordinal of durable state-record transitions. It
++  detects missing, duplicate, reordered or non-contiguous records. It is not
++  `baseline_generation` and must not be used interchangeably with it.
++
++The full **content identity** of a baseline is provided only by its recorded
++**composite fingerprint** (canonical main DB SHA-256 plus actual WAL/SHM
++state, WAL_BACKUP_SPEC §2.1) together with the record's valid state context.
++Generation, Bootstrap identity, restore lineage and record sequence are
++identity/bookkeeping fields, not content-integrity evidence.
++
++### 1.1 Answers to the nine questions
++
++1. **What does a generation number identify?** It identifies one successfully
++   sealed clean baseline in one `database_lineage_id` (the ordinal). It does
++   not identify database contents, a Bootstrap, a restore attempt or a record
++   transition.
++2. **What event creates the first generation?** Bootstrap creation, once the
++   initial clean state and its complete composite fingerprint are verified
++   and the durable Bootstrap/clean record is recorded. That first sealed
++   baseline has generation **1**; before Bootstrap there is no valid
++   generation and startup is blocked.
++3. **Does each successful clean-shutdown reseal increment it exactly once?**
++   Yes. One certified clean-shutdown reseal publication = exactly one
++   `baseline_generation` increment. Successful restore completion also
++   produces a new clean baseline and increments exactly once. No increment
++   occurs for a failed, interrupted, aborted or unverified attempt, ordinary
++   writes, checkpoints, a restart into an active session, or a normal startup
++   by itself.
++4. **Is monotonicity required within a database lineage?** Yes. The published
++   sequence is strictly increasing and contiguous: each new published clean
++   baseline increments the preceding published value by exactly one (1, 2,
++   3, …). No gaps are allowed. The number is not a timestamp.
++5. **Can a generation be reused, reset or decremented?** No within a database
++   lineage. It is never reset after restore, never reused for another
++   baseline, and never decremented. Only an explicitly new database lineage
++   (new `database_lineage_id` and new Bootstrap) starts its own first
++   generation 1; that is a new identity, not a reuse of the old one. Deleting
++   the record does not reset the lineage; it makes it UNRESOLVED.
++6. **What happens after a restore creates a new clean baseline?** When the
++   restore passes all post-validation/Gate requirements and publishes
++   `CLEAN_AFTER_RESTORE`, it records the next generation from the prior
++   successfully sealed baseline (previous generation + 1), the recomputed
++   fingerprint, and the new restore lineage id. The number is **not reset**
++   because source bytes came from an older snapshot. If the restore cannot
++   complete, no new generation is published.
++7. **How does generation relate to M3 record continuity and fingerprint
++   matching?** They are separate checks. Record continuity is established by
++   `state_record_sequence` (plus the linked record identity required by the
++   chosen state mechanism), not by generation. Fingerprint matching compares
++   the recorded composite fingerprint with the observed actual main+sidecar
++   state. Normal startup additionally requires that the record is the valid
++   latest record for this lineage, is in `CLEAN_NEVER_RESTORED` or
++   `CLEAN_AFTER_RESTORE`, its `baseline_generation` is the valid current
++   sequence value, and its fingerprint matches. Generation alone, fingerprint
++   alone, Bootstrap id alone or record sequence alone is insufficient.
++8. **How are duplicate, stale, missing, corrupt or discontinuous generation
++   records handled?** All are **UNRESOLVED → block startup**; no selection of
++   a “best” record, no auto-repair, no reset. A repeated observation of the
++   exact same already-published clean record is not a new generation; a
++   conflicting second record claiming the same generation is unresolved. A
++   record below the latest valid generation is stale and must not authorize
++   startup. A gap, unknown lineage/bootstrap, missing predecessor or a
++   record claiming a generation without a valid publication event is
++   unresolved. Human handling is required.
++9. **Can a clean baseline be published before its complete fingerprint and
++   durable state record are verified?** No. The complete composite fingerprint
++   must be computed from the actual quiescent main/WAL/SHM state, and the new
++   state record must be written and durably verified (including its parent
++   directory), while the HD-03 exclusion of
++   `HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md` is held. Only then is
++   the new generation published. A partially written or unverified record
++   never permits clean startup and is not a published baseline.
++
++**Do not conflate a monotonically increasing generation with proof of content
++integrity.** A counter can be incremented without the data being correct; the
++accepted M3 rule still requires a matching composite fingerprint, and both
++conditions are required.
++
++## 2. State-transition examples
++
++These examples use conceptual state names; storage format is OPEN (HD-02-O4).
++
++| Event | Durable record after the event | Generation meaning |
++| --- | --- | --- |
++| No Bootstrap | none / invalid | No valid generation; startup blocked |
++| Bootstrap establishes initial clean state | `bootstrap_id=B`, lineage `L`, sequence `1`, `CLEAN_NEVER_RESTORED`, baseline generation **1**, fingerprint F1 | First generation created |
++| Verified startup enters normal operation | `NORMAL_SESSION_ACTIVE`, same lineage/bootstrap, next sequence, last-sealed generation 1, no clean claim | No increment |
++| Ordinary writes/checkpoint | `NORMAL_SESSION_ACTIVE` remains; bytes change | No increment; old clean fingerprint is not valid during active state |
++| Clean shutdown, HD-03 exclusion held, new record verified | `CLEAN_NEVER_RESTORED`, generation **2**, new fingerprint F2, new sequence | +1 for successful clean-shutdown reseal |
++| Successful restore from generation 2 baseline | During restore: new `restore_lineage_id` and restore state records; on success: `CLEAN_AFTER_RESTORE`, generation **3**, fingerprint F3, linked restore id | +1; no reset to 1, still lineage L |
++| Crash during active session / interrupted shutdown | persisted `NORMAL_SESSION_ACTIVE`; no new clean publication | Last sealed generation remains the last successful value only; startup blocked. No increment on failure |
++| Clean-shutdown reseal crashed before durable verification | no valid new clean record (or an unverified/partial record) | No baseline is published; state active/unresolved, startup blocked |
++| New database lineage after separate explicit Bootstrap | new lineage `L2`, new Bootstrap, `CLEAN_NEVER_RESTORED`, generation 1 | New identity; not reuse of L's generation |
++
++A record for a previous generation with matching old fingerprints is still
++stale if the lineage has a newer valid clean baseline; it cannot authorize
++startup. If the state record itself is lost together with all its history,
++the required result is UNRESOLVED, not a fresh lineage by default.
++
++## 3. Alternative definition
++
++**Alternative — restore-scoped generation under a new restore epoch.**
++After each successful restore, start a new `restore_epoch_id` and set
++`baseline_generation = 1` inside that epoch, so the full baseline identity is
++`(database_lineage_id, restore_epoch_id, baseline_generation)`.
++
++- It is technically meaningful for counting reseals since the last restore and
++  for attaching a per-restore provenance boundary.
++- It is **not recommended** as the default: generation is no longer monotonic
++  within the database lineage; a stale pre-restore baseline record may look
++  numerically valid unless the epoch is independently and correctly tracked;
++  it adds another identifier and validation path; and it sits close to the
++  prohibited reset semantics. If Human chooses it, the epoch must be treated
++  as an identity (not a generation), never reused, and older-epoch records
++  must be rejected except as evidence; this needs additional specification.
++- A second alternative — using only `state_record_sequence` as the baseline
++  generation — is rejected: it conflates record continuity with baseline
++  publication and makes a gap in ordinary transition records look like a
++  generation gap (and vice versa). A timestamp or content hash as the
++  generation is also rejected: neither is an ordinal and both have different
++  failure semantics.
++
++## 4. Exact proposed O5-N5 decision text
++
++> **HD-02-O5-N5 (proposed; requires Human acceptance):** Define
++> `baseline_generation` as a positive integer identifying the ordinal of a
++> successfully sealed clean baseline within an immutable
++> `database_lineage_id`. The initial Bootstrap, after verification of the
++> initial clean state and composite fingerprint, creates generation 1. Each
++> successful clean-shutdown reseal and each successful restore completion
++> that publishes a clean baseline increments the prior valid generation by
++> exactly one; the sequence is strictly increasing and contiguous within the
++> lineage and is never reset, reused or decremented within it. A fresh
++> database lineage starts at generation 1 with a new lineage/Bootstrap
++> identity. A separate `restore_lineage_id` identifies each authorized
++> restore attempt and a separate `state_record_sequence` establishes M3
++> record continuity. `baseline_generation` is not a content proof; normal
++> startup still requires a valid latest clean record and a matching
++> composite fingerprint. Duplicate, stale, missing, corrupt, discontinuous or
++> unverified generation records are UNRESOLVED and block. A baseline must not
++> be published before its complete fingerprint and durable state record are
++> verified.
++
++## 5. Exact ADR/WAL clauses to add
++
++The exact clause text is in the revised
++`HD_02_O5_ADR_WAL_CHANGE_PROPOSAL_20261216.md`: ADR §8.1 proposed **M3.9**
++(and §15 O5 removal after acceptance), WAL §2.11 (lineage and generation),
++WAL §2.2 startup checks and §2.9 state row. This research does not edit any
++candidate or official document.
+diff --git a/docs/reviews/HD_02_O5_R2_WAL_SIDECAR_CONSISTENCY_20261216.md b/docs/reviews/HD_02_O5_R2_WAL_SIDECAR_CONSISTENCY_20261216.md
+new file mode 100644
+index 0000000..49049af
+--- /dev/null
++++ b/docs/reviews/HD_02_O5_R2_WAL_SIDECAR_CONSISTENCY_20261216.md
+@@ -0,0 +1,92 @@
++# HD-02-O5 R2 — WAL and Sidecar Consistency Recheck
++
++> **REVIEW CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
++
++Date: 2026-12-16 (Asia/Shanghai)
++
++Focused check of the Option B clean-shutdown reseal sequence against SQLite
++WAL behavior. This does not change any accepted HD-02-M1..M6 rule. It narrows
++how the proposed reseal may observe the database; it does not choose sidecar
++quarantine mechanics (HD-02-O2) or locks (HD-03).
++
++## 1. Documented SQLite behavior that constrains resealing
++
++- **WAL commits can be in WAL, not the main file.** WAL is persistent state.
++  A transaction may be committed to the WAL while the main database still
++  lacks those pages until a checkpoint. A fingerprint must therefore cover
++  the actual `-wal` state, not main only. (`wal.html`, O5-S1.)
++- **Checkpoints may be blocked or incomplete.** SQLite's checkpoint API
++  documents that modes such as FULL/RESTART/TRUNCATE wait for readers/writers
++  and can return `SQLITE_BUSY`; PASSIVE may leave a checkpoint unfinished.
++  Success/return values, not a call attempt, must be interpreted:
++  `pnLog` reports total WAL frames and `pnCkpt` checkpointed frames (or -1 on
++  error/not WAL). A `SQLITE_BUSY`/partial result is not checkpoint completion.
++  See [sqlite3_wal_checkpoint_v2](https://www.sqlite.org/c3ref/wal_checkpoint_v2.html)
++  (O5-S10) and PRAGMA wal_checkpoint (O5-S6).
++- **Last-connection automatic checkpoint is not a guarantee to rely on.**
++  SQLite documents that a normal close usually checkpoints and deletes WAL/SHM,
++  but an unclean process exit or read-only last client can leave the files.
++  `-shm` is not database content and is not required for crash recovery; it
++  is never fsync'ed. Actual files must be observed.
++- **A successful checkpoint command is not proof of a stable lifecycle.**
++  It says nothing about a new connection opening afterward, an existing
++  connection/reader remaining (depending on the mode/result), sidecar
++  presence/identity, `-shm` state, or durability of the state record. It does
++  not establish the HD-03 exclusive reseal window.
++
++## 2. Required R2 clarifications to the Option B sequence
++
++1. **Observe state after exclusion.** After all connections are closed and
++   the HD-03-required exclusion is continuously held, inspect actual canonical
++   main DB, `-wal`, and `-shm` state. Do not assume a last-close checkpoint
++   happened; do not rely on SQLite's normal-close cleanup documentation.
++2. **Build the fingerprint from the actual stable state.** The composite
++   fingerprint includes actual main-DB SHA-256 and actual sidecar state
++   (`-wal` presence/size/digest; `-shm` presence/identity metadata). Main only
++   is never sufficient while WAL may exist. A clean-shutdown reseal never
++   weakens §2.1 composite fingerprint.
++3. **Do not call a checkpoint successful from the call alone.** If the optional
++   clean-shutdown path invokes a checkpoint, its documented result must be
++   checked (and actual file/sidecar state afterwards); blocked, busy,
++   incomplete or unknown results prohibit publication of a clean baseline and
++   leave state active/UNRESOLVED. A checkpoint is also not required merely
++   because a WAL exists: if no checkpoint is made, the actual WAL is part of
++   the closed state and must be fingerprinted.
++4. **Apply accepted M2 sidecar protections without weakening them.** Never
++   blindly delete or move live `-wal`/`-shm`. If a checkpoint was attempted
++   and residual old sidecars remain, apply the accepted HD-02-M2 requirements:
++   verify actual WAL/SHM, and quarantine residual sidecars rather than blindly
++   deleting them, using the still-OPEN exact HD-02-O2 mechanics. A successful
++   checkpoint call alone does not prove all sidecar lifecycle conditions.
++5. **No clean seal on incomplete or ambiguous state.** Any checkpoint failure,
++   blocked/incomplete result, residual-sidecar uncertainty, impossible
++   quiescence or changed sidecar during capture blocks clean publication.
++6. **Release only after full verification.** The HD-03 exclusion remains held
++   through actual-state observation, fingerprint computation, state-record
++   writing and durability verification (see the HD-03 clarification). Then,
++   and only then, may the resealed clean baseline be current and exclusion be
++   released.
++
++## 3. What is unchanged
++
++- The already accepted HD-02-M2 ordering remains: original preservation copy
++  durable before original checkpoint, and after checkpoint verify WAL/SHM and
++  quarantine residual sidecars; any validation failure blocks replacement.
++  This R2 clarification does not relax those restore rules.
++- Ordinary commits after a clean baseline continue to invalidate that baseline
++  and require Option B's active state; no fingerprint check is waived.
++- The accepted M3 missing/corrupt/mismatch → UNRESOLVED rule is unchanged.
++- No storage mechanism, path naming or lock design is selected.
++
++## 4. Required new candidate acceptance points (not official IDs)
++
++- `HD-02-E22`: WAL-resident committed state is covered by the clean-shutdown
++  fingerprint when WAL still exists after close.
++- `HD-02-E23`: a checkpoint delayed/blocked by active readers cannot be called
++  complete; reseal blocks rather than publishing clean.
++- `HD-02-E24`: last-close automatic checkpoint is never assumed; actual
++  main/WAL/SHM state is observed under exclusion.
++- `HD-02-E25`: a checkpoint call's return value alone is not accepted as
++  proof of sidecar lifecycle; actual files and result fields must agree.
++- `HD-02-E26`: residual WAL/SHM after a checkpoint are handled by accepted M2
++  verification/quarantine rules, not blind deletion.
+diff --git a/docs/reviews/HD_02_O5_REVIEW_PACKAGE_README_20261216.md b/docs/reviews/HD_02_O5_REVIEW_PACKAGE_README_20261216.md
+index a69ec40..c08332e 100644
+--- a/docs/reviews/HD_02_O5_REVIEW_PACKAGE_README_20261216.md
++++ b/docs/reviews/HD_02_O5_REVIEW_PACKAGE_README_20261216.md
+@@ -6,6 +6,11 @@ Date: 2026-12-16 (Asia/Shanghai)
+ 
+ **Recommendation: READY FOR INDEPENDENT REVIEW** at documentation level only.
+ 
++**R2 minimal clarification (2026-12-16):** adds O5-N5 baseline-generation
++semantics, the HD-03 Exclusive Reseal Window precondition, and a WAL/sidecar
++recheck. It supersedes the earlier simplifications only where noted; it opens
++no new accepted decision.
++
+ ## Recommended answer
+ 
+ Adopt **Option B — clean-shutdown baseline reseal with a pre-write
+@@ -15,9 +20,12 @@ active-session barrier**:
+   state. Before opening a normal DB connection, durably record
+   `NORMAL_SESSION_ACTIVE`; ordinary writes then run without any clean-fingerprint
+   claim.
+-- On a controlled shutdown (writers stopped, all connections closed, actual
+-  main/WAL/SHM state observed and fingerprinted), record a new clean baseline
+-  of the same class with baseline generation +1.
++- On a controlled shutdown (writers stopped, all connections closed, **the
++  HD-03 Exclusive Reseal Window held continuously from before final state
++  observation through durable verification**, actual main/WAL/SHM state
++  observed and fingerprinted), record a new clean baseline of the same class
++  with baseline generation +1. If HD-03 cannot guarantee that property,
++  resealing is unavailable and startup remains blocked.
+ - Any crash, power loss, failed shutdown, missing/corrupt record or mismatch
+   leaves the state active/UNRESOLVED and blocks startup. No automatic reseal,
+   recovery or rollback.
+@@ -36,6 +44,11 @@ fingerprint causes the next startup to block.
+ - `HD_02_O5_SOURCE_REFERENCES_20261216.md` — official SQLite references and documentation-vs-engineering labels.
+ - `HD_02_O5_SOURCE_MANIFEST_20261216.md` — input hashes and branch anchors.
+ - `HD_02_O5_VALIDATION_AND_LIMITATIONS_20261216.md` — document-only validation and limits.
++- `HD_02_O5_R2_N5_GENERATION_SEMANTICS_20261216.md` — R2 definition of baseline generation.
++- `HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md` — R2 safety-property and HD-03 dependency.
++- `HD_02_O5_R2_WAL_SIDECAR_CONSISTENCY_20261216.md` — R2 WAL/sidecar recheck.
++- `HD_02_O5_OPEN_ITEM_REGISTER_20261216.md` — R2 open items.
++- `HD_02_O5_R2_CORRECTION_SUMMARY_20261216.md` and `HD_02_O5_R2_CORRECTIONS.diff` — R2 summary and exact diff.
+ 
+ ## Options in brief
+ 
+diff --git a/docs/reviews/HD_02_O5_SOURCE_MANIFEST_20261216.md b/docs/reviews/HD_02_O5_SOURCE_MANIFEST_20261216.md
+index 3d99d52..a7c6652 100644
+--- a/docs/reviews/HD_02_O5_SOURCE_MANIFEST_20261216.md
++++ b/docs/reviews/HD_02_O5_SOURCE_MANIFEST_20261216.md
+@@ -4,11 +4,20 @@
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+ 
++**R2 minimal clarification:** revised on branch
++`review-aipm-hd02-o5-r2-20261216`, based on O5 predecessor commit
++`82e72d7eb232ebfdc35bff7a3031f0f8035d675f`. It preserves the original O5
++package as predecessor and adds only the O5-N5, HD-03 dependency and WAL
++clarification plus the associated artifacts/diffs.
++
+ ## Flagship anchors
+ 
+ | Anchor | Value |
+ | --- | --- |
+ | O5 research branch | `review-aipm-hd02-o5-20261216` |
++| O5 R2 review branch | `review-aipm-hd02-o5-r2-20261216` |
++| O5 predecessor commit | `82e72d7eb232ebfdc35bff7a3031f0f8035d675f` |
++| O5 predecessor artifact head | `8aa8a70ebfb86af7d95d1582ca241cae301dceda` |
+ | Predecessor integration commit | `916846b790cdfa9792da74f370de36e77a66e9fe` |
+ | Predecessor integration branch | `review-aipm-hd02-adr059-v0-4-0-20261216` |
+ | Predecessor artifact head | `de941e13e9e25195d72ab061207072a750f9aacd` |
+@@ -32,8 +41,9 @@ Date: 2026-12-16 (Asia/Shanghai)
+ | `docs/reviews/HD_02_V0_4_0_OPEN_ITEM_REGISTER_20261216.md` | `e649d510085f81efa67887cbb91b30c6e8d159b29e244ae5bbad8b3f3e4c4245` |
+ 
+ The input verification table is
+-`HD_02_O5_20261216_EVIDENCE/hd02_o5_source_hashes.tsv`. The existing candidate
+-documents and official sources were not modified.
++`HD_02_O5_20261216_EVIDENCE/hd02_o5_source_hashes.tsv` and was rechecked
++unchanged for R2. The existing candidate documents and official sources were
++not modified.
+ 
+ ## Candidate outputs
+ 
+@@ -48,6 +58,16 @@ O5 research artifacts (new in this package):
+ - `HD_02_O5_REVIEW_PACKAGE_README_20261216.md`
+ - this manifest.
+ 
++**R2 additions/changes** (same top-level directory):
++
++- `HD_02_O5_R2_N5_GENERATION_SEMANTICS_20261216.md`
++- `HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md`
++- `HD_02_O5_R2_WAL_SIDECAR_CONSISTENCY_20261216.md`
++- `HD_02_O5_OPEN_ITEM_REGISTER_20261216.md`
++- `HD_02_O5_R2_CORRECTION_SUMMARY_20261216.md`
++- `HD_02_O5_R2_CORRECTIONS.diff`
++- the updated O5 report/crash/change proposal/decisions/source refs/README/validation/manifest.
++
+ The full SHA-256 list is
+ `HD_02_O5_20261216_EVIDENCE/hd02_o5_candidate_hashes.tsv`.
+ 
+diff --git a/docs/reviews/HD_02_O5_SOURCE_REFERENCES_20261216.md b/docs/reviews/HD_02_O5_SOURCE_REFERENCES_20261216.md
+index b9fd7e4..abc5953 100644
+--- a/docs/reviews/HD_02_O5_SOURCE_REFERENCES_20261216.md
++++ b/docs/reviews/HD_02_O5_SOURCE_REFERENCES_20261216.md
+@@ -4,6 +4,11 @@
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+ 
++**R2 minimal clarification:** adds O5-S10, the official checkpoint API contract;
++clarifies that a checkpoint call is not proof of completion or lifecycle
++stability, and labels the HD-03 exclusive-reseal property and the generation
++semantics as engineering/governance proposals.
++
+ All external pages below were accessed 2026-12-16. They are external
+ technical documentation, not AIPM governance decisions. Prior HD-02 source
+ references (`HD_02_RESEARCH_SOURCE_REFERENCES_20261216.md`) remain applicable
+@@ -23,6 +28,7 @@ and macOS F_FULLFSYNC.
+ | O5-S7 | [Write-Ahead Logging — limitations](https://www.sqlite.org/wal.html), last updated 2026-08-25 | “Transactions that involve changes against multiple ATTACHed databases are atomic for each individual database, but are not atomic across all databases as a set.” WAL does not work over a network filesystem. | Rejecting a per-commit atomic state update in a separately attached SQLite state DB. |
+ | O5-S8 | [Atomic Commit In SQLite](https://www.sqlite.org/atomiccommit.html), last updated 2026-04-21 | SQLite describes its atomic-commit/crash-recovery model and its assumptions (OS/file locking, sync). | SQLite DB transaction atomicity is not an external multi-file transaction guarantee. |
+ | O5-S9 | [Python os — os.replace](https://docs.python.org/3/library/os.html#os.replace) | rename is atomic on POSIX for one file name; this says nothing about atomically committing a SQLite transaction plus a separate file. | External record writes are single-file atomics only. |
++| O5-S10 | [sqlite3_wal_checkpoint_v2 — Checkpoint a database](https://www.sqlite.org/c3ref/wal_checkpoint_v2.html) (accessed 2026-12-16; page date not captured) | PASSIVE may leave a checkpoint unfinished if readers/writers; FULL/RESTART/TRUNCATE block for readers/writers and can return `SQLITE_BUSY`; `pnLog`/`pnCkpt` report total WAL frames/checkpointed frames (or -1 on error/not WAL); TRUNCATE truncates the log on successful completion; checkpointing does not hold off new readers in FULL/RESTART modes. | A checkpoint call or success status alone is not proof of a full sidecar lifecycle, no concurrent access, or a durable state record. |
+ 
+ ## 2. Documented vs engineering conclusions
+ 
+@@ -38,6 +44,11 @@ and macOS F_FULLFSYNC.
+ - wal-index `iChange` increments per transaction but the SHM is not durable
+   database content and is not fsync'ed.
+ - Multi-database changes in WAL are not atomic across the set.
++- Checkpoint modes can block or leave a checkpoint incomplete because of
++  concurrent readers/writers; its return counts and actual file state matter.
++- A normal last-connection close may checkpoint/delete WAL/SHM, but an unclean
++  exit or read-only last client may leave them; SHM is not crash-recovery
++  content and is never fsync'ed.
+ - `os.replace` gives atomic name replacement for one file, not a multi-file
+   transaction.
+ 
+@@ -48,6 +59,14 @@ and macOS F_FULLFSYNC.
+ - The clean-shutdown reseal model (Option B) preserves the accepted M3
+   fail-closed rule if `NORMAL_SESSION_ACTIVE` is durably recorded before any
+   normal DB open and if crash leaves that state blocking.
++- The clean-shutdown reseal requires a continuously held HD-03 application-
++  layer exclusion from before final state observation through durable
++  verification; closing app connections alone is not process-wide exclusivity.
++  This is a required safety property and a pending HD-03 dependency, not a
++  chosen lock design.
++- `baseline_generation` is an ordinal within a database lineage, not content
++  proof, a record sequence, or a restore identity; monotonicity alone does not
++  authorize startup.
+ - Option A (per-commit external reseal) is safe only with an enforced
+   transaction boundary and is operationally impractical.
+ - Option C (transactional generation) is atomic with SQLite commits only if
+diff --git a/docs/reviews/HD_02_O5_TECHNICAL_DECISION_REPORT_20261216.md b/docs/reviews/HD_02_O5_TECHNICAL_DECISION_REPORT_20261216.md
+index 25b5374..2f33f64 100644
+--- a/docs/reviews/HD_02_O5_TECHNICAL_DECISION_REPORT_20261216.md
++++ b/docs/reviews/HD_02_O5_TECHNICAL_DECISION_REPORT_20261216.md
+@@ -6,6 +6,13 @@ Date: 2026-12-16 (Asia/Shanghai)
+ 
+ Scope: focused technical research on HD-02-O5 only.
+ 
++**R2 minimal clarification (2026-12-16):** this revision does not reopen the
++option analysis. It adds precise O5-N5 generation semantics and makes the
++clean-shutdown reseal conditional on the HD-03 Exclusive Reseal Window.
++See `HD_02_O5_R2_N5_GENERATION_SEMANTICS_20261216.md`,
++`HD_02_O5_R2_HD03_EXCLUSIVITY_DEPENDENCY_20261216.md` and
++`HD_02_O5_R2_WAL_SIDECAR_CONSISTENCY_20261216.md`. No new policy is accepted.
++
+ ## 0. Recommendation
+ 
+ **Recommended: Option B — clean-shutdown baseline reseal with a pre-write
+@@ -14,6 +21,18 @@ invariant at the cost of availability: after any abnormal exit the service
+ blocks in UNRESOLVED. It does not attempt to atomically update an external
+ fingerprint on every SQLite commit.
+ 
++**R2 precondition:** Option B is technically sound for continued
++consideration but **cannot be used until HD-03 supplies the required
++exclusive-lifecycle property — the **HD-03 Exclusive Reseal Window** defined in
++the R2 HD-03 clarification**. All normal-service writers stopped and all
++connections closed are necessary observations, not proof that no other
++process/code path can reconnect. The HD-03-required exclusion must be held
++continuously through final state observation, fingerprint calculation,
++durable record publication and durability verification; only then may it be
++released. If HD-03 cannot guarantee this, clean resealing is unavailable and
++the state remains ACTIVE/UNRESOLVED with startup blocked. No lock design is
++chosen there.
++
+ This is a **new design recommendation requiring Human approval**, not an
+ accepted requirement. If Human does not approve a new baseline-advance mechanism,
+ O5 remains OPEN and the safe existing behavior is: after an ordinary write,
+@@ -144,13 +163,18 @@ clean startup, before opening any normal service connection, durably record a
+ new non-startup state **`NORMAL_SESSION_ACTIVE`**. Only then may ordinary
+ writes run. During this state no clean-baseline match is claimed.
+ 
+-On a controlled shutdown: stop accepting new work, wait for all SQLite
+-connections to finish, close them (no active writer), and verify actual
+-main/WAL/SHM state. Compute the new full composite fingerprint; write a new
+-clean baseline record of the same state class
+-(`CLEAN_NEVER_RESTORED`/`CLEAN_AFTER_RESTORE`) with the next baseline
+-generation, and flush it and its directory. Only then is the DB sealed clean
+-again. If the process crashes at any point before that record is durable,
++On a controlled shutdown, and only when HD-03 provides the required
++exclusive-lifecycle capability: stop accepting new work; wait for all SQLite
++connections to finish and close them; then establish and hold the HD-03
++application-layer exclusion continuously from before final state observation
++through fingerprint calculation, state-record publication and durability
++verification. No new database connection may be opened by another process or
++code path during that span. Under that exclusion, verify actual main/WAL/SHM
++state, compute the new full composite fingerprint, write a new clean baseline
++record of the same state class (`CLEAN_NEVER_RESTORED`/
++`CLEAN_AFTER_RESTORE`) with the next baseline generation, and durably verify
++it. Only then may the exclusion be released and the DB be considered sealed
++clean again. If the process crashes at any point before durable verification,
+ `NORMAL_SESSION_ACTIVE` remains and the next startup is UNRESOLVED.
+ 
+ **Atomicity relative to SQLite commit.** The baseline advance is not an
+@@ -177,6 +201,17 @@ the fingerprint exactly as present. No new connection may open between the
+ last close and fingerprint capture. If a checkpoint is to be forced for a
+ stable shutdown state, it must complete before the fingerprint is computed.
+ 
++**R2 WAL clarification.** SQLite WAL commits can be in the WAL without yet
++having updated the main file, and checkpointing can be blocked or incomplete
++because of active readers; a checkpoint command or success return alone is
++not proof that every sidecar-lifecycle condition is satisfied. If the
++optional shutdown path invokes a checkpoint, its documented result (not the
++call attempt) and actual post-checkpoint main/WAL/SHM state must be checked.
++If it does not invoke one, actual WAL state is included in the fingerprint.
++Residual sidecars after a checkpoint are handled under the accepted HD-02-M2
++rules (verify and quarantine rather than blindly delete), not by assuming the
++last close or a checkpoint call was sufficient. See the R2 WAL clarification.
++
+ **Record ahead/behind.** The clean record is written only after the closed
+ state is observed; it cannot be ahead. It describes the then-current actual
+ bytes. The active record precedes any write and may temporarily describe a
+@@ -361,18 +396,28 @@ spec is edited by this research. The per-option crash cases are in
+ - **O5-N2:** Add `NORMAL_SESSION_ACTIVE` as a durable non-clean state; persist it
+   before opening a normal service DB connection; never allows normal startup.
+ - **O5-N3:** Permit a new clean baseline only after a verified quiescent
+-  shutdown (writers stopped, connections closed, no new connection, actual
+-  main+sidecar fingerprint observed); increment baseline generation and write
++  shutdown, with the HD-03-required exclusive-lifecycle capability held
++  continuously from before final state observation through durable
++  verification (writers stopped, connections closed, no new connection,
++  actual main+sidecar state observed); increment baseline generation and write
+   the clean record under the same class (`CLEAN_NEVER_RESTORED` /
+-  `CLEAN_AFTER_RESTORE`). This policy authorization is not per-event Human
+-  consent; it is a design decision Human must make in advance.
++  `CLEAN_AFTER_RESTORE`). If HD-03 cannot guarantee the exclusion, this
++  permission is unavailable. This policy authorization is not per-event
++  Human consent; it is a design decision Human must make in advance.
+ - **O5-N4:** Any crash, power loss, failed shutdown, fingerprint mismatch or
+   missing/corrupt record during `NORMAL_SESSION_ACTIVE` is UNRESOLVED; no
+   automatic reseal, no automatic acceptance. A separate explicit Human
+   recovery decision is required.
+-- **O5-N5:** Define baseline generation/lineage relation and require the
+-  positive clean record to apply only to the actual sealed-state fingerprint.
+-  Subfield/schema work remains HD-04; storage medium remains HD-02-O1/O4.
++- **O5-N5:** Define `baseline_generation` as the positive ordinal of a
++  successfully sealed clean baseline within an immutable
++  `database_lineage_id`: generation 1 at Bootstrap; +1 exactly per successful
++  clean-shutdown reseal or successful restore clean completion; strictly
++  increasing, contiguous and never reset/reused/decremented within the
++  lineage; not content proof, not a restore identity and not a record
++  sequence. Record continuity uses `state_record_sequence` and fingerprint
++  matching stays independent. Duplicate/stale/missing/corrupt/discontinuous
++  generation records are UNRESOLVED. See the R2 N5 clarification for the full
++  definition and exact proposed wording.
+ - **O5-N6:** If any option other than A/B/D is considered, require a new
+   Human-approved definition of the fingerprint proof; do not treat a
+   generation counter as equivalent implicitly.
+diff --git a/docs/reviews/HD_02_O5_VALIDATION_AND_LIMITATIONS_20261216.md b/docs/reviews/HD_02_O5_VALIDATION_AND_LIMITATIONS_20261216.md
+index 10ed357..8d0a2b4 100644
+--- a/docs/reviews/HD_02_O5_VALIDATION_AND_LIMITATIONS_20261216.md
++++ b/docs/reviews/HD_02_O5_VALIDATION_AND_LIMITATIONS_20261216.md
+@@ -1,4 +1,4 @@
+-# HD-02-O5 Focused Research — Validation and Limitations
++# HD-02-O5 Focused Research — Validation and Limitations (R2)
+ 
+ > **REVIEW CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
+ 
+@@ -10,38 +10,49 @@ Date: 2026-12-16 (Asia/Shanghai)
+ focused research proposal; no new decision is accepted and no implementation
+ is authorized.
+ 
++**R2 minimal clarification:** only O5-N5 generation semantics, the HD-03
++Exclusive Reseal Window dependency and the WAL/sidecar recheck were added.
++The previous package, accepted constraints, options and recommendation remain
++as predecessor.
++
+ ## 2. What was actually checked
+ 
+-- Source inputs: 8/8 listed file SHA-256 values matched before drafting; see
+-  `HD_02_O5_20261216_EVIDENCE/hd02_o5_source_hashes.tsv`.
+-- Document set: 8 HD-02-O5 markdown files carry the research-candidate
++- Source inputs: 8/8 listed file SHA-256 values matched (unchanged from the
++  predecessor); see `HD_02_O5_20261216_EVIDENCE/hd02_o5_source_hashes.tsv`.
++- Predecessor O5 manifest: 13/13 candidate/evidence file hashes matched the
++  values recomputed from commit `82e72d7eb232ebfdc35bff7a3031f0f8035d675f`;
++  see `hd02_o5_r2_predecessor_hashes.tsv`.
++- Document set: 13 HD-02-O5 markdown files carry the research-candidate
+   banner; all local documentation references resolve.
+ - Options: A, B, C, D are each defined in the report with distinct scope;
+   A, B, D are identified as viable if implemented under their barriers; C is
+   marked conditional because it requires a new meaning of the fingerprint.
+-- Rejected options table exists with explicit reasons (no waived mismatch,
+-  no connection-local data_version, no unreliable file change counter or WAL
+-  index, no non-atomic attached DB).
+-- Crash matrix has a separate section for A, B, C (conditional), D and covers
+-  pre-write barrier, commit, checkpoint, shutdown, power loss and record
+-  durability.
+-- The exact proposed ADR/WAL text is marked **PROPOSAL ONLY — NOT APPLIED**.
+-- Accepted constraints are separated from new decisions `O5-N1`..`O5-N6`.
+-- Recommendation is Option B; the fallback D and why A is not recommended
+-  are stated.
++- Rejected options table exists with explicit reasons.
++- Crash matrix has separate sections for A, B, C (conditional), D and the
++  required R2 cases: 13 HD-03-exclusive-window/generation cases with
++  durable state, restart knowledge, startup permission, reseal permission and
++  Human-intervention columns.
++- R2 content checks passed for: the five N5 concepts; all nine N5 answers;
++  generation-is-not-content; no reset/reuse; alternative definition; the five
++  HD-03 Exclusive Reseal Window conditions; HD-03 not chosen as a lock design;
++  blocking when capability unavailable; official checkpoint API citation;
++  no assumption of last-close cleanup; checkpoint call not proof; accepted M2
++  quarantine; the required crash rows; updated O5-N3/N5 rows; open register;
++  and absence of the superseded Option B controlled-shutdown sentence.
+ 
+ Detailed assertion output:
+-`HD_02_O5_20261216_EVIDENCE/hd02_o5_document_checks.txt`.
++`HD_02_O5_20261216_EVIDENCE/hd02_o5_r2_document_checks.txt`.
++`hd02_o5_document_checks.txt` remains the predecessor (R1) checks record.
+ 
+ ## 3. Existing non-operational suite
+ 
+ Command:
+ `.venv/bin/python -m pytest -q -p no:cacheprovider --tb=short`
+ 
+-Result: **273 passed, 22 failed, 79 subtests passed in 35.03s**; exit 1.
++Result: **273 passed, 22 failed, 79 subtests passed in 34.87s**; exit 1.
+ The 22 failed node IDs equal the accepted pre-existing expected-red contract
+-baseline (cmp exit 0); 0 non-contract failures. Log and failure IDs are in
+-`HD_02_O5_20261216_EVIDENCE/`.
++baseline (same IDs as predecessor); 0 non-contract failures. Log and failure
++IDs are in `HD_02_O5_20261216_EVIDENCE/hd02_o5_r2_*`.
+ 
+ This checks only baseline non-operational behavior and has no bearing on
+ HD-02-O5 or SQLite.
+@@ -64,8 +75,13 @@ HD-02-O5 or SQLite.
+ 
+ - Option A/B/D rely on a correct, durable state record and a strict
+   quiescence boundary; the implementation medium/format is still HD-02-O1/O4.
+-- Option B cannot be used until Human accepts new decisions O5-N1..N5. It is
+-  not a current entitlement to advance a clean fingerprint.
++- Option B cannot be used until Human accepts O5-N1..N5 **and** HD-03 supplies
++  the Exclusive Reseal Window capability. It is not a current entitlement to
++  advance a clean fingerprint. If HD-03 cannot guarantee the property,
++  resealing is unavailable and startup remains blocked in active/unresolved
++  state.
++- O5-N5 generation semantics is a newly proposed definition, not acceptance;
++  generation is not content proof.
+ - Option C cannot be used as an O5 answer without a new accepted definition
+   of the proof; a generation/epoch number alone is not a content match.
+ - HD-03 (locks), HD-04 (report/schema), O1 (bootstrap storage/trust), O2
