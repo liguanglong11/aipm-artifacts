@@ -1,0 +1,185 @@
+diff --git a/docs/reviews/ADR_M2_059_v0_4_0_REVIEW_CANDIDATE_20261216.md b/docs/reviews/ADR_M2_059_v0_5_0_REVIEW_CANDIDATE_20261216.md
+index 29462b9..f9fb6e8 100644
+--- a/docs/reviews/ADR_M2_059_v0_4_0_REVIEW_CANDIDATE_20261216.md
++++ b/docs/reviews/ADR_M2_059_v0_5_0_REVIEW_CANDIDATE_20261216.md
+@@ -2,13 +2,13 @@
+ 
+ > **REVIEW CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
+ >
+-> v0.4.0-review-candidate (2026-12-16) — integrates all six Human-accepted HD-02 decisions (M1–M6) into normative clauses.
+-> Based on v0.3.1; this is a reconstructed review candidate, not the original ADR.
++> v0.5.0-review-candidate (2026-12-16) — integrates all six Human-accepted HD-02 decisions (M1–M6) plus Human-accepted HD-02-O5 N1–N6 (Option B) into normative clauses.
++> Based on v0.4.0; this is a reconstructed review candidate, not the original ADR.
+ 
+ > **Reconstructed Draft** · **Historical Original: MISSING** · **Decision Status: Candidate** · **Acceptance: NOT ACCEPTED**
+ >
+ > 依据 M2.1 冻结规范重建；**不是 A0.4.9 原文**。**E-10 未执行，BK-01..06 未执行。**
+-> HD-02-M1..M6 已由 Human 于 2026-12-16 接受；接受这些决策**不**等于接受本 ADR 或授权实施。
++> HD-02-M1..M6 及 HD-02-O5-N1..N6 已由 Human 于 2026-12-16 接受；接受这些决策**不**等于接受本 ADR 或授权实施。
+ 
+ | # | 字段 | 值 |
+ | --- | --- | --- |
+@@ -20,7 +20,8 @@
+ | — | Acceptance | **NOT ACCEPTED** |
+ | — | Reconstruction basis | `WAL_BACKUP_SPEC` 1.0.0；`ISOLATION_AND_LOCK_SPEC` 1.0.2；A1 v0.4.5 §6.2/§7.1 |
+ | — | HD-02 decision input | 2026-12-16: **HD-02-M1..M6 accepted by Human** (see `HD_02_V0_4_0_ACCEPTED_DECISIONS_RECORD_20261216.md`) |
+-| — | Companion candidate | `WAL_BACKUP_SPEC` 1.1.0-review-candidate — integrates HD-02 decisions (not effective until accepted) |
++| — | HD-02-O5 decision input | 2026-12-16: **HD-02-O5-N1..N6 accepted by Human — Option B adopted (design policy only)** (see `HD_02_O5_ACCEPTED_DECISIONS_RECORD_20261216.md`) |
++| — | Companion candidate | `WAL_BACKUP_SPEC` 1.2.0-review-candidate — integrates HD-02 and accepted HD-02-O5 decisions (not effective until accepted) |
+ 
+ ## 6. Context
+ 
+@@ -28,11 +29,13 @@
+ 
+ 2026-12-16，Human 接受 HD-02-M1..M6，选择：保存完整 logical SQLite state（含 WAL 中已提交事务）的 validated logical snapshot，使用 SQLite Online Backup API；先创建并确认该 原库保全副本 durable，之后才允许原库 checkpoint；用 durable positive Bootstrap/restore state machine 决定是否可启动；无自动 rollback；原库保全副本设定 retention 与 Human authority 边界。Preservation scope, durability and state behavior are now normative in this candidate; HD-03/HD-04 and the named implementation dependencies remain OPEN.
+ 
++2026-12-16，Human 也正式接受 HD-02-O5-N1..N6，采用 Option B（clean-shutdown baseline reseal），并以 HD-03 Exclusive Reseal Window 为前提。该政策整合于 §8.2；它是设计政策接受，不表示本 ADR 已被接受、不授权实施，也不关闭 HD-03/HD-04 或其他 OPEN 项。
++
+ ## 7. Problem Statement
+ 
+ 需要定义迁移前的备份、校验、独立恢复与验收标准，并明确哪些阶段可以恢复快照、哪些只能前向修复。
+ 
+-HD-02 adds the requirement that the **pre-restore original database** must not be permanently lost after a destructive restore, even when post-replacement validation fails or the restore process crashes/interrupts. The accepted M1–M6 decisions must appear as exact normative constraints, not remain as optional advice or "OPEN".
++HD-02 adds the requirement that the **pre-restore original database** must not be permanently lost after a destructive restore, even when post-replacement validation fails or the restore process crashes/interrupts. The accepted M1–M6 decisions must appear as exact normative constraints, not remain as optional advice or "OPEN". HD-02-O5 adds the accepted clean-session rule: normal writes need an explicit non-clean active state, and a new clean baseline may be sealed only at a qualified clean shutdown under the HD-03 Exclusive Reseal Window.
+ 
+ ## 8. Decision
+ 
+@@ -95,27 +98,45 @@ These clauses integrate all six accepted decisions. The IDs **M1.1** … **M6.x*
+ - **M6.3** Undecided implementation details remain explicitly OPEN in §15 and the OPEN-item register.
+ - **M6.4** No normative decision is invented for an unresolved matter.
+ 
+-### 8.2 Migration and restore rules retained from v0.3.1
++### 8.2 HD-02-O5 accepted decisions — Option B (Human accepted 2026-12-16)
++
++These clauses integrate HD-02-O5-N1..N6, accepted by Human on 2026-12-16.
++They are additional to M1–M6 and preserve M3's fail-closed startup rule. The
++O5 acceptance is a design-policy decision only: it does not accept this ADR,
++authorize implementation, or close HD-03/HD-04 or the remaining OPEN items.
++
++- **O5-N1** Adopt **Option B — clean-shutdown baseline reseal** as the mechanism for advancing the clean baseline after ordinary writes.
++- **O5-N2** Before opening a normal-service database connection, durably persist `NORMAL_SESSION_ACTIVE`. It is never a normal-startup state. While `NORMAL_SESSION_ACTIVE`, no clean-baseline match is claimed; ordinary writes and checkpoints do not themselves make a clean reseal.
++- **O5-N3** Automatic baseline advancement is permitted only on a certified quiescent clean shutdown in a continuously held **HD-03 Exclusive Reseal Window**: all normal-service writers stopped, all SQLite connections closed, and no new connection can be opened by another process or code path; final actual main/WAL/SHM state observed; full composite fingerprint calculated; the next clean record published with `baseline_generation` +1 in the same clean class; and that record durably verified. The window must be held continuously from before final state observation through fingerprint calculation, record publication and durability verification, and released only after successful verification. If HD-03 cannot guarantee this property, automatic reseal is unavailable: the state remains `NORMAL_SESSION_ACTIVE`/`UNRESOLVED`, startup stays blocked, and no new generation is published. Closing connections alone is not proof of the window.
++- **O5-N4** On abnormal exit, power loss, a failed or ambiguous shutdown, a missing/corrupt/non-contiguous state record, or a fingerprint mismatch, the startup classification is **UNRESOLVED**, startup is blocked, and no automatic recovery, automatic reseal or automatic rollback is permitted. Returning to service requires a separate explicit Human decision.
++- **O5-N5** `baseline_generation` is the positive ordinal of a successfully sealed clean baseline within an immutable `database_lineage_id`: Bootstrap creation of the initial clean baseline is generation **1**; each successful clean-shutdown reseal and each successful restore clean completion increments it **exactly once**; it is strictly monotonic and contiguous and is never reset, reused or decremented within the lineage. It is not content-integrity proof and does not replace the full composite-fingerprint match. `bootstrap_id`, `restore_lineage_id` and `state_record_sequence` are separate identities/continuity fields; duplicate, stale, missing, corrupt or discontinuous generation records are UNRESOLVED. Publication requires the verified fingerprint and durable record.
++- **O5-N6** Any alternative mechanism requires its own explicit Human approval. A generation or epoch number is never a substitute for the composite-fingerprint match absent a new Human-approved definition.
++
++HD-03 remains the owner of the lock-set, acquisition-order, ownership, lifecycle, timeout and legacy-CLI compatibility decisions for the Exclusive Reseal Window (and of restore locks). Those questions are not decided by this section.
++
++### 8.3 Migration and restore rules retained from v0.3.1
+ 
+ - **迁移备份前置**：迁移进程在 legacy+db 双锁内，ISO-7/OP-4 之后、OP-5A MSP 之后、OP-5C Migration 之前，执行 **A1.3-PROD-BACKUP**；ISO-6 是该备份的完成/校验 Gate；源连接 `mode=ro`；目标 `<db>.snapshot.<ts>.tmp` 同目录；使用 SQLite Backup API；关闭目标后按 WAL_BACKUP_SPEC §1 同步。**§1 的迁移前备份不是 HD-02 原库保全副本的替代品**；每次 restore 之前仍须按 §8.1 创建当前原库的 preservation copy。
+ - **快照校验**：以 `mode=ro` 打开 A1.3-PROD-BACKUP tmp，检查 `integrity_check`、`foreign_key_check`、head、表集合、行数、重建表逐行哈希、审计链；通过后 `os.replace(tmp, final)` + `fsync(dir)`，失败保留 tmp 诊断。
+ - **恢复前预检（HD-02）**：在任何破坏性替换之前，必须以 `mode=ro` 打开用于恢复的快照并完成 `integrity_check`、`foreign_key_check`、head、表集合、行数、重建表逐行哈希及审计链校验；预检失败不得执行任何破坏性替换，原库不变。
+-- **恢复过程**：按 §8.1 的 M1–M5 和 `WAL_BACKUP_SPEC` 1.1.0-review-candidate §2 执行：先 durable preservation copy，再 checkpoint/verify/quarantine，之后才可 replacement；post-replacement validation 失败进入 UNRESOLVED。旧 v1.0.0 §2 的直接 `os.replace` 流程已被本候选 supersede。
++- **恢复过程**：按 §8.1 的 M1–M5 和 `WAL_BACKUP_SPEC` 1.2.0-review-candidate §2 执行：先 durable preservation copy，再 checkpoint/verify/quarantine，之后才可 replacement；post-replacement validation 失败进入 UNRESOLVED。旧 v1.0.0 §2 的直接 `os.replace` 流程已被本候选 supersede。
+ - **阶段边界**：S2–S4（未开放服务）可恢复快照；S5 之后（有新数据）**仅前向修复**；备份与迁移同一 EX 锁，A1.3-PROD-BACKUP 在 MSP 后、Migration 前。
+-- **验收**：E-10 十项及 `WAL_BACKUP_SPEC` 1.1.0 新增 HD-02 acceptance points，当前均未执行。
++- **验收**：E-10 十项及 `WAL_BACKUP_SPEC` 1.2.0 新增 HD-02/O5 acceptance points，当前均未执行。
+ 
+ ## 9. Rationale
+ 
+ 原始 ADR 的论证与备选方案 **NOT RECOVERABLE**。规范理由：
+ 
+ - 2026-12-16 Human accepted HD-02-M1..M6（见 accepted decision record）：保留完整 logical state 的正确解析，以及 durability/state/authority/retention 的绑定约束。
++- 2026-12-16 Human accepted HD-02-O5-N1..N6, adopting Option B clean-shutdown baseline reseal with the HD-03 Exclusive Reseal Window precondition. O5-N5 defines `baseline_generation` strictly within an immutable database lineage.
+ - `HD_02_R2_CORRECTION_SUMMARY_20261216.md` and `HD_02_TECHNICAL_DECISION_REPORT_20261216.md`：SQLite Backup API、WAL 持久态、checkpoint/sidecar 顺序和 bootstrap 缺失歧义的已验证来源与工程结论。
+-- `WAL_BACKUP_SPEC` 1.1.0-review-candidate §1–§4：migration backup, HD-02 preservation/restore sequence, retention, and acceptance.
++- `WAL_BACKUP_SPEC` 1.2.0-review-candidate §1–§4：migration backup, HD-02 preservation/restore sequence, retention, and acceptance.
+ - §3: S2–S4 可恢复，S5 后仅前向修复的边界不变。
+ 
+ ## 10. Scope
+ 
+ - 迁移前备份、快照校验、恢复、HD-02 original preservation, state machine, retention, E-10 / HD-02 acceptance.
++- Accepted HD-02-O5 clean-session policy: `NORMAL_SESSION_ACTIVE`, HD-03-conditioned clean-shutdown reseal, and `baseline_generation`.
+ - 影响 A1.2（fixture BK-01..06）、A1.3（A1.3-PROD-BACKUP）与 A1.8（完整 E-10）。
+ - 不包含运行时业务备份/用户数据导出；也不要求 byte-for-byte identity or deleted-page forensics.
+ 
+@@ -127,6 +148,7 @@ These clauses integrate all six accepted decisions. The IDs **M1.1** … **M6.x*
+ - S5 后恢复快照会丢新数据，只允许前向修复。
+ - Migration 失败只回滚当前 revision；前序已提交 revision 保留；失败后仍持锁检查实际 `alembic_version`/head/表集合并记录；恢复 action must obey §8.1/M4 and HD-03; no automatic restore/rollback is implied.
+ - HD-02 original preservation copy remains protected; startup is blocked whenever state is UNRESOLVED.
++- After normal startup from a clean state, `NORMAL_SESSION_ACTIVE` must be durable before a normal connection opens; ordinary writes/checkpoints do not create a clean baseline. A clean baseline may advance only at a qualified clean shutdown in the continuous HD-03 Exclusive Reseal Window. Until that capability is implemented and verified, automatic reseal is unavailable and the state remains blocked.
+ - A1.2 BK-01..06 是 fixture 能力认证，不代表 A1.3-PROD-BACKUP 已存在；A1.3 不得用 fixture 结果替代本次备份。
+ 
+ ## 12. Security / Failure Considerations
+@@ -139,13 +161,15 @@ These clauses integrate all six accepted decisions. The IDs **M1.1** … **M6.x*
+ - Restore state/evidence contains sensitive database metadata and hashes; permissions and access follow ADR-064 D13/D14/D15 and the approved retention policy.
+ - **未执行**：E-10 and BK-01..06 have no executed evidence; do not claim backup/restore validated.
+ - No automatic normalization of missing state as clean: positive Bootstrap/terminal evidence and matching composite fingerprint are required (M3.1–M3.5).
++- A clean-shutdown reseal requires the continuous HD-03 Exclusive Reseal Window. Absent, lost or unproven exclusion capability blocks reseal and generation publication; an attempted open successfully denied without effect does not itself publish a clean baseline.
+ 
+ ## 13. Implementation Constraints
+ 
+ - A1.2 的 BK-01..06 是 fixture 能力认证，当前 **NOT EVALUATED / AUTHORIZATION REQUIRED**；A1.3 的本次正式备份必须使用 A1.3-PROD-BACKUP；完整 E-10 留在 A1.8.
+ - 备份/恢复工具必须使用同一 `ResolvedDatabase` 路径/锁对象（ADR-M2-064）。
+-- **HD-02 implementation boundary (binding candidate)**: no implementation may claim HD-02 compliance unless it implements M1.1–M6.4 and the companion WAL_BACKUP_SPEC candidate. In particular: durable original preservation before checkpoint; old sidecar quarantine before install; positive bootstrap and terminal clean state; composite fingerprint; no automatic rollback; retention/cleanup protections.
+-- **HD-03 OPEN**: restore lock set, acquisition order, lifecycle, ownership and release rules are not selected here. The ADR only says a restore must follow the eventual HD-03 decision. No new lock type/order is introduced; doctor lock rule below still applies.
++- **HD-02 implementation boundary (binding candidate)**: no implementation may claim HD-02 compliance unless it implements M1.1–M6.4, HD-02-O5-N1..N6 and the companion WAL_BACKUP_SPEC 1.2.0 candidate. In particular: durable original preservation before checkpoint; old sidecar quarantine before install; positive bootstrap and terminal clean state; composite fingerprint; durable `NORMAL_SESSION_ACTIVE` before normal service opens; HD-03-conditioned clean-shutdown reseal; strict `baseline_generation`; no automatic rollback; retention/cleanup protections.
++- **HD-03 OPEN**: restore lock set, acquisition order, lifecycle, ownership and release rules are not selected here. The HD-03 Exclusive Reseal Window required by O5-N3 has the same undecided lock-set, acquisition-order, ownership, lifecycle, timeout and legacy-CLI compatibility questions. The ADR only says a restore/reseal must follow the eventual HD-03 decision. No new lock type/order is introduced; doctor lock rule below still applies.
++- **HD-03 capability gate**: until the HD-03 Exclusive Reseal Window is implemented and verified, automatic clean-shutdown reseal is unavailable; no new generation may be published and the state remains blocked. No failure of that capability may be bypassed.
+ - **HD-04 OPEN**: recovery reporting/evidence field format and state serialization remain OPEN; conceptual state names above do not define a report schema or an implementation record format.
+ - **Accepted doctor-lock boundary**: `doctor --env` (no DB access) takes no DB lock; any `doctor --db` that actually reads the database must acquire the applicable AIPM application-level DB lock before opening SQLite (read-only is not exempt); if it does not take the lock it must not access the database and its output is not authoritative for Gate, backup, migration or restore. This supersedes the contradictory old 1.0.2 blanket `doctor 不取锁` statement via the accepted 2026-12-16 doctor-lock errata, while the formal ISOLATION successor remains a separate candidate not landed here.
+ - **A1 Plan boundary**: no stage authorization changes. `A1.3-PROD-BACKUP` remains before Migration under OP-5B/ISO-6; S2–S4 restore allowance and S5 forward-only boundary are unchanged. A1.2 remains NOT AUTHORIZED.
+@@ -157,23 +181,23 @@ These clauses integrate all six accepted decisions. The IDs **M1.1** … **M6.x*
+ - **ADR-M2-065**：双锁/停机。
+ - **ADR-M2-064**：路径/锁。
+ - A1 v0.4.5：A1.2 前接受；A1.3 使用 A1.3-PROD-BACKUP；A1.8 完整 E-10。
+-- 2026-12-16 Human-accepted HD-02-M1..M6 and accepted doctor-lock errata direction.
+-- `WAL_BACKUP_SPEC` 1.1.0-review-candidate as the companion normative candidate (not effective until accepted).
++- 2026-12-16 Human-accepted HD-02-M1..M6, HD-02-O5-N1..N6 (Option B) and accepted doctor-lock errata direction.
++- `WAL_BACKUP_SPEC` 1.2.0-review-candidate as the companion normative candidate (not effective until accepted).
+ 
+ ## 15. Open Questions
+ 
+ - **OPEN**：E-10 ten items and the new HD-02 acceptance points are unexecuted; no pass/fail evidence exists.
+ - **OPEN**：A1.2 BK-01..06 are NOT EVALUATED / AUTHORIZATION REQUIRED; A1.3-PROD-BACKUP unexecuted (A1.3 BLOCKED).
+ - **OPEN**：original ADR alternatives, decision-maker and approval time remain unrecoverable.
+-- **HD-03 OPEN**: restore lock set, acquisition order, hold points, ownership and release rules. Existing accepted sources only define general legacy→db dual-lock protocol; no restore-specific sequence is chosen here.
++- **HD-03 OPEN**: restore lock set, acquisition order, hold points, ownership and release rules, including the **HD-03 Exclusive Reseal Window** capability required by O5-N3. Existing accepted sources only define general legacy→db dual-lock protocol; no restore/reseal-specific sequence is chosen here. Lock set, acquisition order, ownership, lifecycle, timeout and legacy-CLI compatibility remain OPEN.
+ - **HD-04 OPEN**: restore-failure reporting fields and evidence schema; A1.2 evidence format is still OPEN, and §6.1 handle-Gate fields are not a generic restore evidence schema.
+ - **HD-02-O1 OPEN — bootstrap storage and trust mechanism**: medium, protection/trust basis, and how a positive Bootstrap record is established before first restore-capable startup are not selected. Requirements that must hold of any choice are M3.1/M3.4/M3.5 and the WAL successor §2.
+ - **HD-02-O2 OPEN — exact sidecar quarantine and recovery mechanics**: the order and required proof are set, but exact path naming, relocation mechanics, identity metadata, and recovery procedure are not selected.
+ - **HD-02-O3 OPEN — platform durability capability and failure behavior**: exact supported platform capability detection, fallback prohibition, and failure classification for F_FULLFSYNC/unavailable directories are not selected; no silent downgrade is allowed.
+ - **HD-02-O4 OPEN — remaining implementation-specific questions**: state record format/serialization, generation/ordering algorithm, automatic read-only validation scope, and implementation file naming/IO mechanics. These do not close HD-03 or HD-04.
+-- **HD-02-O5 OPEN — clean-baseline fingerprint advancement**: the mechanics by which a clean baseline composite fingerprint advances after ordinary non-restore writes are not selected. Until defined, a fingerprint mismatch is UNRESOLVED and blocks startup; no implicit waiver is allowed.
++- **HD-02-O5 — ACCEPTED 2026-12-16 (no longer OPEN)**: Human accepted O5-N1..N6, adopting Option B clean-shutdown baseline reseal. It is integrated in §8.2. The automatic reseal path remains unavailable until HD-03 supplies the verified Exclusive Reseal Window; a fingerprint mismatch is UNRESOLVED and blocks startup; no implicit waiver or reset of `baseline_generation` is allowed.
+ - **OPEN (deliberately not fixed by M5)**: no fixed retention duration or capacity limit is established; Human authorization per cleanup still applies.
+-- Factual note: the acceptance of HD-02-M1..M6 does not accept this ADR or its companion WAL candidate; both remain review candidates.
++- Factual note: the acceptance of HD-02-M1..M6 and HD-02-O5-N1..N6 does not accept this ADR or its companion WAL candidate; both remain review candidates.
+ 
+ ## 16. Source Traceability
+ 
+@@ -183,26 +207,29 @@ These clauses integrate all six accepted decisions. The IDs **M1.1** … **M6.x*
+ | 同上 | 1.0.0 | §2 恢复 | 被 successor supersede 的旧顺序 |
+ | 同上 | 1.0.0 | §3 边界 | S2–S4 vs S5 |
+ | 同上 | 1.0.0 | §4 E-10 | 十项验收（未执行） |
+-| `docs/reviews/WAL_BACKUP_SPEC_1_1_0_REVIEW_CANDIDATE_20261216.md` | 1.1.0-review-candidate | §2/§4 | HD-02 M1–M6 完整程序与新增验收 |
++| `docs/reviews/WAL_BACKUP_SPEC_1_1_0_REVIEW_CANDIDATE_20261216.md` | 1.1.0-review-candidate | §2/§4 | HD-02 M1–M6 完整程序与新增验收（predecessor） |
++| `docs/reviews/WAL_BACKUP_SPEC_1_2_0_REVIEW_CANDIDATE_20261216.md` | 1.2.0-review-candidate | §2/§4 | HD-02 M1–M6 + accepted HD-02-O5 程序 |
+ | `docs/reviews/ISOLATION_AND_LOCK_SPEC_1_0_3_CANDIDATE_20261216.md` | 1.0.3-review-candidate | §2 | accepted doctor-lock errata text（未落地） |
+ | `docs/ISOLATION_AND_LOCK_SPEC.md` | 1.0.2 | §1/§3/§5 | OP/ISO-6/证据边界 |
+ | `docs/A1_IMPLEMENTATION_PLAN_DRAFT.md` | 0.4.5 | §6.2/§7.1 | A1.3-PROD-BACKUP；BK fixture |
+ | `docs/reviews/HD_02_V0_4_0_ACCEPTED_DECISIONS_RECORD_20261216.md` | 2026-12-16 | M1–M6 | Human acceptance transcription |
++| `docs/reviews/HD_02_O5_ACCEPTED_DECISIONS_RECORD_20261216.md` | 2026-12-16 | O5-N1–N6 | O5 Human acceptance transcription (design policy only) |
+ 
+-HD-02 is a direct Human decision input dated 2026-12-16. Its M1–M6 acceptance is a decision input, not a baseline Manifest change and not acceptance of this ADR.
++HD-02 and HD-02-O5 are direct Human decision inputs dated 2026-12-16. Their acceptance is decision input, not a baseline Manifest change and not acceptance of this ADR.
+ 
+ ## 17. Acceptance Requirements
+ 
+ - This ADR candidate must be explicitly accepted by governance; **currently Candidate, NOT ACCEPTED**.
+-- HD-02-M1..M6 acceptance is binding decision input, but does not itself accept this ADR or authorize implementation.
++- HD-02-M1..M6 and HD-02-O5-N1..N6 acceptance are binding decision inputs, but do not themselves accept this ADR or authorize implementation.
+ - 接受前不得进入 A1.2；接受不等于备份/恢复已实现或 E-10 已通过。
+ - 接受后仍需 A1-G1 独立实施审查与 A1 授权.
+-- The WAL_BACKUP_SPEC 1.1.0 successor must be accepted together with this ADR; neither candidate is effective alone.
++- The WAL_BACKUP_SPEC 1.2.0 successor must be accepted together with this ADR; neither candidate is effective alone.
+ 
+ ## 18. Revision History
+ 
+ | 版本 | 日期 | 说明 |
+ | --- | --- | --- |
++| 0.5.0-review-candidate | 2026-12-16 | integrates Human-accepted HD-02-O5 N1–N6 (Option B) into §8.2; companion WAL 1.2.0 candidate; preserves M1–M6. HD-03/HD-04 and implementation dependencies remain OPEN; O5 accepted as policy only. Not accepted. |
+ | 0.4.0-review-candidate | 2026-12-16 | integrates all six Human-accepted HD-02 M1–M6 decisions into normative clauses M1.1–M6.4; companion WAL 1.1.0 candidate; HD-03/HD-04 and implementation dependencies remain OPEN. Not accepted. |
+ | 0.3.1-review-candidate | 2026-12-16 | incorporated confirmed HD-02 requirement: pre-replacement validation, post-replacement failure/interruption boundary, original DB must remain recoverable and not permanently lost; mechanism decisions OPEN. Not accepted. |
+ | 0.3.0-review-candidate | 2026-12-16 | review candidate: sync A1 source refs to 0.4.5; mark restore-failure/rollback and restore-lock details OPEN; remove unsupported no-change guarantee. Not accepted. |
