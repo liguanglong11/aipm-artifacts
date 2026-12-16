@@ -1,0 +1,1458 @@
+diff --git a/docs/reviews/HD_02_ARCHITECTURE_STATE_MACHINE_20261216.md b/docs/reviews/HD_02_ARCHITECTURE_STATE_MACHINE_20261216.md
+index adfe999..dee6a83 100644
+--- a/docs/reviews/HD_02_ARCHITECTURE_STATE_MACHINE_20261216.md
++++ b/docs/reviews/HD_02_ARCHITECTURE_STATE_MACHINE_20261216.md
+@@ -4,6 +4,11 @@
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+ 
++**R2 correction:** this revision adds the WAL checkpoint/sidecar-retirement
++states and replaces “no record / IDLE → normal” with a positive bootstrapped
++control record. It supersedes the predecessor state-machine statements listed
++in `HD_02_R2_CORRECTION_SUMMARY_20261216.md`.
++
+ These are conceptual decision-support models. They do not choose HD-03 or
+ HD-04 and are not an implementation specification.
+ 
+@@ -14,9 +19,21 @@ HD-04 and are not an implementation specification.
+   documented filesystem operations (file flush before directory flush).
+ - A "validated" state requires the pre-replacement snapshot check and, after
+   replacement, the post-replacement integrity/content-and-audit checks.
+-- A missing, unreadable, inconsistent or partially written state record is
+-  **UNRESOLVED** → block service; never infer success from the database
+-  merely opening.
++- **Normal startup needs positive evidence.** A durable control ledger with a
++  bootstrap record must exist before any restore can start (the bootstrap is
++  created at restore-capability initialization). The latest record must be a
++  valid, contiguous, terminal clean state (`CLEAN_NEVER_RESTORED` or
++  `CLEAN_AFTER_RESTORE`) and its composite fingerprint must match.
++- A missing, unreadable, inconsistent or partially written record **after**
++  bootstrap is `UNRESOLVED` → block service. A missing bootstrap is also
++  block: never-started cannot be proved from absence. There is no
++  “no record / IDLE → normal startup” rule.
++- The state fingerprint is **main DB SHA-256 plus actual sidecar state**
++  (`-wal` presence/size/hash and `-shm` presence/identity metadata) and
++  expected sidecar-absence where applicable. Main-DB hash alone is
++  insufficient while WAL may exist. A logical fingerprint (head/schema/
++  rows/hashes/audit) is validation evidence after a safe open, not a
++  substitute for pre-open classification.
+ - Any state that could consume or overwrite the last preserved original
+   requires Human authority (HD-02-M4).
+ - "Service blocked" means no business connection, no port, no normal
+@@ -27,75 +44,118 @@ HD-04 and are not an implementation specification.
+ 
+ ```mermaid
+ stateDiagram-v2
+-    [*] --> IDLE
+-    IDLE --> INTENT: authorized restore starts; write durable intent
++    [*] --> CLEAN_NEVER_RESTORED: positive bootstrap record before any restore
++    CLEAN_NEVER_RESTORED --> INTENT: authorized restore starts; durable intent
+     INTENT --> ABORTED_PRE_REPLACE: restore snapshot validation fails
+-    INTENT --> PRESERVING: snapshot valid; create original backup via SQLite API
++    INTENT --> PRESERVING: snapshot valid; backup original via SQLite API
+     PRESERVING --> ABORTED_PRE_REPLACE: anchor copy/verify/flush fails
+     PRESERVING --> ORIGINAL_PRESERVED: anchor verified + file/dir flush
+-    ORIGINAL_PRESERVED --> REPLACING: write durable state; os.replace; fsync dir
++    ORIGINAL_PRESERVED --> WAL_CHECKPOINTING: record checkpoint intent; checkpoint original
++    WAL_CHECKPOINTING --> WAL_CHECKPOINTED: complete checkpoint + close + actual state recorded
++    WAL_CHECKPOINTING --> WAL_RETIREMENT_BLOCKED: checkpoint incomplete or state not provable
++    WAL_CHECKPOINTED --> SIDECAR_RETIRING: record retirement intent; quarantine or safe removal
++    SIDECAR_RETIRING --> SIDECARS_RETIRED: old sidecars proven absent or quarantined + dir flush
++    SIDECAR_RETIRING --> WAL_RETIREMENT_BLOCKED: sidecar handling fails or cannot be proven
++    WAL_RETIREMENT_BLOCKED --> ABORTED_PRE_REPLACE: authorized abort; no replacement
++    SIDECARS_RETIRED --> REPLACING: write durable state; os.replace; fsync dir
+     REPLACING --> REPLACED_UNVALIDATED: replacement returned and directory flushed
+     REPLACED_UNVALIDATED --> VALIDATED: post-replace checks pass
+     REPLACED_UNVALIDATED --> POST_REPLACE_FAILED: checks fail
+-    VALIDATED --> COMPLETED: normal Gate passes
++    VALIDATED --> CLEAN_AFTER_RESTORE: normal Gate passes
+     VALIDATED --> POST_REPLACE_FAILED: Gate fails
++    CLEAN_AFTER_RESTORE --> INTENT: later authorized restore (new generation)
+     POST_REPLACE_FAILED --> ROLLBACK_PENDING: Human approves a recovery path
+     ROLLBACK_PENDING --> ROLLED_BACK: fresh safety copy then restore anchor
+     ROLLBACK_PENDING --> FORWARD_FIX: Human chooses forward path
+     ABORTED_PRE_REPLACE --> [*]
+-    COMPLETED --> [*]
+-    ROLLED_BACK --> [*]
+-    FORWARD_FIX --> [*]
++    ROLLED_BACK --> CLEAN_AFTER_RESTORE: validation and Gate pass
++    FORWARD_FIX --> CLEAN_AFTER_RESTORE: approved forward validation passes
+ ```
+ 
+ Candidate A creates a **new** SQLite-consistent file from the current
+-original; the original DB itself remains at the DB path until the later
+-`os.replace`. The anchor is the recoverable pre-restore state.
++original. The anchor captures committed WAL content, but it does not itself
++retire the old `-wal`/`-shm` names. The old original remains at the DB path
++until the later `os.replace`; before that install, the old sidecars must be
++proven safe and retired.
+ 
+-The durable record uses states with enough fields to tell old from new
+-after a crash: restore id, state, canonical DB path, original snapshot
+-hash, restore snapshot hash, preservation-anchor path/hash, and validation
+-results. Exact schema is HD-04's concern.
++The durable record uses states with enough fields to classify a crash:
++restore id, state, canonical DB path, original snapshot hash, restore snapshot
++hash, preservation-anchor path/hash, main+sidecar state fingerprint,
++checkpoint result, sidecar-retirement evidence, and validation results. Exact
++schema is HD-04's concern.
+ 
+ ### Transition order (conceptual)
+ 
+ ```text
+-write INTENT / flush
++bootstrap positive clean record + fingerprint / flush
++  → write INTENT / flush
+   → validate restore snapshot (read-only)
+   → create + validate original backup to fresh temp / flush file
+-  → rename temp→anchor / flush directory / write ORIGINAL_PRESERVED state / flush
+-  → write REPLACING state / flush
++  → rename temp→anchor / flush directory / write ORIGINAL_PRESERVED / flush
++  → write WAL_CHECKPOINTING / flush
++  → full original wal_checkpoint(TRUNCATE) / verify result + close
++  → recompute actual main+sidecar fingerprint; write WAL_CHECKPOINTED / flush
++  → write SIDECAR_RETIRING / flush
++  → inspect actual -wal/-shm state; quarantine them out of canonical path / flush
++  → write SIDECARS_RETIRED only after canonical path proven clear / flush
++  → write REPLACING / flush
+   → os.replace(restore_snapshot, db) / flush directory
+   → validate DB / write VALIDATED or POST_REPLACE_FAILED / flush
+-  → normal Runtime Gate / COMPLETED
++  → normal Runtime Gate / CLEAN_AFTER_RESTORE
+ ```
+ 
+ Each `→` is a place where crash recovery must run. No sequence of these
+-steps is atomic as a group. The state record plus observed content hashes
+-determines recovery classification.
++steps is atomic as a group. The state record plus the composite state
++fingerprint determines recovery classification.
++
++### Sidecar-retirement invariants
++
++- After the original-backup anchor is verified and durable, run a full
++  checkpoint on the original while it is the only connection: use
++  `PRAGMA wal_checkpoint(TRUNCATE)` and require the documented success result
++  (`busy = 0`; all log frames checkpointed). Close the connection(s).
++- **Verify actual filesystem state after close.** Last-connection WAL
++  deletion is “usual” but SQLite documents that an unclean exit or
++  `SQLITE_FCNTL_PERSIST_WAL` may retain it. Do not assume.
++- Before installing the snapshot, every old `-wal`/`-shm` cannot remain at
++  the canonical path. Conservative default: quarantine them by rename to
++  unique restore-id evidence paths, then flush the directory. Deletion is
++  allowed only after completed checkpoint + no-connection proof that there
++  are no uncheckpointed frames and only under the retention decision.
++- If checkpoint or sidecar proof fails: `WAL_RETIREMENT_BLOCKED`; do not
++  replace; anchor stays.
++- Checkpointing relocates WAL frames into the main DB file, so the main-file
++  SHA-256 changes even though the logical database is the same. After a
++  complete checkpoint + close, record the actual new main+sidecar fingerprint.
++  A crash after the checkpoint but before that record leaves the prior state
++  and a non-matching fingerprint → **UNRESOLVED**: block and use the verified
++  anchor, never assume the mutated main is safe.
++- After `os.replace`, a `-wal`/`-shm` newly created by the installed DB is a
++  new lifecycle. It must never be confused with an old sidecar.
+ 
+ ## 3. Candidate B — quiescent exact-inode anchor
+ 
+ ```mermaid
+ stateDiagram-v2
+-    [*] --> IDLE
+-    IDLE --> INTENT: authorized restore starts; write durable intent
++    [*] --> CLEAN_NEVER_RESTORED: positive bootstrap record before any restore
++    CLEAN_NEVER_RESTORED --> INTENT: authorized restore starts; durable intent
+     INTENT --> ABORTED_PRE_REPLACE: restore snapshot validation fails
+-    INTENT --> WAL_DRAINED: stop/no connections; checkpoint complete; WAL empty
++    INTENT --> RESTORE_SNAPSHOT_VALIDATED: snapshot valid
++    RESTORE_SNAPSHOT_VALIDATED --> WAL_DRAINED: complete checkpoint; no connections; WAL empty
+     WAL_DRAINED --> ABORTED_PRE_REPLACE: WAL cannot be proven empty
+     WAL_DRAINED --> INODE_ANCHORED: hard-link or rename-aside original; flush
+     INODE_ANCHORED --> REPLACING: install restore snapshot; flush dir
+     REPLACING --> REPLACED_UNVALIDATED: replacement returned; dir flushed
+     REPLACED_UNVALIDATED --> VALIDATED: checks pass
+     REPLACED_UNVALIDATED --> POST_REPLACE_FAILED: checks fail
+-    VALIDATED --> COMPLETED: normal Gate passes
++    VALIDATED --> CLEAN_AFTER_RESTORE: normal Gate passes
++    CLEAN_AFTER_RESTORE --> INTENT: later authorized restore (new generation)
+     POST_REPLACE_FAILED --> ROLLBACK_PENDING: Human approves a recovery path
+     ROLLBACK_PENDING --> ROLLED_BACK: copy anchor to working file then restore
+     ROLLBACK_PENDING --> FORWARD_FIX: Human chooses forward path
+     ABORTED_PRE_REPLACE --> [*]
+-    COMPLETED --> [*]
+-    ROLLED_BACK --> [*]
+-    FORWARD_FIX --> [*]
++    ROLLED_BACK --> CLEAN_AFTER_RESTORE: validation and Gate pass
++    FORWARD_FIX --> CLEAN_AFTER_RESTORE: approved forward validation passes
+ ```
+ 
+ Candidate B's anchor is the **same original inode**. It is never opened
+@@ -103,44 +163,57 @@ as a live SQLite database path; if a validation read is needed, copy the
+ anchor to a separate working file first. Rename-aside has a crash window
+ where the DB path can be absent until the next rename; a hard-link variant
+ avoids the path gap but carries the multi-link/journal-name hazard.
++`WAL_DRAINED` includes proof that the old `-wal`/`-shm` are absent from the
++canonical path or quarantined — a checkpoint call alone is not enough.
+ 
+ ## 4. Shared startup decision (conceptual)
+ 
+ ```mermaid
+ flowchart TD
+-    A[Startup before opening DB for service] --> B{Durable restore record present?}
+-    B -- No --> N[Normal startup / normal Resolver & Gate path]
+-    B -- Yes --> C{Record well formed and readable?}
+-    C -- No --> U[UNRESOLVED: block service and preserve evidence]
+-    C -- Yes --> D{Observed DB matches recorded original or candidate hash?}
+-    D -- Neither --> U
+-    D -- Original / pre-replace state --> P[Block service; report pre-replace state; no automatic destructive action]
+-    D -- Candidate / post-replace state --> Q{Recorded post-validation result?}
+-    Q -- Validated, checks re-confirmed --> G[May proceed to normal Runtime Gate under authorisation]
+-    Q -- Failed or missing --> F[Block service; report POST_REPLACE_FAILED or UNRESOLVED; Human decides]
+-    P --> R{Human decision required for retry, rollback, or cleanup?}
+-    R -- Yes --> H[Human-approved recovery path only]
++    A[Startup before opening DB for service] --> B{Bootstrap record exists and validates?}
++    B -- No --> U[UNRESOLVED: block; preserve evidence]
++    B -- Yes --> C{Current record valid, contiguous and complete?}
++    C -- No --> U
++    C -- Yes --> D{Composite main+sidecar fingerprint matches expected state?}
++    D -- No --> U
++    D -- Yes --> E{Recorded state clean terminal?}
++    E -- No --> P[Block service; state-aware recovery path]
++    P --> H[Human-approved actions only for mutation or cleanup]
++    E -- Yes --> N[Normal Resolver / Runtime Gate path]
+ ```
+ 
+-If the state record says `COMPLETED` but the observed DB hash does not
+-match the recorded validated hash, that is **UNRESOLVED** (block). If the
+-record is missing but an original/candidate ambiguity exists, do not
+-start. The exact evaluator and evidence schema remain HD-04 and the
+-implementation design.
++- `CLEAN_NEVER_RESTORED` is a **positive bootstrap record**, created before
++  the first restore can start. It is not the absence of a file.
++- After bootstrap, missing/corrupt/partial records → `UNRESOLVED` → block.
++  Missing bootstrap also blocks; “never started” cannot be proved from
++  absence alone.
++- A main-DB hash match with an unexpected `-wal`/`-shm` is `UNRESOLVED`, not a
++  successful classification.
++- If the state record says a clean terminal state but the composite
++  fingerprint does not match, block.
++- A completed restore leaves `CLEAN_AFTER_RESTORE`; “clean” is never restored
++  by deleting the last record. The exact ledger format and bootstrap
++  mechanism are an HD-02-M3 decision.
+ 
+ ## 5. State interpretation table
+ 
+ | State | DB path normally holds | Original anchor | Startup action |
+ | --- | --- | --- | --- |
+-| IDLE / no record | Original | May not exist | Normal path |
+-| INTENT / PRESERVING / WAL_DRAINED / INODE_ANCHORED | Original (or temporarily absent in rename-aside) | Not proven durable yet, or already anchored | **Block**; no service; determine what happened |
+-| ORIGINAL_PRESERVED / pre-replace | Original | Verified durable anchor | Block; resume/abort only in authorised restore flow |
+-| REPLACING | Old or new depending on crash timing | Verified | Block; classify by recorded hashes |
+-| REPLACED_UNVALIDATED | New candidate | Verified | Block; validate read-only or report unresolved |
+-| VALIDATED / COMPLETED | New candidate | Verified | Only normal Gate path may open service |
+-| POST_REPLACE_FAILED | New candidate may be bad | Verified | **Block**; preserve evidence; Human decision |
+-| UNRESOLVED | Unknown | Verify existence; never delete | **Block**; Human review |
+-| ROLLBACK_PENDING / ROLLED_BACK | Restored original or quarantined candidate | Preserve previous anchor; no overwrite | Only Human-approved path |
++| `CLEAN_NEVER_RESTORED` (bootstrap) | Original | Not yet required | Normal path after fingerprint validation |
++| Missing/invalid bootstrap or record | Unknown / original | May or may not exist | **UNRESOLVED — block** |
++| `INTENT` / `PRESERVING` / `RESTORE_SNAPSHOT_VALIDATED` | Original | Not proven durable yet | **Block**; no service; determine what happened |
++| `ORIGINAL_PRESERVED` | Original (+ possible WAL) | Verified durable anchor | **Block**; continue only in authorized restore flow |
++| `WAL_CHECKPOINTING` | Original; checkpoint may be partially applied | Verified | **Block**; unresolved unless result + new fingerprint verify |
++| `WAL_CHECKPOINTED` | Original main after complete checkpoint; sidecars may remain | Verified | **Block** until retire path recorded |
++| `SIDECAR_RETIRING` | Old sidecar may be partially moved/quarantined | Verified | **Block**; inspect actual files; never install on ambiguity |
++| `SIDECARS_RETIRED` | Old sidecars gone from canonical path | Verified | **Block** until install path allowed |
++| `WAL_RETIREMENT_BLOCKED` | Original; sidecar state uncertain | Verified | **Block**; no replacement; Human decision |
++| `REPLACING` | Old or new depending on crash timing | Verified | **Block**; classify by composite fingerprint |
++| `REPLACED_UNVALIDATED` | New candidate | Verified | **Block**; validate read-only or report unresolved |
++| `VALIDATED` / `CLEAN_AFTER_RESTORE` | New candidate | Verified | Only normal Gate path may open service |
++| `POST_REPLACE_FAILED` | New candidate may be bad | Verified | **Block**; preserve evidence; Human decision |
++| `UNRESOLVED` | Unknown | Verify existence; never delete | **Block**; Human review |
++| `ROLLBACK_PENDING` / `ROLLED_BACK` | Restored original or quarantined candidate | Preserve previous anchor; no overwrite | Only Human-approved path |
+ 
+ ## 6. Transition crash points
+ 
+@@ -151,9 +224,10 @@ Both candidates must assume a crash can occur:
+ 2. after the file operation but before the next durable state record;
+ 3. during the file operation itself;
+ 4. after a validation begins but before its result is recorded;
+-5. after a successful validation but before the terminal state becomes
++5. during checkpoint, connection close, or sidecar quarantine/removal;
++6. after a successful validation but before the terminal state becomes
+    durable; and
+-6. during cleanup or a later rollback.
++7. during cleanup or a later rollback.
+ 
+ The only correct response to an unresolvable state is to block service and
+ preserve evidence. This is an engineering conclusion from the
+diff --git a/docs/reviews/HD_02_CANDIDATE_COMPARISON_20261216.md b/docs/reviews/HD_02_CANDIDATE_COMPARISON_20261216.md
+index fc773fa..51271d2 100644
+--- a/docs/reviews/HD_02_CANDIDATE_COMPARISON_20261216.md
++++ b/docs/reviews/HD_02_CANDIDATE_COMPARISON_20261216.md
+@@ -10,29 +10,49 @@ Neither candidate decides HD-03 or HD-04.
+ 
+ Source tags refer to `HD_02_RESEARCH_SOURCE_REFERENCES_20261216.md`.
+ 
++**R2 common state-record rule.** Both candidates require a durable positive
++initialization/clean state created before any restore can start. After that
++initialization there is no “no record → normal” path: missing, corrupt, partial
++or ambiguous record is UNRESOLVED and blocks. A main-DB hash alone is not a
++sufficient classifier while WAL/SHM may exist; use the composite main+sides
++fingerprint in the report §2.4. This applies to both candidates.
++
+ ## 1. Candidates
+ 
+ ### Candidate A — Verified pre-restore SQLite snapshot anchor
+ 
+ **Architecture.** Before replacing the DB, create a separate consistent
+ SQLite backup of the *current original* through the SQLite Backup API;
+-validate it, flush it to durable storage, record its hash and state, and
+-only then install the restore snapshot. The verified backup is the primary
+-preservation anchor. A durable operation record is written before every
+-destructive step.
++validate it, flush it to durable storage, record its hash and state. Then
++checkpoint the original, close connections, verify whether old WAL/SHM
++remain, retire/quarantine them from the canonical path, and only then install
++the restore snapshot. The verified backup is the primary preservation
++anchor. A durable operation record is written before every destructive step.
+ 
+ **State transitions.**
+-`IDLE → INTENT → RESTORE_SNAPSHOT_VALIDATED → ORIGINAL_PRESERVED →
+-REPLACING → REPLACED_UNVALIDATED → VALIDATED → COMPLETED`, with
++`CLEAN_NEVER_RESTORED → INTENT → RESTORE_SNAPSHOT_VALIDATED →
++ORIGINAL_PRESERVED → WAL_CHECKPOINTING → WAL_CHECKPOINTED →
++SIDECAR_RETIRING → SIDECARS_RETIRED → REPLACING → REPLACED_UNVALIDATED →
++VALIDATED → CLEAN_AFTER_RESTORE`, with `WAL_RETIREMENT_BLOCKED`,
+ `ABORTED_PRE_REPLACE`, `POST_REPLACE_FAILED`, and `UNRESOLVED` branches.
+-`UNRESOLVED` and non-terminal states block service.
++`UNRESOLVED`, non-terminal and blocked states block service.
++`CLEAN_NEVER_RESTORED` must be a positive durable bootstrap record, not the
++absence of a file. A complete checkpoint changes the main file's SHA-256;
++record the actual post-checkpoint main+sidecar fingerprint before proceeding.
++A crash after checkpoint but before that record is UNRESOLVED; block.
+ 
+ **SQLite consistency.** The completed destination is a
+ SQLite-consistent snapshot as of copying commencement (S1). Opening the
+ source in WAL mode and using the backup API reads the WAL through SQLite,
+-so no raw WAL/SHM copy is required. The backup is validated using the
+-accepted check set. It is a logical database snapshot, not byte-identical
+-to the original file.
++so no raw WAL/SHM copy is required for the anchor. The anchor alone does not
++retire the old sidecar names. After it is durable, a complete original
++checkpoint (`PRAGMA wal_checkpoint(TRUNCATE)`, result not busy and all
++frames checkpointed) and actual post-close `-wal`/`-shm` verification are
++required; any stale sidecar must be quarantined/retired before the new DB is
++installed. A complete checkpoint changes the main file's SHA-256 even though
++the logical database is unchanged; recompute and record the post-checkpoint
++composite fingerprint. The backup is validated using the accepted check set. It is a
++logical database snapshot, not byte-identical to the original file.
+ 
+ **Filesystem assumptions.** New file can be created in the same directory
+ or same filesystem; file flush plus directory flush are performed; state
+@@ -44,10 +64,12 @@ drive cache; F_FULLFSYNC is the stronger documented primitive (S11, S12).
+ **Recovery guarantee.** If the original-backup file was completely written,
+ validated, and directory-entry-flushed before replacement, the original
+ logical state remains recoverable after a post-replacement failure,
+-crash, or interruption. It is not recoverable from the anchor if the
+-anchor creation itself was not confirmed durable; the design must block
+-and never replace in that case. It does not guarantee byte-exact original
+-file identity or deleted-page forensic content (M1 decides).
++crash, or interruption, provided the old WAL/SHM retirement step was
++completed and the new database cannot associate old sidecars. It is not
++recoverable from the anchor if the anchor creation itself was not confirmed
++durable; the design must block and never replace in that case. It does not
++guarantee byte-exact original file identity or deleted-page forensic content
++(M1 decides).
+ 
+ **Operational complexity.** Moderate: a full database copy plus
+ validation and state record; time/space approximately proportional to DB
+@@ -56,16 +78,21 @@ size; no hard-link/rename assumptions; benefits from SQLite's own API.
+ **Failure modes / residual risks.** Disk-full or I/O failure while creating
+ the anchor; source DB malformed so backup cannot complete; crash during
+ copy before state is durable; fsync/hardware lies; operator deletes last
+-anchor; state marker damaged; SQLite bug. Fail closed; original remains
+-at the DB path if no replacement occurred. Need independent crash tests.
++anchor; state marker damaged, lost, corrupt or absent after bootstrap;
++incomplete WAL checkpoint or residual stale sidecar; main-hash match with
++unexpected WAL/SHM; SQLite bug. A missing record is not normal. Fail closed;
++original remains at the DB path if no replacement occurred. Need independent
++crash tests.
+ 
+ **Required tests/evidence (not executed):** pre-replacement validation
+ rejects a bad snapshot with no DB change; anchor integrity and checks
+-match; crash at every transition before and after replacement; disk-full
+-during anchor creation; restart classification old/new/unknown; no
+-service from non-terminal states; post-replace failure blocks service
+-and retains original; authority prevents unapproved rollback; clean
+-retention/deletion; macOS/APFS F_FULLFSYNC behavior.
++match; checkpoint result and actual old-sidecar state; crash during
++checkpoint, sidecar quarantine/removal, and every later transition;
++no old `-wal`/`-shm` beside the new DB; composite fingerprint classification;
++bootstrap/clean-record existence and missing/corrupt-record blocking;
++restart classification old/new/unknown; no service from non-terminal states;
++post-replace failure blocks service and retains original; authority prevents
++unapproved rollback; clean retention/deletion; macOS/APFS F_FULLFSYNC behavior.
+ 
+ **Compatibility.** Uses `ResolvedDatabase` and the same `lock_path`
+ object (ADR-064 D05/D16), same-directory local files and parent-directory
+@@ -80,17 +107,20 @@ not authorised here.
+ **Architecture.** After stopping all collaboration and proving a clean,
+ complete WAL checkpoint with empty/absent WAL, preserve the exact original
+ DB inode by either a same-filesystem hard link or a rename-aside to an
+-anchor, then install the restore snapshot. Never open the anchor path as a
+-live SQLite DB; if needed, copy it to a working file first. State record
+-and flush ordering are still required.
++anchor, then install the restore snapshot. `WAL_DRAINED` also requires the
++old sidecars be absent from the canonical path or quarantined; mere
++checkpoint completion does not prevent stale-name association. Never open
++the anchor path as a live SQLite DB; if needed, copy it to a working file
++first. State record and flush ordering are still required.
+ 
+ **State transitions.**
+-`IDLE → INTENT → RESTORE_SNAPSHOT_VALIDATED → WAL_DRAINED →
++`CLEAN_NEVER_RESTORED → INTENT → RESTORE_SNAPSHOT_VALIDATED → WAL_DRAINED →
+ INODE_ANCHORED → REPLACING → REPLACED_UNVALIDATED → VALIDATED →
+-COMPLETED`, with `ABORTED_PRE_REPLACE`, `POST_REPLACE_FAILED`, and
++`CLEAN_AFTER_RESTORE`, with `ABORTED_PRE_REPLACE`, `POST_REPLACE_FAILED`, and
+ `UNRESOLVED` branches. A rename-aside variant has an extra window between
+ renaming the original and installing the snapshot; a hard-link variant
+-avoids that gap but adds inode-alias hazards.
++avoids that gap but adds inode-alias hazards. `WAL_DRAINED` includes actual
++sidecar retirement/proof, not just a checkpoint call.
+ 
+ **SQLite consistency.** Preserves exact main-DB bytes only after WAL has
+ been fully drained. WAL is persistent state and must not be separated
+@@ -151,6 +181,8 @@ portable primary mechanism.
+ | Portability | Higher: normal files, SQLite API | Lower: same-FS rename/hard-link, WAL-drain precondition |
+ | Implementation complexity | Moderate | Lower data movement / higher edge case complexity |
+ | WAL correctness risk | Lower (SQLite API deals with WAL) | Higher (must prove checkpoint and empty WAL) |
++| Old sidecar retirement | explicit checkpoint → actual sidecar check → quarantine/remove → only then install | must be proven drained; same hazard plus link/rename edges |
++| Startup state proof | positive bootstrap/clean record; absent record is UNRESOLVED | same common record invariant |
+ | Failure modes | copy/disk/fsync, state corruption | WAL, link, alias, FS feature, journal-name issues |
+ | Recovery meaningfulness | Restores logical original state and audit tables | Restores exact original file at checkpoint state |
+ | Evidence value | Strong SQLite consistency + hash/audit evidence | Strong byte/forensic evidence, but WAL caveat |
+diff --git a/docs/reviews/HD_02_CRASH_POINT_AND_FAILURE_MODE_MATRIX_20261216.md b/docs/reviews/HD_02_CRASH_POINT_AND_FAILURE_MODE_MATRIX_20261216.md
+index 2b7c2f8..b35e2f5 100644
+--- a/docs/reviews/HD_02_CRASH_POINT_AND_FAILURE_MODE_MATRIX_20261216.md
++++ b/docs/reviews/HD_02_CRASH_POINT_AND_FAILURE_MODE_MATRIX_20261216.md
+@@ -4,74 +4,106 @@
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+ 
++**R2 correction:** adds positive bootstrap/no-record classification and
++Candidate A WAL checkpoint/sidecar-retirement crash rows. It supersedes the
++predecessor A-01 row and its “no record → ordinary startup path” wording.
++
+ Conceptual state-machine analysis for the two candidate designs. Exact test
+ node IDs and evidence schema are not assigned here (HD-04 remains OPEN).
+ All crash scenarios below are unexecuted.
+ 
+ ## 1. Common startup classification
+ 
+-The state record and recorded hashes must be readable **before** normal
+-startup opens the DB. Outcome classes:
++Startup runs before any normal SQLite open. Normal service may proceed only
++when a durable control ledger has (a) a valid bootstrap record created before
++any restore could start, (b) a valid contiguous current record whose state
++is a clean terminal state, and (c) a matching composite main-DB + sidecar
++fingerprint. Outcome classes:
+ 
+-- **COMPLETED** — terminal successful state recorded, post-replacement
+-  checks passed, and current DB matches the recorded validated hash.
+-  Normal startup Gate may be attempted.
++- **CLEAN_NEVER_RESTORED** — positive bootstrap record is valid; no restore
++  has started. After fingerprint match, normal Gate may be attempted.
++- **CLEAN_AFTER_RESTORE** — terminal record says the last restore validated
++  and the Gate passed; its fingerprint must match. Normal Gate may be attempted.
+ - **FAILED** — an explicit pre- or post-replacement failure is recorded.
+   Service remains blocked; no automatic destructive action.
+-- **UNRESOLVED** — state is partial, missing, corrupt, not a known state,
+-  or current file matches neither recorded original nor candidate hash.
+-  Service blocked; Human review.
+-- **PRE-REPLACE** — state proves replacement did not happen and original
+-  is still at the DB path. Service remains in the restore workflow; no
+-  replacement is assumed.
+-
+-Service is never opened merely because the file “looks like a database”.
++- **UNRESOLVED** — bootstrap, ledger or state record is missing, unreadable,
++  corrupt, partial or non-contiguous; an invalid/unknown state; a fingerprint
++  mismatch (including a hash match with unexpected `-wal`/`-shm`); or current
++  state matches neither recorded original nor candidate. **Block; Human review.**
++- **PRE-REPLACE** — state proves replacement did not happen. Service remains
++  in the restore workflow; no replacement is assumed.
++
++**No record never means normal by itself after restore capability exists.**
++Never-started is acceptable only by a positive bootstrap record, not by
++absence. If a record or bootstrap is missing and a prior restore may have
++occurred, the result is UNRESOLVED. Service is never opened merely because
++the file “looks like a database”.
++
++The classification fingerprint is the exact canonical main-DB SHA-256 plus
++actual sidecar state (`-wal` presence/size/hash; `-shm` presence/identity
++metadata) as recorded for that state. **Main-DB hash alone is insufficient
++while WAL may exist.** A checkpoint changes the main-file SHA-256; after it,
++record the actual post-checkpoint fingerprint before advancing state. A crash
++before that record is UNRESOLVED, not success.
+ 
+ ## 2. Candidate A — verified SQLite backup anchor
+ 
+ | ID | Crash / failure point | Durable state just before or at crash | What may exist after restart | Classification / startup action |
+ | --- | --- | --- | --- | --- |
+-| A-01 | Before any durable intent record | none | Old DB unchanged | No restore record → ordinary startup path; no state mutation occurred. |
+-| A-02 | During/after INTENT before restore-snapshot validation | `INTENT` | Old DB; no proven anchor | **BLOCK**—pre-replace. Revalidate read-only; never replace. |
+-| A-03 | During restore-snapshot pre-validation (read-only failure or crash) | `INTENT` | Old DB; no changes | **ABORTED_PRE_REPLACE** on explicit failure; after crash `UNRESOLVED` until rechecked. |
+-| A-04 | During creation of original backup (including disk full) | `PRESERVING` | Old DB is intact; partial temp may exist | **BLOCK**—original still at DB path; discard/ignore unverified temp; no replace. |
+-| A-05 | After backup file flush/validation but before durable `ORIGINAL_PRESERVED` record | `PRESERVING` | Old DB; possible unrecorded anchor file | **UNRESOLVED**—do not rely on unrecorded anchor; old DB still intact. |
+-| A-06 | After `ORIGINAL_PRESERVED` record, before durable `REPLACING` record | `ORIGINAL_PRESERVED` | Old DB; verified anchor | **BLOCK**—pre-replace; resume/abort through authorised restore flow. |
+-| A-07 | After `REPLACING` record but before/during `os.replace` | `REPLACING` | DB may match old original hash or new candidate hash; anchor exists | Hash-match old → pre-replace; hash-match new → post-replace unvalidated; neither → **UNRESOLVED**; block service. |
+-| A-08 | After successful `os.replace` + directory flush, before post-replace validation | `REPLACING` or `REPLACED_UNVALIDATED` | New candidate; verified anchor | **BLOCK**; read-only revalidation; never start service from this state. |
+-| A-09 | During post-replacement validation | `REPLACED_UNVALIDATED` | New candidate; anchor | **BLOCK**; revalidate; if result is pass, record VALIDATED; failure → POST_REPLACE_FAILED. |
+-| A-10 | After validation pass but before durable VALIDATED record | `REPLACED_UNVALIDATED` | New candidate; anchor | **UNRESOLVED**—repeat read-only checks; do not assume success. |
+-| A-11 | Post-replacement check fails (including fsync error) | `REPLACED_UNVALIDATED` → `POST_REPLACE_FAILED` | Candidate may be bad; original anchor remains | **FAILED**—stop, no service, preserve evidence; Human decides rollback/forward. |
+-| A-12 | After VALIDATED but before normal Gate/COMPLETED | `VALIDATED` | New candidate; anchor | Re-run required Gate; block on mismatch; no destructive action. |
+-| A-13 | During Human-approved rollback after POST_REPLACE_FAILED | `ROLLBACK_PENDING` | Old anchor; candidate evidence | Must first preserve current failed state; crash → `UNRESOLVED`; never overwrite last anchor. |
+-| A-14 | During cleanup/retention of old anchor | terminal plus cleanup record | Possibly extra/deleted copy | Do not delete the last anchor; crash leaves extra evidence; block until verified. |
++| A-00 | Bootstrap record missing/corrupt, or capability enabled with no proof | unknown; no valid bootstrap | Old DB may be any state | **UNRESOLVED** — cannot prove never-started; block; no automatic bootstrap. |
++| A-01 | After valid bootstrap, before any restore intent | `CLEAN_NEVER_RESTORED` | Old DB + matching clean fingerprint | Normal startup Gate may proceed after fingerprint recheck. |
++| A-02 | After INTENT, before/during restore-snapshot validation | `INTENT` | Old DB; no mutation by validation | **BLOCK**—pre-replace. Revalidate read-only in authorized flow. |
++| A-03 | Restore-snapshot validation explicitly fails | `INTENT` → `ABORTED_PRE_REPLACE` | Old DB unchanged | No replace; block; Human/operator may decide next authorized step. |
++| A-04 | During original-anchor creation, including disk full | `PRESERVING` | Old DB intact; partial temp may exist | **BLOCK**—anchor not proven; no replace; retain diagnostic temp. |
++| A-05 | After anchor write/validation but before durable `ORIGINAL_PRESERVED` record | `PRESERVING` | Old DB; possible unrecorded anchor file | **UNRESOLVED**—do not rely on unrecorded anchor; old DB still intact. |
++| A-06 | After `ORIGINAL_PRESERVED`, before `WAL_CHECKPOINTING` record | `ORIGINAL_PRESERVED` | Original + possibly WAL; verified anchor | **BLOCK**—pre-replace; continue only through authorized flow. |
++| A-07 | During/after WAL checkpoint intent, before checkpoint result is durable | `WAL_CHECKPOINTING` | Main may be unchanged or checkpointed; WAL state may differ | **UNRESOLVED/BLOCK** — do not install; use verified anchor; revalidate only under state-aware procedure. |
++| A-08 | Checkpoint reports failure/busy, or actual sidecars not provable | `WAL_CHECKPOINTING` → `WAL_RETIREMENT_BLOCKED` | Original; possibly WAL remaining | **BLOCK** — no replacement; anchor remains; Human decision. |
++| A-09 | Checkpoint succeeds and connection closes, before new fingerprint/`WAL_CHECKPOINTED` record | `WAL_CHECKPOINTING` | Main SHA-256 changed by checkpoint; WAL may be deleted, empty, or retained | **UNRESOLVED**—do not assume old hash still applies. Block; use anchor and state-aware verification. |
++| A-10 | After `WAL_CHECKPOINTED` record, before `SIDECAR_RETIRING` | `WAL_CHECKPOINTED` | Original checkpointed main; old sidecars may remain | **BLOCK** until sidecar path is retired. |
++| A-11 | Crash during sidecar quarantine/removal | `SIDECAR_RETIRING` | Any mix: old `-wal`/`-shm` present, absent, partially moved, quarantined | **UNRESOLVED/BLOCK** — inspect by recorded state/fingerprint; never install; use anchor; never blindly delete. |
++| A-12 | After sidecars retired, before durable `SIDECARS_RETIRED` record | `SIDECAR_RETIRING` | Old sidecar(s) may be gone/quarantined but transition not recorded | **UNRESOLVED** until actual state and record reconcile; block service. |
++| A-13 | After `SIDECARS_RETIRED`, before/during `os.replace` | `REPLACING` | Canonical old main or new candidate; anchor/evidence exist | Composite fingerprint: old main (no old sidecars) → pre-replace; new main → unvalidated; unexpected sidecar/neither → **UNRESOLVED**. Block service. |
++| A-14 | After replacement + directory flush, before post-replace validation | `REPLACING` or `REPLACED_UNVALIDATED` | New candidate; verified anchor | **BLOCK**; read-only revalidation; never start service from this state. |
++| A-15 | During post-replacement validation | `REPLACED_UNVALIDATED` | New candidate; anchor | **BLOCK**; revalidate; pass → VALIDATED; fail → POST_REPLACE_FAILED. |
++| A-16 | Validation passes, before durable VALIDATED record | `REPLACED_UNVALIDATED` | New candidate; anchor | **UNRESOLVED** — repeat read-only checks; do not assume success. |
++| A-17 | Post-replacement check fails (including fsync error) | `REPLACED_UNVALIDATED` → `POST_REPLACE_FAILED` | Candidate may be bad; original anchor remains | **FAILED** — stop, no service, preserve evidence; Human decides rollback/forward. |
++| A-18 | After VALIDATED, before normal Gate / CLEAN_AFTER_RESTORE | `VALIDATED` | New candidate; anchor | Re-run required Gate; block on mismatch; no destructive action. |
++| A-19 | During Human-approved rollback after POST_REPLACE_FAILED | `ROLLBACK_PENDING` | Old anchor; failed candidate evidence | Must first preserve current failed state; crash → UNRESOLVED; never overwrite last anchor. |
++| A-20 | During cleanup/retention of old anchor or terminal record | terminal plus cleanup record | Possibly extra/deleted copy | Do not delete the last anchor or last valid terminal record; crash leaves extra evidence; block until verified. |
+ 
+ ### Additional failure-mode rows (Candidate A)
+ 
+ | Failure mode | Effect without design control | Required control |
+ | --- | --- | --- |
+-| Disk full while creating anchor | Temp incomplete; original still at DB path | No replace; explicit fail; retain diagnostic temp; never downgrade to file copy. |
++| Bootstrap/current record lost or corrupt after bootstrap | Cannot tell never-started from missing state | UNRESOLVED and block; positive bootstrap proof required; do not automatically recreate. |
++| Main-DB hash alone matches, but unexpected sidecars exist | Old WAL could be associated with new DB | Composite fingerprint includes actual sidecar state; block on unexpected old `-wal`/`-shm`. |
++| Checkpoint incomplete/busy | WAL may hold uncheckpointed committed frames | Do not replace; `WAL_RETIREMENT_BLOCKED`; anchor remains. |
++| Last close did not delete WAL/SHM | Old sidecars would sit at canonical names | Inspect actual state; quarantine/reliably retire before install; no assumption. |
++| Crash after checkpoint changes main hash but before new fingerprint record | Old hash no longer matches and new identity is unrecorded | UNRESOLVED; block; anchor is complete; no auto guess. |
++| Disk full while creating anchor | Temp incomplete; original at DB path | No replace; explicit fail; retain diagnostic temp; never downgrade to file copy. |
+ | fsync/OS returns success but storage does not persist | Restart sees missing/partial anchor | Use documented platform sync (macOS F_FULLFSYNC where applicable); crash test; otherwise no absolute guarantee. |
+ | Anchor deleted/overwritten after success | Only remaining DB is candidate; original lost | Retain last anchor; restrict write/delete; no cleanup without explicit authority and verified newer copy. |
+-| State record corrupt / missing | Unknown restore phase | Treat as UNRESOLVED; block; use read-only file hashes and external evidence only to investigate. |
+ | Original DB corrupt so backup fails | Cannot create anchor | Do not replace; original stays; operator decides alternative recovery. |
+-| Concurrent external writer | Anchor snapshot may be stale/incorrect | HD-03/HD-02 interface; exclusive locks and no active connections; fail closed on identity change. |
++| Concurrent external writer | Anchor snapshot may be stale/incorrect | HD-03/HD-02 interface; exclusive locks and no other connection; fail closed on identity change. |
+ | Old anchor path accidentally chosen as output of future operation | Could overwrite sole recovery copy | Separate immutable anchor names; guard; explicit no-overwrite; verify path identity using ADR-064 contract. |
+ 
+ ## 3. Candidate B — quiescent exact-inode anchor
+ 
+-Candidate B has the same state categories, with an additional WAL-drain
+-gate and two rename/link variants.
++Candidate B shares the bootstrap/no-record and composite-fingerprint rules.
++`WAL_DRAINED` includes proof that old sidecars are empty/absent (or quarantined)
++before the inode anchor operation; a non-empty WAL is never acceptable.
+ 
+ | ID | Crash / failure point | State / evidence | Classification / action |
+ | --- | --- | --- | --- |
+-| B-01 | Before INTENT | no mutation | ordinary path. |
+-| B-02 | During WAL checkpoint / close | old DB path; WAL maybe retained | **BLOCK**—do not anchor or replace until WAL drained and proved empty. |
++| B-00 | Bootstrap/current record missing/corrupt after capability enabled | unknown | **UNRESOLVED** — block; cannot prove never-started. |
++| B-01 | After valid bootstrap before INTENT | `CLEAN_NEVER_RESTORED` | Normal Gate after fingerprint recheck. |
++| B-02 | During WAL checkpoint/close or sidecar handling | old DB path; WAL maybe retained | **BLOCK**—do not anchor or replace until WAL drained and sidecars retired/proved absent. |
+ | B-03 | After WAL drained, before anchor operation | original path, no WAL | **BLOCK** pre-replace; can re-verify and proceed in authorised flow. |
+ | B-04 | During hard-link operation or rename-aside | original may be at anchor; DB path may be missing | **UNRESOLVED/BLOCK**; do not delete anchor; recover only from anchor with Human-approved protocol. |
+ | B-05 | After anchor completed, before replacement | both original anchor and DB (hard-link) or DB missing (rename-aside) | **BLOCK**; exact original is in anchor; verify and continue only through an authorised state. |
+-| B-06 | During replacement | DB may be old/new depending on name operation; anchor exists | Classify by hashes; unknown → **UNRESOLVED**; block. |
+-| B-07 | After replacement, before post-validation | new candidate; anchor old | **BLOCK**; same as A-08 through A-13. |
++| B-06 | During replacement | DB may be old/new depending on name operation; anchor exists | Classify by composite fingerprint; unexpected sidecar / unknown → **UNRESOLVED**; block. |
++| B-07 | After replacement, before post-validation | new candidate; anchor old | **BLOCK**; same as A-14 through A-19. |
+ | B-08 | Crash after `rename(original, anchor)` before `rename(snapshot, db)` | DB path absent; anchor original | **BLOCK**; original is recoverable; startup must never assume missing DB means fresh init. |
+ | B-09 | Hard-link anchor is opened as a normal SQLite DB after a crash | alternate link name may change journal lookup | **Prohibited** by design; opening the anchor directly is a failure; use a copy for validation. |
+ | B-10 | WAL remained non-empty, but only main DB was linked | committed transactions may be absent from anchor | Candidate B precondition failed; do not treat anchor as sufficient; block. |
+@@ -90,13 +122,22 @@ gate and two rename/link variants.
+ 
+ | Failure category | Candidate A | Candidate B |
+ | --- | --- | --- |
+-| Missing/corrupt state file | Treat UNRESOLVED and block | Same |
+-| Unknown DB content | Hash-mismatch → block | Same |
++| Bootstrap/state record missing or corrupt | UNRESOLVED and block; absence is not proof | same common invariant |
++| Unexpected/stale WAL or SHM | Block; composite fingerprint failed; never install | Block; WAL drain precondition failed |
++| Unknown DB content | Fingerprint mismatch → block | same |
+ | Disk full | Anchor cannot complete → no replace | Anchor negligible but checkpoint needs space; fail |
+ | External writer | Lock/no-connection precondition, identity checks | Same; WAL drain adds risk |
+ | Storage lies about fsync | unavoidable residual; use F_FULLFSYNC/macOS, test | same |
+ | Deletion of last anchor | retain/permission/Human cleanup policy | same |
+ | Failed rollback | block and retain previous anchors; never auto-chain destructive retries | same |
+ 
++**R2 supersession:** the predecessor A-01 “No restore record → ordinary
++startup path; no state mutation occurred” does not apply after restore
++capability is enabled. A valid positive `CLEAN_NEVER_RESTORED` bootstrap
++record is required; absence is UNRESOLVED. All prior “state hash” references
++are interpreted as the composite main+sidecar fingerprint defined above,
++unless a state is explicitly post-sidecar-retirement and the record says
++sidecars must be absent.
++
+ No row in this matrix is an executed test. They are required future
+ test cases.
+diff --git a/docs/reviews/HD_02_M1_M6_DECISION_TABLE_20261216.md b/docs/reviews/HD_02_M1_M6_DECISION_TABLE_20261216.md
+index 3d19775..905e417 100644
+--- a/docs/reviews/HD_02_M1_M6_DECISION_TABLE_20261216.md
++++ b/docs/reviews/HD_02_M1_M6_DECISION_TABLE_20261216.md
+@@ -4,6 +4,12 @@
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+ 
++**R2 focused correction:** M2 and M3 now include the WAL/SHM retirement
++decision and the positive bootstrap / composite-fingerprint state invariant.
++These are sub-decisions inside the same HD-02 top-level items, not a new
++decision ID. All top-level choices remain Human decisions. See
++`HD_02_R2_CORRECTION_SUMMARY_20261216.md`.
++
+ This table maps the technical research to the open HD-02 mechanism decisions.
+ The HD-02 **requirement itself is confirmed**; all rows below remain
+ **Human decisions**, not accepted choices.
+@@ -16,19 +22,30 @@ authorization is granted.
+ 
+ | Item | Technically recommended direction | Alternatives / tradeoff | Actual Human decision required | Blocks ADR-059 acceptance? | Blocks A1.2 admission? |
+ | --- | --- | --- | --- | --- | --- |
+-| **HD-02-M1** Preservation scope | **Verified logical SQLite state** of the pre-restore original: all committed DB content as seen through WAL, schema/indexes/data/audit chain, plus identity and integrity evidence. A SQLite backup snapshot is the primary artifact. Record that it is not byte-identical. | A: byte-exact original main-DB inode and raw metadata (Candidate B; needs WAL drain and FS support). B: raw DB+WAL+SHM copy (not recommended; multi-file/ WAL safety). C: logical snapshot only (recommended). | Decide whether “original database” means **recoverable logical state** or also byte-exact original-file/forensic state; decide whether an optional exact-inode anchor is required. | **Yes — this defines what preserved means.** | **Yes** via the ADR-059 acceptance prerequisite. |
+-| **HD-02-M2** Durable creation and verification | **Candidate A:** create a fresh pre-restore original snapshot via SQLite Backup API; close/flush; verify with `integrity_check`, `foreign_key_check`, head, table set, row counts, per-table hashes, audit chain; flush file + parent directory; record SHA-256/identity. Fail before replacement if it cannot be proved durable. On macOS plan for F_FULLFSYNC. | Use VACUUM INTO (logical; removes deleted content; interrupted output may be corrupt). Raw copy (requires proven checkpoint; less safe). Candidate B exact-inode anchor (cheap; FS/ WAL caveats). | Choose the preservation artifact and verification/durability standard; decide whether fsync + directory fsync is enough or macOS F_FULLFSYNC is mandatory; decide fail-closed behavior. | **Yes.** | **Yes.** |
+-| **HD-02-M3** Crash / interruption state machine | Durable intent/state record written before each destructive step; states INTENT → PRESERVED → REPLACING → REPLACED_UNVALIDATED → VALIDATED → COMPLETED, with ABORTED/PRE and POST_REPLACE_FAILED/UNRESOLVED. On startup, read the record **before** opening normal DB; compare recorded hashes to actual old/new; unknown/missing/partial → **block**. No reliance on multi-file atomicity. | Block on any marker regardless of content (simple, less automatic); use rename-swap/exchange where available (platform-specific, still multi-file problem); automatic brute retry (rejected). | Choose the state names/guarantees and startup decision authority; confirm that any ambiguous state blocks service; decide what if any automatic resume of read-only validation is permitted. | **Yes — restart behavior is part of the design.** | **Yes.** |
++| **HD-02-M1** Preservation scope | **Verified logical SQLite state** of the pre-restore original: all committed DB content as seen through WAL, schema/indexes/data/audit chain, plus identity and integrity evidence. WAL is persistent state; `-shm` is transient, not a durable data copy. A SQLite backup snapshot is the primary artifact. Record that it is not byte-identical. | A: byte-exact original main-DB inode and raw metadata (Candidate B; needs WAL drain and FS support). B: raw DB+WAL+SHM copy (not recommended; multi-file/WAL safety). C: logical snapshot only (recommended). | Decide whether “original database” means **recoverable logical state** or also byte-exact original-file/forensic state; decide whether an optional exact-inode anchor is required. | **Yes — this defines what preserved means.** | **Yes** via the ADR-059 acceptance prerequisite. |
++| **HD-02-M2** Durable creation and verification | **Candidate A:** create a fresh pre-restore original snapshot via SQLite Backup API; close/flush; verify with `integrity_check`, `foreign_key_check`, head, table set, row counts, per-table hashes, audit chain; flush file + parent directory; record SHA-256/identity. After the anchor is durable, **checkpoint the original, close, verify actual `-wal`/`-shm` state, and retire old sidecars from the canonical path before install** (see R2 alternatives below). Record the post-checkpoint main+sidecar fingerprint. Fail before replacement if durability, checkpoint or sidecar proof fails. On macOS plan for F_FULLFSYNC. | Use VACUUM INTO (logical; removes deleted content; interrupted output may be corrupt). Raw copy (requires proven checkpoint; less safe). Candidate B exact-inode anchor (cheap; FS/WAL caveats). Sidecar options: checkpoint→quarantine (recommended), checkpoint→safe removal only after proof, whole old-file-set quarantine without checkpoint. | Choose the preservation artifact and verification/durability standard; choose the WAL checkpoint/sidecar-retirement policy and whether to quarantine or remove; decide whether fsync + directory fsync is enough or macOS F_FULLFSYNC is mandatory; decide fail-closed behavior. | **Yes.** | **Yes.** |
++| **HD-02-M3** Crash / interruption state machine | Positive durable bootstrap record must predate any restore; then `CLEAN_NEVER_RESTORED` → INTENT → validations/preservation → `WAL_CHECKPOINTING` → `WAL_CHECKPOINTED` → `SIDECAR_RETIRING` → `SIDECARS_RETIRED` → REPLACING → REPLACED_UNVALIDATED → VALIDATED → `CLEAN_AFTER_RESTORE`, with ABORTED/PRE, `WAL_RETIREMENT_BLOCKED`, POST_REPLACE_FAILED, UNRESOLVED. Write state before each action. On startup, read the ledger before opening normal DB; require valid bootstrap and current terminal clean record plus **composite main+sidecar fingerprint**. Missing/corrupt/partial record or missing bootstrap → **block**; absence never means normal. No reliance on multi-file atomicity. | Block on any marker regardless of content (simple, less automatic); use rename-swap/exchange where available (platform-specific, still multi-file problem); automatic brute retry (rejected). Bootstrap options: separate durable ledger (recommended), in-DB record (replacement complicates it), trusted external registry, manual-confirm fallback (safe but operationally costly). | Choose the bootstrap ledger/record design, state names/guarantees, state identity (main+sidecar fingerprint), and startup decision authority; confirm that any ambiguous or unproven state blocks service; decide whether any automatic read-only resume is permitted. | **Yes — restart behavior and bootstrap proof are part of the design.** | **Yes.** |
+ | **HD-02-M4** Rollback and recovery authority | **No automatic destructive rollback** after a post-replacement failure without Human authorisation. Automatic actions limited to read-only classification/validation and blocking. Any rollback must first make a fresh safety copy of the failed current state; never overwrite the last preserved original. | Automatic rollback on post-check failure (faster, can erase evidence/oscillate); always forward-fix only (may be impossible without anchor); manual-only everywhere. | Decide exactly when automatic recovery is allowed versus Human approval; who authorises rollback/forward-fix; how to protect the last anchor and evidence. | **Yes.** | **Yes.** |
+-| **HD-02-M5** Retention / cleanup | Keep the last preserved original until explicit Human release and until at least a newer independently verified recovery point exists. No time-based auto-delete. Never delete the only recoverable original. Record retention/cleanup events; same-directory permissions 0600/policy from ADR-064 D13/D14/D15. | Fixed retention period (e.g. days); keep indefinitely; automatic cleanup after successful Gate. | Decide minimum retention period/conditions, who may delete, and evidence/access policy. **No automatic deletion is the safe partial decision; the exact period is not a design-acceptance blocker if that invariant is accepted.** | **No**, provided the no-auto-delete/last-copy invariant is accepted; the exact period must be decided before cleanup automation. | **No**—retention is a later implementation policy, unless it is embedded in an accepted ADR requirement (it is not in the Plan). |
+-| **HD-02-M6** WAL_BACKUP_SPEC companion update | Update `WAL_BACKUP_SPEC` §2 (and affected references) to add: pre-replacement validation before any destructive replace; pre-restore original preservation; durable restore state; blocked/ambiguous startup behavior; post-replacement failure boundary; no cleanup of last anchor. Update §4/E-10 test list with crash/transition cases. Preserve all unrelated semantics. | Amend only ADR-059 and leave WAL inconsistent (rejected); replace WAL §2 wholesale (more review burden); new standalone spec (larger change). | Approve a separate WAL spec candidate/change record and test additions. | **Yes — current WAL §2 is insufficient and inconsistent with HD-02.** | **Yes** (via ADR acceptance and normative consistency). |
++| **HD-02-M5** Retention / cleanup | Keep the last preserved original until explicit Human release and until at least a newer independently verified recovery point exists. No time-based auto-delete. Never delete the only recoverable original. Never delete the last valid terminal/bootstrap record to manufacture a clean state; only old, non-last records may be retired. Record retention/cleanup events; same-directory permissions 0600/policy from ADR-064 D13/D14/D15. | Fixed retention period (e.g. days); keep indefinitely; automatic cleanup after successful Gate. | Decide minimum retention period/conditions, who may delete, and evidence/access policy. **No automatic deletion is the safe partial decision; the exact period is not a design-acceptance blocker if that invariant is accepted.** | **No**, provided the no-auto-delete/last-copy invariant is accepted; the exact period must be decided before cleanup automation. | **No**—retention is a later implementation policy, unless it is embedded in an accepted ADR requirement (it is not in the Plan). |
++| **HD-02-M6** WAL_BACKUP_SPEC companion update | Update `WAL_BACKUP_SPEC` §2 (and affected references) to add: pre-replacement validation; original anchor; **complete original checkpoint, actual WAL/SHM verification and safe retirement before install**, durable bootstrap/state; blocked/ambiguous startup; composite fingerprint; post-replacement failure boundary; no cleanup of last anchor. Update §4/E-10 with checkpoint/sidecar crash cases. Preserve all unrelated semantics. | Amend only ADR-059 and leave WAL inconsistent (rejected); replace WAL §2 wholesale (more review burden); new standalone spec (larger change). | Approve a separate WAL spec candidate/change record and test additions. | **Yes — current WAL §2 is insufficient and inconsistent with HD-02.** | **Yes** (via ADR acceptance and normative consistency). |
++
++## R2-specific choices still OPEN under M2/M3
++
++These are explicit alternatives, not silently selected mechanisms.
++
++| Sub-decision | Recommended direction | Viable alternatives / tradeoff | Actual Human decision | Blocking |
++| --- | --- | --- | --- | --- |
++| **WAL/SHM retirement inside M2/M3** | After anchor durable, complete `wal_checkpoint(TRUNCATE)` + close + verify actual sidecars; quarantine leftovers by rename (flush dir); only then install. | **Checkpoint→delete** only after complete-checkpoint + no-connection proof of no uncheckpointed frames (less evidence); **whole old-file-set quarantine without checkpoint** (leaves the original DB+WAL coherent as an evidence set, avoids rewriting main, but has three-way rename crash states and must prove the set is complete). Blind delete while WAL is non-empty is invalid. | Choose the checkpoint/retirement policy, specifically quarantine vs proof-backed deletion or whole-file-set quarantine; approve the resulting state names/crash handling. | Yes (inside M2/M3). |
++| **State identity inside M2/M3** | Composite fingerprint of canonical main SHA-256 + actual `-wal` presence/size/hash + `-shm` presence/identity metadata (and expected absence after retirement), recorded at each state; logical fingerprint as validation evidence. | Main hash alone (unsafe while WAL exists); logical fingerprint only (cannot be computed before a safe open and may change sidecars); full raw file-set hash without open (defensible but depends on exact canonical set and may be costly). | Adopt the classification fingerprint and evidence format; HD-04 must later define the reporting schema without changing this invariant. | Yes (inside M2/M3). |
++| **Bootstrap/never-started proof inside M3** | Durable restore-control ledger initialized before first restore; positive `CLEAN_NEVER_RESTORED` record and generation; normal startup requires it and latest terminal clean record. | In-DB state record (but restoring old snapshot can revert it; more ambiguity); trusted external registry/supervisor record; no bootstrap → block every startup until Human confirms; “absence means clean” is invalid. | Choose bootstrap mechanism and its protected lifecycle; decide how an existing DB is one-time initialized and how “feature never enabled” is proven. | Yes (inside M3). |
++| **Terminal record lifecycle inside M3/M5** | Keep `CLEAN_AFTER_RESTORE` as positive terminal record; a new restore starts a new generation; only old non-last records may be retired. | Delete completed record after success (reintroduces absence ambiguity — rejected); compress old history while preserving a sealed current generation (needs design). | Choose retention/archival of completed records; never allow “delete last record means clean”. | M3 yes; exact retention period M5 as above. |
+ 
+ ## Decisions that remain independently OPEN
+ 
+ | Item | Status | Blocks ADR-059 acceptance? | Blocks A1.2 admission? | Interface |
+ | --- | --- | --- | --- | --- |
+-| **HD-03** restore lock set, acquisition order, hold points, release rules | **OPEN** | Yes (prior review standard) | Yes (via ADR acceptance precondition) | Both candidates assume HD-03 locks and no active connections; this research does not choose them. The state machine's startup check must run before opening for service. |
+-| **HD-04** backup/restore reporting and evidence schema | **OPEN** | Yes | Yes via ADR acceptance; its evidence is in-stage | State record/evidence fields mentioned above are conceptual. §6.1 handle-Gate fields are not a generic restore evidence schema. |
++| **HD-03** restore lock set, acquisition order, hold points, release rules | **OPEN** | Yes (prior review standard) | Yes (via ADR acceptance precondition) | Both candidates assume HD-03 locks and no other connection; this research does not choose them. **Interfaces:** exclusive ownership before anchor; permission to open the checkpoint/validation connection; lock held over checkpoint, sidecar quarantine/rename, replace, validate and recovery; safe startup ledger read before DB open; crash re-acquisition. All are HD-03 decisions, not assumed here. |
++| **HD-04** backup/restore reporting and evidence schema | **OPEN** | Yes | Yes via ADR acceptance; its evidence is in-stage | State-record, sidecar, fingerprint and checkpoint-result fields are conceptual. §6.1 handle-Gate fields are not a generic restore evidence schema. |
+ | **H-1..H-7 / handle capability** | OPEN / BLOCKED | No | **Yes** | Independent gate prerequisite. |
+ | **A1.2 authorization** | Not granted | No | **Yes** | Required separately. |
+ | ADR-059 acceptance | Not accepted | — | **Yes** | v0.3.1 is candidate only. |
+diff --git a/docs/reviews/HD_02_R2_CORRECTION_SUMMARY_20261216.md b/docs/reviews/HD_02_R2_CORRECTION_SUMMARY_20261216.md
+new file mode 100644
+index 0000000..a9f8abc
+--- /dev/null
++++ b/docs/reviews/HD_02_R2_CORRECTION_SUMMARY_20261216.md
+@@ -0,0 +1,188 @@
++# HD-02 Technical Decision Package — R2 Focused Correction Summary
++
++> **RESEARCH CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
++
++Date: 2026-12-16 (Asia/Shanghai)
++
++## 0. Scope and predecessor
++
++This R2 package fixes only the two findings from ChatGPT's independent review
++of the published HD-02 technical decision package: (1) Candidate A's original
++WAL/SHM lifecycle and identity classification, and (2) the inconsistent
++`no record / IDLE → normal` versus `missing record → UNRESOLVED` startup rule.
++It does not repeat the full research and does not select any HD-02-M1..M6
++Human decision.
++
++Predecessor verified before editing:
++
++- Technical research branch: `review-aipm-hd02-technical-decision-20261216`
++- Research commit: `357a180935c8b033e39dda7162a4541026961db0`
++- Published artifact branch: same name, head
++  `09789128499447bf3e50e6a225c9f2f3484e1e0a`
++- All 12 predecessor files were verified byte-for-byte in the prior publication step.
++- Pre-edit document hashes are recorded in
++  `HD_02_TECHNICAL_DECISION_20261216_EVIDENCE/hd02_r2_predecessor_hashes.tsv`;
++  hash verification was 16/16 for the unchanged internal source set.
++
++This R2 branch is `review-aipm-hd02-technical-decision-r2-20261216`. Exact
++document changes are in `HD_02_R2_CORRECTIONS.diff`. No official ADR, spec,
++plan, Manifest, acceptance record or accepted A1.1 baseline was changed.
++
++## 1. Finding 1 — original WAL/SHM lifecycle during Candidate A restore
++
++### 1.1 Correction
++
++The predecessor jumped from `ORIGINAL_PRESERVED` directly to `REPLACING`
++(`os.replace`) without retiring the old sidecars. That wording is superseded.
++The corrected Candidate A sequence is:
++
++1. Positive bootstrap clean record exists (Finding 2).
++2. Under HD-03's still-OPEN lock decision, no other database connection.
++3. Validate the restore snapshot before any destructive change.
++4. Create, verify and durably record the pre-restore original **SQLite Backup
++   API anchor**. It captures committed WAL content, but does not retire the
++   sidecar names.
++5. With the restore process's own connection, run
++   `PRAGMA wal_checkpoint(TRUNCATE)` on the original; require documented
++   complete success (not busy, all log frames checkpointed). Close all
++   connections.
++6. Verify **actual** canonical `-wal`/`-shm` state. Last-connection deletion is
++   usual but not guaranteed. Do not assume.
++7. Before install, retire every old sidecar from the canonical path:
++   **quarantine by rename to unique restore-id evidence paths and fsync the
++   directory** is recommended; proof-backed deletion is an option; blind
++   deletion is never valid. Only after the canonical path is proven clear may
++   `SIDECARS_RETIRED` be recorded. A non-empty or unverifiable sidecar blocks
++   replacement.
++8. Only then write `REPLACING` and call `os.replace(restore_snapshot, db)` plus
++   directory fsync.
++9. Post-replacement validation remains required; any failure/interruption
++   blocks service and retains the anchor and evidence.
++
++New state phases cover crashes during this handling:
++`WAL_CHECKPOINTING`, `WAL_CHECKPOINTED`, `WAL_RETIREMENT_BLOCKED`,
++`SIDECAR_RETIRING`, `SIDECARS_RETIRED`, with their post-crash interpretation
++in the updated crash matrix. A complete checkpoint changes the main-file
++SHA-256 even though the logical database is unchanged; record the actual
++post-checkpoint main+sidecar fingerprint before proceeding. A crash after the
++checkpoint but before that record is UNRESOLVED, not success.
++
++### 1.2 Direct answers to the five subquestions
++
++| Question | Corrected position |
++| --- | --- |
++| Exact order: anchor, checkpoint/close, verify WAL state, retire sidecars, install | Anchor first (independent logical preservation) → complete original `wal_checkpoint(TRUNCATE)` → close → actual sidecar verification → retire/quarantine old sidecars → record state → install. The anchor does not need the checkpoint to be valid; the checkpoint/sidecar phase is for safe installation, not for preserving the logical original. |
++| How old `-wal` cannot associate with new DB | Before install, prove the canonical path has no old `-wal`/`-shm` (or quarantine them). After install, any unexpected sidecar is unresolved; a new sidecar must be one created from the installed DB. Never leave the old name in place or assume SQLite ignores it. |
++| Crash representation | New durable states: `WAL_CHECKPOINTING`, `WAL_CHECKPOINTED`, `SIDECAR_RETIRING`, `SIDECARS_RETIRED`, failure branch `WAL_RETIREMENT_BLOCKED`. All non-terminal/unknown states block service; no blind delete or install. |
++| Main-DB hash alone? | **No.** Use a composite state fingerprint: canonical main-DB SHA-256 plus `-wal` presence/size/SHA-256 and `-shm` presence/identity metadata (expected absent after retirement). A logical fingerprint (head/schema/row hashes/audit) is validation evidence, not a substitute for pre-open classification. |
++| HD-03 remains unresolved | HD-03 determines the exclusive lock set/acquisition order/hold points/release for opening the restore connection, checkpointing, sidecar rename/quarantine/removal, replace, validation and crash recovery; and the ledger read-before-open boundary. The report lists these interfaces but assumes no chosen lock design. |
++| Other sidecar policies | **S1 checkpoint→quarantine (recommended)**; **S2 checkpoint→delete only after proof**; **S3 quarantine whole old file set without checkpoint** (viable but more multi-file rename crash states). These remain Human choices in M2/M3; none is silently selected. |
++
++The authoritative basis: SQLite WAL documentation states the WAL is part of
++persistent state, exists while a connection is open, is usually but not
++always deleted at last close (unclean exit / `SQLITE_FCNTL_PERSIST_WAL`), and
++describes the wal-index `-shm` as never synced. SQLite's `wal_checkpoint`
++documentation states `TRUNCATE` truncates the WAL to zero on successful
++completion and reports `(busy, log, checkpointed)`. The specific retirement
++ordering and composite-fingerprint rule are explicitly labeled engineering
++conclusions, not SQLite documentation claims.
++
++## 2. Finding 2 — missing restore-state record ambiguity
++
++### 2.1 Correction
++
++The predecessor contained both:
++
++- “no record / IDLE → normal startup”; and
++- “missing, unreadable, corrupt or partial record → UNRESOLVED / block”.
++
++R2 resolves this against the safe invariant:
++
++> **Normal startup must be positively proved.** A durable bootstrap record,
++> created before any restore could start, must exist. The latest valid,
++> contiguous record must be a clean terminal state
++> (`CLEAN_NEVER_RESTORED` or `CLEAN_AFTER_RESTORE`), and its composite
++> main+sidecar fingerprint must match. After bootstrap, absence, loss,
++> corruption, partiality or non-contiguity of the record is **UNRESOLVED and
++> blocks service**. Absence is never a synonym for never-started.
++>
++> If bootstrap itself is missing or cannot be proven, normal startup is
++> likewise blocked: the system cannot distinguish never-started from lost
++> evidence.
++
++“No record → normal” is therefore withdrawn after restore capability has
++been enabled. `IDLE` is replaced by explicit positive states. A completed
++restore leaves `CLEAN_AFTER_RESTORE`; clean is never represented by deleting
++the last record.
++
++### 2.2 Bootstrap options and trade-offs (all remain for Human decision)
++
++| Option | Trade-off |
++| --- | --- |
++| Separate durable restore-control ledger with bootstrap record + generation (recommended) | Preserves proof outside the replaceable DB; adds persistent file(s) that must be protected and retained. |
++| In-database record | No separate file, but replacing/restoring an older snapshot can revert the record; bootstrap cannot safely rely on the restored DB content. |
++| Trusted external registry/supervisor record | Strong out-of-band evidence; adds an architectural dependency and must itself be proof-protected. |
++| No bootstrap; block every startup for Human confirmation | Safe fallback with poor automation; normal service cannot start unassisted. |
++| Absence interpreted as never-started | **Invalid**—cannot distinguish a lost record from a clean start; withdrawn. |
++
++Required lifecycle: establish the bootstrap/clean baseline before the first
++restore; write `INTENT` and every state before its action; write terminal
++`CLEAN_AFTER_RESTORE` after validation and leave it; do not delete the last
++valid/terminal record or bootstrap; only archive old non-last records under
++M5. Startup reads the ledger before any normal DB open. Exact bootstrap
++format, path, integrity/protection mechanism and cleanup remain HD-02-M3 and
++HD-04/implementation decisions.
++
++## 3. Previous statements clarified or superseded
++
++| Predecessor location | Previous wording | R2 disposition |
++| --- | --- | --- |
++| Technical report §3 Candidate A steps 3–4 (predecessor lines 238–246) | Anchor verified → write restore-state record → directly `os.replace(restore_snapshot, db)` | **Superseded** by the full sequence in §1.1/§2.3: checkpoint, close, verify actual sidecars, retire/quarantine, only then install. |
++| Technical report §2.2 | “A verified SQLite backup is sufficient to preserve and recover the logical committed database state” | **Clarified** in the same section: sufficient as the *preservation artifact*; not by itself a safe replacement sequence; sidecar retirement is additional. |
++| Technical report §5 (predecessor lines 382–385) | Compare “recorded hashes and observed file identities” | **Clarified** to a composite main+sidecar state fingerprint; main-DB hash alone is explicitly insufficient. |
++| Technical report §5 (startup wording) | “Startup must inspect a durable restore-state record … Unknown means block” | **Superseded** by positive bootstrap/clean-terminal requirement; after bootstrap missing is UNRESOLVED; missing bootstrap blocks. |
++| Candidate comparison §1 Candidate A state transitions | `IDLE → … → ORIGINAL_PRESERVED → REPLACING …` | **Superseded** by positive bootstrap and WAL_CHECKPOINTING/WAL_CHECKPOINTED/SIDECAR_RETIRING/SIDECARS_RETIRED states. |
++| Candidate comparison §1 Candidate B state transitions | `IDLE → … → WAL_DRAINED → INODE_ANCHORED …` | **Superseded** by `CLEAN_NEVER_RESTORED` and explicit requirement that `WAL_DRAINED` includes sidecar verification/retirement. |
++| Candidate comparison comparison table | WAL correctness row only; no sidecar/bootstrap rows | **Clarified** with “Old sidecar retirement” and “Startup state proof” rows. |
++| Architecture/state-machine §1 | Missing state record = UNRESOLVED (with no bootstrap distinction) | **Clarified** by positive bootstrap/current-record proof; absence is not normal. |
++| Architecture/state-machine Candidate A diagram | `IDLE`, then ORIGINAL_PRESERVED → REPLACING | **Superseded** by corrected diagram with checkpoint/sidecar phases. |
++| Architecture/state-machine startup decision | `Durable restore record present? No → normal` | **Superseded** by bootstrap + valid record + composite fingerprint + terminal state; all failures block. |
++| Architecture/state-machine state table `IDLE / no record → Normal path` | (old row) | **Superseded**; no such normal path after capability initialization. |
++| Crash matrix §1/ A-01 | “No restore record → ordinary startup path; no state mutation occurred” | **Superseded**: valid positive `CLEAN_NEVER_RESTORED` bootstrap required; a missing record is UNRESOLVED. |
++| Crash matrix Candidate A rows | No checkpoint/sidecar crash rows | **Added**: A-07..A-13 checkpoint/sidecar/transition issues; no blind-sidecar deletion. |
++| HD-02-M3 decision table row | Old generic state chain `INTENT → PRESERVED → REPLACING → …` and hash-based classification | **Superseded** by positive bootstrap, new state phases and composite fingerprint. |
++| HD-02-M2/M3 rows | Did not name checkpoint/sidecar decision or bootstrap mechanism | **Clarified** with explicit alternatives in “R2-specific choices still OPEN under M2/M3”; M1–M6 remain Human decisions. |
++| HD-02-M5 row | Retention/cleanup for anchor | **Clarified**: never delete last valid terminal/bootstrap record to manufacture a clean state; only old non-last records may be retired. |
++| WAL impact row for §2 line 25 | Simply “checkpoint/delete -wal/-shm” | **Superseded** by required complete-checkpoint result, close, actual sidecar state, quarantine/safe removal proof, and post-checkpoint fingerprint. |
++| WAL impact §2 tests | General crash/ambiguous tests only | **Clarified** with checkpoint/sidecar, bootstrap, composite fingerprint and stale-WAL-association test obligations. |
++| Source references S2 | Persistent-state quote only | **Clarified** with last-connection/transfer/persistence-lifetime quotes and added S14 `wal_checkpoint`; non-doc claims labeled engineering conclusions. |
++
++## 4. Not changed / still open
++
++- HD-02 requirement remains confirmed; HD-02-M1..M6 remain **Human decisions**.
++- **HD-03** restore lock lifecycle remains OPEN. This correction only identifies
++  the operations that need its lock decisions (restore connection opening,
++  checkpoint, sidecar path operations, replace, validation, recovery and
++  ledger pre-open access). It does not choose locks.
++- **HD-04** reporting/evidence schema remains OPEN. State/fingerprint field
++  examples are conceptual, not a schema.
++- HD-03/HD-04 are not solved by this correction; the blocking classification
++  and A1.2 NOT READY / NOT AUTHORIZED status are unchanged.
++- No implementation, SQLite operation, backup, restore, migration, BK/LL test,
++  lock/doctor/handle work, acceptance or landing was performed.
++- Document-only checks below are not operational evidence.
++
++## 5. Validation record
++
++- Predecessor local commit `357a180…`; artifact head `0978912…`; 16 source
++  hashes matched before editing (TSV in evidence).
++- Required validation: no stale WAL association path remains in Candidate A;
++  WAL sidecar crash states exist; missing-record behavior is consistent;
++  normal startup is impossible where prior restore state cannot be proven;
++  M1–M6 remain decisions; HD-03/HD-04 remain OPEN.
++- Document check scripts cover these terms; they are not operational tests.
++- Existing test suite (if run) is a documentation-only check and cannot provide
++  SQLite backup/restore evidence.
++
++**No official specification/Manifest/baseline was modified. Stop after
++publication; await independent ChatGPT review.**
+diff --git a/docs/reviews/HD_02_RESEARCH_SOURCE_MANIFEST_20261216.md b/docs/reviews/HD_02_RESEARCH_SOURCE_MANIFEST_20261216.md
+index a6a373e..7dfbec5 100644
+--- a/docs/reviews/HD_02_RESEARCH_SOURCE_MANIFEST_20261216.md
++++ b/docs/reviews/HD_02_RESEARCH_SOURCE_MANIFEST_20261216.md
+@@ -4,11 +4,23 @@
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+ 
++**R2 focused correction:** this is the corrected branch
++`review-aipm-hd02-technical-decision-r2-20261216`, based on the published
++technical research commit `357a180935c8b033e39dda7162a4541026961db0`.
++The predecessor artifact is on
++`review-aipm-hd02-technical-decision-20261216` at head
++`09789128499447bf3e50e6a225c9f2f3484e1e0a`; its document hashes are in
++`HD_02_TECHNICAL_DECISION_20261216_EVIDENCE/hd02_r2_predecessor_hashes.tsv`.
++
+ ## 1. Local commit anchors
+ 
+ | Anchor | Value |
+ | --- | --- |
+ | Local research branch | `review-aipm-hd02-technical-decision-20261216` |
++| R2 correction branch | `review-aipm-hd02-technical-decision-r2-20261216` |
++| R2 predecessor commit | `357a180935c8b033e39dda7162a4541026961db0` |
++| Predecessor artifact branch | `review-aipm-hd02-technical-decision-20261216` |
++| Predecessor artifact head | `09789128499447bf3e50e6a225c9f2f3484e1e0a` |
+ | Source snapshot commit | `5fed71d7e2a1a088ad86172e7a39c8186069390f` |
+ | Parent review commit | `ef130bb8601f5fd621751b95ef4314cdf90e6287` |
+ | Accepted A1.1 code candidate | `60b8af773db9bb219df82494e69d45b68912a092` |
+@@ -53,6 +65,11 @@ The all-output SHA-256 list is
+ source-hash verification is
+ `.../hd02_source_hash_verification.tsv`.
+ 
++R2 correction outputs include
++`HD_02_R2_CORRECTION_SUMMARY_20261216.md`,
++`HD_02_R2_CORRECTIONS.diff`, and the R2 validation/source-hash records
++under the same evidence directory.
++
+ No official ADR, spec, plan, Manifest, acceptance record or A1.1 baseline
+ was modified. No implementation, backup, restore, SQLite operation,
+ migration, lock, handle check, BK/LL test or A1.2 work was executed.
+diff --git a/docs/reviews/HD_02_RESEARCH_SOURCE_REFERENCES_20261216.md b/docs/reviews/HD_02_RESEARCH_SOURCE_REFERENCES_20261216.md
+index 16ea303..a5d3a67 100644
+--- a/docs/reviews/HD_02_RESEARCH_SOURCE_REFERENCES_20261216.md
++++ b/docs/reviews/HD_02_RESEARCH_SOURCE_REFERENCES_20261216.md
+@@ -4,6 +4,11 @@
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+ 
++**R2 focused correction:** adds the official WAL lifetime and
++`wal_checkpoint` citations needed for sidecar retirement, and labels the
++composite-fingerprint/bootstrap rules as engineering conclusions. See
++`HD_02_R2_CORRECTION_SUMMARY_20261216.md`.
++
+ All external pages were accessed on 2026-12-16. They are externally
+ authored documentation, not AIPM governance decisions.
+ 
+@@ -12,7 +17,7 @@ authored documentation, not AIPM governance decisions.
+ | ID | Source | Page date / version | Exact statement used | Used for |
+ | --- | --- | --- | --- | --- |
+ | S1 | [SQLite Backup API](https://www.sqlite.org/backup.html) | last updated 2025-11-13 | “The effect of completing the backup call sequence is to make the destination a bit-wise identical copy of the source database as it was when the copying commenced. (The destination becomes a ‘snapshot.’)” Also: the API copies one DB into another and copes with concurrent users. | Candidate A snapshot semantics; does not claim raw file identity. |
+-| S2 | [Write-Ahead Logging](https://www.sqlite.org/wal.html) | last updated 2026-08-25 | “The WAL file is part of the persistent state of the database and should be kept with the database if the database is copied or moved.” If separated, committed transactions may be lost or database corrupted; only safe removal is open + close. WAL does not work over a network filesystem. | WAL/SHM scope; why a main-DB-only raw copy is unsafe; WAL drain precondition for Candidate B. |
++| S2 | [Write-Ahead Logging](https://www.sqlite.org/wal.html) | last updated 2026-08-25 | “The WAL file is part of the persistent state of the database and should be kept with the database if the database is copied or moved.” If separated, committed transactions may be lost or database corrupted; only safe removal is open + close. The WAL file exists while any connection has the DB open; it is “usually” deleted at last close but “might be retained on disk” after an unclean exit or `SQLITE_FCNTL_PERSIST_WAL`. The wal-index (`-shm` backing file) “is never synced” and is deleted when the last connection disconnects. WAL does not work over a network filesystem. | WAL/SHM scope; main-DB-only raw copy unsafe; last-close deletion is not guaranteed; actual sidecar verification and drain precondition. |
+ | S3 | [SQLite VACUUM — INTO clause](https://www2.sqlite.org/lang_vacuum.html) (canonical: [sqlite.org](https://www.sqlite.org/lang_vacuum.html); main host returned transient TLS reset, mirror fetched) | last updated 2025-07-12 | With INTO the original is unchanged and a new database is created with the same logical content, fully vacuumed; output may be incomplete/corrupt if interrupted; output file must not exist/be empty; with synchronous NORMAL/FULL SQLite syncs the output. | Alternative logical snapshot; why VACUUM INTO is not byte-exact/forensic. |
+ | S4 | [Atomic Commit In SQLite](https://www.sqlite.org/atomiccommit.html) | last updated 2026-04-21 | Explains SQLite's transactional atomic-commit model and its assumptions; with multiple hard links the journal is sought using the name used to open the DB. It also says SQLite opens and syncs the directory containing the rollback journal. | DB-transaction atomicity ≠ multi-file app atomicity; hard-link/journal-name hazard; directory-sync practice. |
+ | S5 | [SQLite PRAGMA Statements — integrity_check](https://www.sqlite.org/pragma.html#pragma_integrity_check) and [foreign_key_check](https://www.sqlite.org/pragma.html#pragma_foreign_key_check) | last updated 2026-12-04 | `integrity_check` returns the single value `ok` when no errors are found. It “does not find FOREIGN KEY errors”; use `PRAGMA foreign_key_check` for violations. | Verification requirements for preserved original and restored DB. |
+@@ -24,6 +29,7 @@ authored documentation, not AIPM governance decisions.
+ | S11 | macOS `FSYNC(2)` manual | local `man 2 fsync`, retrieved 2026-12-16 | `fsync()` flushes host data but “the drive itself may not physically write the data to the platters for quite some time”; for tighter guarantees macOS provides `F_FULLFSYNC` via `fcntl`. | macOS durability caveat. |
+ | S12 | macOS `FCNTL(2)` manual — `F_FULLFSYNC` | local `man 2 fcntl`, retrieved 2026-12-16 | `F_FULLFSYNC` “does the same thing as fsync(2) then asks the drive to flush all buffered data to the permanent storage device”; currently implemented on HFS and APFS. | Platform durability primitive decision. |
+ | S13 | [Python sqlite3 — Connection.backup](https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.backup) | Python 3.15.3 docs, accessed 2026-12-16 | “Create a backup of an SQLite database. Works even if the database is being accessed by other clients or concurrently by the same connection.” | Implementation-level feasibility of the SQLite snapshot path. |
++| S14 | [SQLite PRAGMA Statements — wal_checkpoint](https://www.sqlite.org/pragma.html#pragma_wal_checkpoint) | last updated 2026-12-04 | `TRUNCATE`: “the WAL file is truncated to zero bytes upon successful completion.” The pragma returns three integers: first is 1 if a FULL/RESTART/TRUNCATE checkpoint was blocked (else 0); second is pages written to WAL; third is pages successfully moved into the DB. | Complete original checkpoint precondition, `(busy, log, checkpointed)` result, checkpoint changing the main file. |
+ 
+ Local runtime context recorded for this research: Python `3.12.16`, SQLite
+ `3.55.0` in the repository virtual environment; system Python `3.9.6`,
+@@ -37,12 +43,17 @@ runtimes. This is a version-context note, not a runtime validation of AIPM.
+ | --- | --- | --- |
+ | An online SQLite backup is a consistent, bitwise source snapshot at the copying point. | S1 | **Directly documented**. |
+ | WAL is part of persistent state; losing/separating it after a copy can lose committed transactions or corrupt the DB. | S2 | **Directly documented**. |
++| Last-connection WAL deletion is usual but not guaranteed; unclean exit or PERSIST_WAL may retain it, and `-shm` has no durable content. | S2 | **Directly documented**. |
++| `wal_checkpoint(TRUNCATE)` success truncates WAL to zero; blocked result is reported in the first returned column. | S14 | **Directly documented**. |
+ | `os.replace` yields an atomic single-name operation when same-filesystem; not a multi-file transaction. | S6, S9 | **Directly documented**. |
+ | File `fsync` alone does not ensure the directory entry is durable; directory fsync is needed. | S8 | **Directly documented** (Linux man page; adopted conservatively for the design). |
+ | macOS `fsync` can stop before media persistence; F_FULLFSYNC is the documented stronger primitive for supported filesystems. | S11, S12 | **Directly documented**. |
+ | `integrity_check` and `foreign_key_check` check different things; both are required. | S5 | **Directly documented**. |
+ | A successful SQLite Backup API copy is a valid primary **logical** recovery anchor for this use case. | S1 + S2 + S5 + the AIPM check list | **Engineering conclusion**. |
+ | A raw copy of the main DB while WAL exists is not a complete original-state preservation. | S2 | **Directly documented** (the consequence follows directly). |
++| An old WAL left at the canonical name after installing a new DB would be in that DB's persistent-state view; a design must retire it before install and treat unexpected sidecars as unresolved. | S2 → engineering implication | **Engineering conclusion** from WAL's persistent-state semantics; cautious fail-closed design choice. |
++| Main-DB SHA-256 alone cannot identify the committed state while WAL may exist; a composite main+sidecar fingerprint is required for classification. | S2, S14 | **Engineering conclusion** from the documented state composition. |
++| Positive bootstrap/initialized clean record is required to distinguish never-started from lost/corrupt evidence. | HD-02 requirement + state-integrity reasoning | **Engineering design conclusion**, not an external documentation claim. |
+ | Candidate A is preferable to Candidate B as the portable primary design. | S1/S2/S6/S8/S9/S10 + architecture compatibility | **Engineering recommendation**, not a fact asserted by the docs. |
+ | The proposed restore state machine and block-on-ambiguity startup behavior are correct. | Multi-file atomicity reasoning from S4/S6/S8/S9 | **Engineering design conclusion**; not in SQLite docs or accepted AIPM spec. |
+ | The last preserved original must never be auto-deleted, and rollback needs Human authorization. | HD-02 requirement + AIPM governance context | **Engineering / governance recommendation**, not a SQLite documentation claim. |
+diff --git a/docs/reviews/HD_02_TECHNICAL_DECISION_EVIDENCE_INDEX_20261216.md b/docs/reviews/HD_02_TECHNICAL_DECISION_EVIDENCE_INDEX_20261216.md
+index 8b5eb9c..ec486af 100644
+--- a/docs/reviews/HD_02_TECHNICAL_DECISION_EVIDENCE_INDEX_20261216.md
++++ b/docs/reviews/HD_02_TECHNICAL_DECISION_EVIDENCE_INDEX_20261216.md
+@@ -4,6 +4,10 @@
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+ 
++**R2 focused correction:** this index now includes the R2 correction summary,
++exact diff and validation records. Predecessor evidence files remain as
++historical records; the R2 files are authoritative for the corrected package.
++
+ ## Review documents
+ 
+ | Document | Purpose |
+@@ -16,25 +20,37 @@ Date: 2026-12-16 (Asia/Shanghai)
+ | `HD_02_WAL_BACKUP_SPEC_IMPACT_ANALYSIS_20261216.md` | Exact clause-level companion spec impact, no modification |
+ | `HD_02_RESEARCH_SOURCE_REFERENCES_20261216.md` | External source quotations and direct-doc vs engineering-conclusion labels |
+ | `HD_02_RESEARCH_SOURCE_MANIFEST_20261216.md` | Internal source versions, commit anchors, SHA-256 |
++| `HD_02_R2_CORRECTION_SUMMARY_20261216.md` | R2 correction summary and superseded-wording map |
++| `HD_02_R2_CORRECTIONS.diff` | Exact unified diff of the 8 corrected review documents |
+ 
+ ## Evidence files
+ 
+ Under `docs/reviews/HD_02_TECHNICAL_DECISION_20261216_EVIDENCE/`:
+ 
+ - `hd02_source_hash_verification.tsv` — expected/computed source SHA-256 and match.
+-- `hd02_candidate_hashes.tsv` — SHA-256 for every HD-02 candidate file and evidence file.
+-- `hd02_validation.txt` — document-only validation record.
+-- `hd02_document_checks.txt` — required concepts/links/source-quote checks.
+-- `hd02_existing_suite.log` and baseline-comparison files — existing test suite
+-  after adding documents only.
++- `hd02_candidate_hashes.tsv` — SHA-256 for every current HD-02 candidate file and evidence file.
++- `hd02_validation.txt` — predecessor document-only validation record.
++- `hd02_document_checks.txt` — predecessor document checks.
++- `hd02_existing_suite.log` and baseline-comparison files — predecessor
++  documentation-only test record.
++- `hd02_r2_predecessor_hashes.tsv` — predecessor manifest and per-file hashes
++  recomputed from commit `357a180…`; 16/16 matched.
++- `hd02_r2_source_hash_verification.tsv` — unchanged authoritative source set
++  verification for R2.
++- `hd02_r2_document_checks.txt` — R2 required-consistency/content checks.
++- `hd02_r2_validation.txt` — R2 document-only validation record.
++- `hd02_r2_existing_suite.log`, `hd02_r2_failure_ids.txt`,
++  `hd02_r2_failure_comparison.txt` — documentation-only test record.
++- `hd02_r2_changed_files.tsv` — names/status of corrected or added docs.
+ 
+ ## Reading order
+ 
+-1. Main report.
+-2. Candidate comparison and state-machine diagrams.
+-3. Crash-point/failure-mode matrix.
+-4. M1–M6 decision table.
+-5. WAL_BACKUP_SPEC impact and source references.
++1. R2 correction summary and exact diff.
++2. Main report.
++3. Candidate comparison and state-machine diagrams.
++4. Crash-point/failure-mode matrix.
++5. M1–M6 decision table.
++6. WAL_BACKUP_SPEC impact and source references.
+ 
+ ## Boundary
+ 
+diff --git a/docs/reviews/HD_02_TECHNICAL_DECISION_REPORT_20261216.md b/docs/reviews/HD_02_TECHNICAL_DECISION_REPORT_20261216.md
+index b6ea1a2..23a9dfd 100644
+--- a/docs/reviews/HD_02_TECHNICAL_DECISION_REPORT_20261216.md
++++ b/docs/reviews/HD_02_TECHNICAL_DECISION_REPORT_20261216.md
+@@ -2,6 +2,12 @@
+ 
+ > **RESEARCH CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
+ 
++> **R2 focused correction (2026-12-16):** clarifies Candidate A's WAL/SHM
++> retirement ordering and database fingerprint, and supersedes the prior
++> “no record / IDLE → normal startup” statements with a positive
++> bootstrap-and-state proof. See
++> `HD_02_R2_CORRECTION_SUMMARY_20261216.md` and the exact R2 diff.
++
+ Task: `HD-02` technical decision research
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+@@ -23,17 +29,22 @@ The recommendation has two parts:
+ 1. **Preservation anchor (Candidate A).** Before replacing the original DB,
+    make a separate SQLite-consistent copy of the current original through the
+    SQLite Backup API, verify it, make it durable, and record its identity.
+-   This is the primary recoverable original; keep it until explicit cleanup
+-   authority. The existing `os.replace(snapshot, db)` is only the final
+-   installation step, not the preservation mechanism.
++   Also complete the original database's WAL checkpoint and explicitly
++   retire/quarantine any old `-wal`/`-shm` from the canonical path before
++   installing the snapshot. This is the primary recoverable original; keep
++   it until explicit cleanup authority. The existing
++   `os.replace(snapshot, db)` is only the final installation step, not the
++   preservation mechanism.
+ 2. **A state-machine layer independent of file-operation atomicity.** A
+    restore spans multiple files (marker, preserved copy, restore snapshot,
+    DB file), but filesystems do not give one atomic transaction across them.
+    The design must write the intent/terminal state durably in the required
+    order, detect old vs new content by recorded hashes after a crash, and
+-   **block service on every non-terminal or ambiguous state**. Human
+-   authority is required before any post-replacement rollback or
+-   overwrite/deletion of the last recoverable original.
++   **block service on every non-terminal or ambiguous state**. Normal startup
++   requires a positive, bootstrapped, clean control record — not merely the
++   absence of a record. Human authority is required before any
++   post-replacement rollback or overwrite/deletion of the last recoverable
++   original.
+ 
+ Candidate B (exact original-file inode anchor via same-filesystem
+ rename/hard-link, only after a fully drained WAL checkpoint) is technically
+@@ -104,6 +115,18 @@ are external documentation + engineering analysis, not new AIPM authority.
+ - The `-shm` file is a wal-index shared-memory backing file; the SQLite WAL
+   documentation describes it as not synced and normally deleted when the
+   last connection closes. It is not an independent durable database copy.
++- SQLite says the WAL “exists for as long as any database connection has the
++  database open,” is “usually” deleted automatically when the last connection
++  closes, but “might be retained on disk” after an unclean exit or
++  `SQLITE_FCNTL_PERSIST_WAL`. A design must verify actual sidecar state, not
++  assume last-close cleanup occurred
++  ([Write-Ahead Logging §4](https://www.sqlite.org/wal.html)).
++- `PRAGMA wal_checkpoint(TRUNCATE)` truncates the WAL to zero bytes on
++  successful completion and returns `(busy, log, checkpointed)`; a return of
++  `busy=1` means it was blocked, and the second/third columns report log
++  frames and successfully checkpointed frames. Checkpoint success must be
++  established, not assumed, before a WAL is considered retired
++  ([SQLite PRAGMA Statements](https://www.sqlite.org/pragma.html#pragma_wal_checkpoint)).
+ - SQLite’s own transactional atomic-commit guarantees apply to SQLite
+   database transactions; they do not turn a multi-file application operation
+   (preserved copy + marker + DB file) into one atomic filesystem commit.
+@@ -121,6 +144,11 @@ seen through its WAL at the snapshot point, without requiring the caller to
+ copy WAL/SHM files separately. This is the basis for recommending it as the
+ primary preservation anchor.
+ 
++This sufficiency is limited to the **preservation artifact**. The backup is
++not by itself a safe replacement sequence: it does not retire an old
++`-wal`/`-shm`, prove that a checkpoint completed, or establish a trustworthy
++state record. Those requirements are clarified in §2.3, §2.4 and §5 below.
++
+ It is **not** a byte-identical original file and does not preserve file
+ identity, file-system metadata, raw WAL/SHM bytes, or forensic residue
+ (for example deleted page content). `VACUUM INTO` produces a vacuumed
+@@ -138,6 +166,79 @@ audit-chain evidence. File SHA-256 is evidence of transfer integrity;
+ SQLite checks are evidence of SQLite-level consistency; neither alone
+ replaces the other.
+ 
++### 2.3 R2 clarification — old WAL/SHM must not remain beside the new DB
++
++The SQLite backup snapshot captures WAL content through SQLite; it does not
++by itself remove or displace the original `-wal`/`-shm` names. A remaining
++old `-wal` is in the same canonical namespace where SQLite will open the
++newly installed database. SQLite documents the WAL as part of persistent
++state; leaving the old file at that name would make it part of the new
++database's state view. This is an **engineering conclusion from the WAL
++documentation**, not a claim that SQLite ignores every such file.
++
++Recommended conceptual order:
++
++1. Anchor the original, verifying and flushing its SQLite-consistent copy
++   first. The anchor is the preservation artifact, independent of later
++   checkpoint/sidecar handling.
++2. With the restore process's own connection and no other connection, run a
++   full original-database WAL checkpoint (`PRAGMA wal_checkpoint(TRUNCATE)`)
++   and require its documented successful result (not busy, all frames
++   checkpointed), then close all connections.
++3. Inspect actual `-wal`/`-shm` files at the canonical path. Do not assume the
++   last-close auto-checkpoint/deletion happened. If a non-empty WAL or
++   unverifiable sidecar remains, **do not install the snapshot**. Either
++   repeat safe complete checkpoint handling within an authorised state, or
++   quarantine the old sidecar by rename to a unique restore-id evidence
++   path (never by blind deletion) and flush the directory.
++4. Only after the canonical path is proven free of the old `-wal`/`-shm`
++   names may the state become `REPLACING` and `os.replace` install the
++   restore snapshot. A new `-wal`/`-shm` created later from the new database
++   is a new lifecycle, not the old file reused.
++
++Sidecar retirement is not a simple `rm`. Deletion is allowed only if a
++completed checkpoint plus no-connection verification proves there are no
++uncheckpointed frames; any ambiguity blocks installation. Rename/quarantine
++is the conservative default because it also retains evidence and keeps the
++old files associated with their preserved meaning.
++
++Three viable sidecar policies remain for Human choice:
++
++- **S1 — checkpoint, then quarantine leftovers** (recommended): complete the
++  original checkpoint, close, verify actual sidecars and move any leftovers
++  to restore-id quarantine paths, flush the directory, then install.
++- **S2 — checkpoint, then delete after proof**: the same complete-checkpoint
++  and no-connection proof is required; deletion leaves less evidence and
++  needs a stricter retention/access rationale. It is never an unconditional
++  “remove WAL” step.
++- **S3 — quarantine the whole old file set without a checkpoint**: after the
++  logical anchor is durable and with all connections closed, rename the old
++  main DB plus its WAL/SHM as one coherent evidence set, then install. It
++  avoids mutating the main file but introduces three-way rename crash states
++  and requires proof that the set is complete. It is viable only with the
++  same state-machine and HD-03 boundary.
++
++### 2.4 R2 clarification — identity classification needs a composite state fingerprint
++
++**The main DB file hash alone is not a sufficient startup classifier while
++WAL may exist.** The same main-DB bytes can accompany different committed
++logical states when a WAL is present. The classification fingerprint must
++include the exact canonical main DB SHA-256 and the recorded state of its
++sidecars: `-wal` presence, size and SHA-256 (when present), plus `-shm`
++presence/identity metadata. `-shm` bytes are transient and not durable
++logical content, but an unexpected old `-shm` beside the new path is still a
++blocking state anomaly.
++
++A logical database fingerprint (head, schema/table set, row counts, per-table
++row hashes and audit-chain evidence) is required as validation evidence. It
++is not a substitute for the pre-open file/sidecar classification: computing
++it by opening the uncertain live path can itself create or recover sidecars.
++The classifier should use recorded hashes plus actual file metadata before
++any SQLite open; only after a recognized safe state may the normal
++verification open occur. After a validated terminal state and normal operation
++resumes, later normal WAL activity is a new lifecycle and must be recorded as
++the new baseline fingerprint.
++
+ ## 3. Candidate designs
+ 
+ ### Candidate A — Verified pre-restore SQLite snapshot anchor (recommended)
+@@ -151,39 +252,61 @@ available if post-replacement checks fail or the process crashes.
+ **Conceptual sequence** (names below are descriptive, not a landed file
+ layout):
+ 
+-1. Under the still-OPEN HD-03 lock decision, stop other access and confirm
+-   no active connections.
+-2. Validate the restore snapshot with the ADR-059 check set; a failure
+-   means **no replacement**.
+-3. Create a new pre-restore original backup of the current DB through the
++1. **Bootstrap control-record precondition:** a durable positive
++   initialization record and a recognized clean terminal state exist before
++   the restore is launched. A missing/lost/invalid record is not “normal”
++   (see §5 and the R2 record-ambiguity correction).
++2. Under the still-OPEN HD-03 lock decision, confirm no connection other
++   than the restore process's own connection.
++3. Validate the restore snapshot with the ADR-059 check set; failure means
++   **no replacement**.
++4. Create a new pre-restore original backup of the current DB through the
+    SQLite Backup API into a fresh same-filesystem temp path. Close the
+    destination; flush the file; validate the copy; atomically rename it to
+    a final preserved path; flush the directory; record its lookup path,
+    SHA-256 and check results. This is the original-preservation anchor.
+-4. Write and flush the durable restore-state record (intent plus old/new
+-   hashes). Only then call `os.replace(restore_snapshot, db)` and flush the
+-   directory. This step installs the candidate; it does **not** preserve the
+-   old DB by itself.
+-5. Re-open/read-validate the installed DB. On success record a validated
++   It captures committed WAL content through SQLite but does not retire
++   the original sidecar files.
++5. With no other connection, run `PRAGMA wal_checkpoint(TRUNCATE)` on the
++   original and require documented success: not busy and all log frames
++   checkpointed. Then close all connections. Verify the actual canonical
++   `-wal`/`-shm` state — last-connection deletion is “usual”, not guaranteed.
++6. **Retire old sidecars before installation:** quarantine any remaining old
++   `-wal`/`-shm` by rename to unique restore-id evidence paths and flush the
++   directory (conservative), or remove only after the completed checkpoint
++   and no-connection check proves no uncheckpointed WAL frames remain. If a
++   non-empty or unverifiable sidecar remains, **do not replace**; record the
++   blocked state. Only after the canonical path is proven free of the old
++   sidecar names may `REPLACING` be recorded.
++7. Call `os.replace(restore_snapshot, db)` and flush the directory. This
++   step installs the candidate; it does **not** preserve the old DB by
++   itself.
++8. Re-open/read-validate the installed DB. On success record a validated
+    state and proceed through the normal Runtime Gate. On failure or
+    interruption, stop, do not start the service, preserve all available
+    evidence, and follow the state machine’s blocked path.
+-6. A rollback path, if Human authorises it, must create a fresh safety copy
++9. A rollback path, if Human authorises it, must create a fresh safety copy
+    of the current state before any further destructive replace and must
+    never overwrite the last preserved original.
+ 
+-**State/crash summary.** Before `os.replace`, a crash leaves the original at
+-the DB path; after it, the verified preserved snapshot remains an
+-independent file. Between every pair of filesystem operations there is an
+-unavoidable non-atomic window. The durable intent record and recorded
+-hashes are how startup distinguishes “not replaced”, “replaced but not
+-validated”, “validated”, and “unresolved”. See the state diagrams and
+-crash matrix.
++**State/crash summary.** The anchor is complete while the original `-wal` may
++still exist. Before replacement the design must record checkpoint results and
++the original sidecar fingerprint; a crash during checkpoint or sidecar
++retirement is a distinct state, never “normal”. Before install, all old
++`-wal`/`-shm` names must be absent from the canonical path or quarantined.
++After `os.replace`, the verified preserved snapshot remains an independent
++file. Between every pair of filesystem operations there is an unavoidable
++non-atomic window. The durable state record plus the composite main-DB +
++sidecar fingerprint is how startup distinguishes “not replaced”, “replaced
++but not validated”, “validated”, and “unresolved”. See the state diagrams
++and crash matrix.
+ 
+ **Strengths.**
+ 
+ - Uses SQLite's own consistent-read path; it handles WAL content without
+-  unsafe raw copying of a live DB/WAL pair.
++  unsafe raw copying of a live DB/WAL pair. It still requires the explicit
++  old-sidecar retirement sequence above; the backup alone does not remove
++  `-wal`/`-shm` from the canonical path.
+ - A verified backup is an independently testable artifact; the same check
+   suite applies to the original and restore snapshots.
+ - Portable to normal local filesystems (no hard-link assumption); no
+@@ -203,6 +326,9 @@ crash matrix.
+   per the local FSYNC(2) manual — `F_FULLFSYNC` (via `fcntl`) is the
+   stronger platform primitive documented for APFS/HFS. This must be a
+   platform-plan decision, not assumed.
++- It adds a WAL-checkpoint and sidecar-retirement phase with its own crash
++  ambiguity. The exact lock lifecycle for those operations and the choice to
++  quarantine vs delete remain HD-03/HD-02 decisions; no assumption is made.
+ 
+ ### Candidate B — Quiescent exact-inode anchor (rename-aside or hard-link)
+ 
+@@ -274,14 +400,39 @@ are:
+ - **Before any destructive replacement**, validate the restore snapshot
+   and the preservation anchor; failure means no replace.
+ - **No service** while restore state is non-terminal or ambiguous.
+-- Startup must inspect a durable restore-state record **before opening the
+-  DB as a normal service database**. It should compare recorded hashes and
+-  observed file identities to distinguish pre-replace, post-replace
+-  unvalidated, validated, failed and unknown states. Unknown means block.
++- **A normal startup needs positive evidence, not absence.** A durable
++  restore-control ledger (or equally trustworthy bootstrap record) must have
++  been initialized before any restore could start. Its presence and
++  integrity prove that “never restored”/“terminal clean” is a known state.
++  After initialization, a missing, unreadable, corrupt, partial or
++  non-contiguous record is **UNRESOLVED → block**. If the initialization
++  record itself cannot be proven, never-started cannot be proven either:
++  block. There is no special “no record / IDLE → normal startup” path once a
++  restore capability may have been active.
++- Startup must inspect the ledger and validate its generation and integrity
++  **before opening the DB as a normal service database**. It must compare a
++  **composite state fingerprint**: canonical main-DB SHA-256 plus actual
++  `-wal`/`-shm` presence, size and hash/identity metadata, not the main-file
++  hash alone. The logical database fingerprint (head/schema/row/hash/audit)
++  is validation evidence, not a substitute for this pre-open classification.
++- At first initialization/enablement of the restore capability, a durable
++  clean baseline (with the database state fingerprint) must be established
++  before any restore may run. A retrofit of an existing database needs a
++  controlled one-time bootstrap; if it cannot prove that no restore is in
++  progress, it blocks. The exact ledger format and bootstrap mechanism are
++  still a Human/HD-02-M3 decision.
+ - A crash between filesystem operations cannot be made atomic by `rename` or
+   `fsync` alone. The state record must be written before each destructive
+   step; the design must not promise “all-or-nothing” across the marker and
+   DB file.
++- A completed restore must leave a positive terminal record. “Clean” must
++  never be represented by deleting the last record. Only old, non-last
++  records may be retired under the M5 retention policy, and the bootstrap
++  and current record must remain protected.
++- Old `-wal`/`-shm` files must be retired from the canonical path after the
++  required checkpoint and before the restore snapshot is installed; they
++  must never remain for the new DB to associate. No blind sidecar deletion is
++  allowed.
+ - **Automatic action** may include read-only classification/verification
+   and blocking. **Any post-replacement rollback, overwrite of a preserved
+   anchor, or cleanup of the last copy requires Human approval** (M4).
+@@ -304,6 +455,14 @@ The detailed crash-point matrix is
+   retention/authority policy must protect the last anchor.
+ - A hard-link/rename design cannot safely be combined with live WAL
+   without a completed checkpoint; model the WAL precondition explicitly.
++- A stale `-wal`/`-shm` left at the canonical path after installing the new
++  DB would be visible to that DB's SQLite open; the state classifier and
++  install ordering must prevent that even after a crash. Sidecar fingerprint
++  is part of the state identity; a main-file hash match with unexpected
++  sidecars is UNRESOLVED.
++- Last-connection cleanup of WAL/SHM is not guaranteed; actual filesystem
++  state must be verified. `-shm` is transient/not synced, but its old
++  presence is still a blocking state anomaly.
+ - SQLite recovery is an assumption on a correct OS/VFS/fsync; external
+   processes or direct writers can still corrupt a database. This does not
+   waive fail-closed state handling.
+@@ -320,8 +479,11 @@ decision, and whether it blocks acceptance/A1.2 admission.
+ The exact clause-by-clause WAL_BACKUP_SPEC impact (without modifying the
+ official spec) is
+ `HD_02_WAL_BACKUP_SPEC_IMPACT_ANALYSIS_20261216.md`. In short, §2 must add
+-pre-replacement validation, original-preservation, durable state and
+-post-failure/transition rules; current §2 steps 3–4 are not sufficient.
++pre-replacement validation, original-preservation, a corrected WAL/SHM
++retirement order, durable bootstrap/state and post-failure rules; current
++§2 steps 3–4 are not sufficient. §2's current
++`-wal/-shm` line is not enough to prevent an old WAL from being associated
++with the installed database.
+ §4 E-10 would need new test scenarios for crash points, and the ISOLATION
+ §9 “OPEN” line is a cross-reference that becomes stale once decisions are
+ made. No final text or test IDs are adopted here.
+@@ -329,7 +491,8 @@ made. No final text or test IDs are adopted here.
+ ## 8. Recommended next steps
+ 
+ 1. Human reviews the two candidate designs and decides HD-02-M1..M6, or
+-   asks for a further technical study.
++   asks for a further technical study — including the bootstrap-record
++   design and the WAL/SHM checkpoint-retirement order now clarified.
+ 2. Only after that, a separate ADR-059 text candidate can state the chosen
+    mechanism explicitly. This report does not edit the v0.3.1 candidate.
+ 3. The companion WAL_BACKUP_SPEC update must be drafted and approved
+@@ -351,11 +514,14 @@ are in `HD_02_RESEARCH_SOURCE_MANIFEST_20261216.md`. Directly documented
+ claims are separated there from engineering conclusions:
+ 
+ - **directly documented**: SQLite Backup API snapshot semantics, WAL
+-  persistent-state warning, VACUUM INTO behavior, integrity_check vs
+-  foreign_key_check, `os.replace` POSIX atomicity, `fsync` and directory
+-  persistence caveats, macOS F_FULLFSYNC note;
+-- **engineering conclusion**: the proposed state-machine split, which
+-  candidate is recommended, why Candidate B is conditional, and the
+-  requirement to block startup on ambiguity.
++  persistent-state warning, WAL lifetime/last-close caveat and `-shm`
++  transience, `wal_checkpoint(TRUNCATE)` result semantics, VACUUM INTO
++  behavior, integrity_check vs foreign_key_check, `os.replace` POSIX
++  atomicity, `fsync` and directory persistence caveats, macOS F_FULLFSYNC note;
++- **engineering conclusion**: the proposed state-machine split, the WAL
++  checkpoint/sidecar-retirement order, the composite main+sidecar fingerprint,
++  the positive bootstrap requirement, which candidate is recommended, why
++  Candidate B is conditional, and the requirement to block startup on
++  ambiguity.
+ 
+ This is a technical decision support package for independent review only.
+diff --git a/docs/reviews/HD_02_WAL_BACKUP_SPEC_IMPACT_ANALYSIS_20261216.md b/docs/reviews/HD_02_WAL_BACKUP_SPEC_IMPACT_ANALYSIS_20261216.md
+index 27609e0..33b04de 100644
+--- a/docs/reviews/HD_02_WAL_BACKUP_SPEC_IMPACT_ANALYSIS_20261216.md
++++ b/docs/reviews/HD_02_WAL_BACKUP_SPEC_IMPACT_ANALYSIS_20261216.md
+@@ -4,6 +4,12 @@
+ 
+ Date: 2026-12-16 (Asia/Shanghai)
+ 
++**R2 focused correction:** the §2 procedure must now sequence original-backup
++durability, complete WAL checkpoint, actual sidecar verification/retirement,
++and only then installation. §2 also has no positive bootstrap/state-record
++store, so “no record” cannot identify a never-restored database. See
++`HD_02_R2_CORRECTION_SUMMARY_20261216.md`.
++
+ Official source reviewed: `docs/WAL_BACKUP_SPEC.md` v1.0.0, SHA-256
+ `0dbf67a1a63d94b2f47ef769e33666316bd4060b6e7667e2191a1020137fc38d`.
+ **No official text was modified.** This is a proposed impact map for a future
+@@ -22,7 +28,11 @@ The current §2 procedure is:
+ 
+ This cannot satisfy HD-02 because it replaces the original before any
+ pre-restore original preservation, and it validates only after the
+-replacement. `os.replace` alone does not preserve the old name/inode.
++replacement. `os.replace` alone does not preserve the old name/inode. Its
++line 25 sidecar step is also insufficient: “checkpoint/delete” is not
++conditioned on a completed checkpoint, actual post-close sidecar state, or
++proof that an old `-wal` cannot be associated with the new database. No
++database-control ledger/bootstrap proves whether a previous restore occurred.
+ 
+ ## 1. Required impact by current clause
+ 
+@@ -30,13 +40,13 @@ replacement. `os.replace` alone does not preserve the old name/inode.
+ | --- | --- | --- |
+ | §1 lines 15–20 (backup) | Defines the migration backup in sufficient detail for an ordinary backup, but no pre-restore preservation copy of the **original before restore**. | No change required just to satisfy HD-02 if the same SQLite Backup API and validation rules are reused for the new pre-restore preservation copy. If implementation uses a different preservation mechanism, add its creation/verification rules here or in a new defined subsection. |
+ | §2 line 24 step 1 (stop / EX lock) | Does not identify the restore-specific lock set, acquisition, hold points or release; HD-03 remains OPEN. | **HD-03 interface only.** Do not silently add lock rules. Insert state-machine/startup gate language; the lock schedule must be decided by HD-03. |
+-| §2 line 25 step 2 (`-wal/-shm` handling) | It is written before preservation/replacement and does not distinguish preserving an original WAL state. A main-DB-only copy while WAL exists is unsafe (SQLite WAL docs). | State that no preservation mechanism may treat the main DB as complete while a non-empty WAL remains; use SQLite Backup API snapshot (Candidate A) **or** require a proven fully drained WAL (Candidate B). Do not delete the WAL to manufacture an unsafe copy. |
+-| §2 line 26 step 3 (`os.replace(snapshot, db)`) | **Direct HD-02 gap:** no pre-replacement validation ordering; no preservation anchor; no write-ahead state; `os.replace` alone overwrites the original. | Replace this step with: (a) validate restore snapshot before any destructive replacement; (b) create/verify/durably record the pre-restore original preservation artifact; (c) persist a durable restore intent/state; (d) only then perform the replace; (e) flush file + directory as required. **No replace on failure.** |
++| §2 line 25 step 2 (`-wal/-shm` handling) | It is written before preservation/replacement, does not distinguish preserving an original WAL state, and gives no proof conditions for checkpoint/delete. The main DB alone while WAL exists is unsafe (SQLite WAL docs); a stale old WAL at the canonical path after install is also a hazard. | Move the WAL handling after the verified original anchor. Require a complete original checkpoint (`wal_checkpoint(TRUNCATE)`: not busy, all frames checkpointed), close connections, inspect actual `-wal`/`-shm` state (last-close deletion is usual but not guaranteed), and retire old sidecars from the canonical path by quarantine/rename or only proven-safe deletion. Record the resulting main+sidecar fingerprint. Do not delete a WAL to manufacture an unsafe state. |
++| §2 line 26 step 3 (`os.replace(snapshot, db)`) | **Direct HD-02 gap:** no pre-replacement validation ordering; no preservation anchor; no write-ahead state; no WAL/sidecar retirement requirement; `os.replace` alone overwrites the original. | Replace this step with: (a) validate restore snapshot before any destructive replacement; (b) create/verify/durably record the pre-restore original preservation artifact; (c) after anchor durability, complete checkpoint + actual sidecar verification/retirement (`WAL_CHECKPOINTED` / `SIDECARS_RETIRED`); (d) persist a durable restore intent/state and composite fingerprint; (e) only then perform the replace; (f) flush file + directory as required. **No replace on failure.** |
+ | §2 line 27 step 4 (post-replace validation) | It validates after replacement but defines no failure state; no pre-replacement equivalent; check list omits explicit audit-chain wording. | Add explicit **pre-replacement validation** before step 3. After replacement, preserve the exact post-replacement failure boundary: stop; no service; preserve all available evidence; original must remain recoverable and not permanently lost. Re-use the full ADR-059 check set including audit chain and refer to HD-04 for evidence fields. |
+-| §2 line 28 step 5 (Gate) | Does not state that no Gate/service runs until post-replacement validation passed; a failed restore has no defined path. | Make validation success a precondition to this step; on any feasibility/validation ambiguity, no Gate and no service. |
+-| §2 line 29 step 6 (cleanup) | Can be read as permission to delete sidecar evidence after restore regardless of failure. | Only after a validated terminal state and under the approved retention decision; **never delete the last preserved original or available failure evidence**. Requires HD-02-M5. |
++| §2 line 28 step 5 (Gate) | Does not state that no Gate/service runs until post-replacement validation passed; a failed restore has no defined path; no bootstrap/terminal clean record. | Make validation success and a valid clean terminal record a precondition to this step; on any feasibility/validation ambiguity, no Gate and no service. |
++| §2 line 29 step 6 (cleanup) | Can be read as permission to delete sidecar evidence after restore regardless of failure. | Only after a validated terminal state and under the approved retention decision; **never delete the last preserved original, available failure evidence, bootstrap record or last valid terminal record**. Requires HD-02-M5. |
+ | §3 lines 31–37 (stage boundary) | Existing S2–S4 vs S5 forward-only boundary is not changed by HD-02. | No HD-02 change required to the boundary itself. Confirm new state-machine behavior is applied only to allowed restore paths; S5 remains forward-only. |
+-| §4 lines 39–52 (E-10) | Tests cover backup interruption but not pre-restore anchor, crash during/after replace, or ambiguous restart. E10-09 only says “at least one [snapshot] + migration pre-snapshot”; it does not define original-anchor retention. | Add dedicated future tests (not named/approved here) covering: pre-replacement validation order; anchor integrity/durability; crash at every transition; restore DB hash classification; ambiguous marker block; post-replace failure leaves original recoverable; rollback authority; cleanup protection. Update E10-09 only by separate decision if its retention wording is used for the new anchor. |
++| §4 lines 39–52 (E-10) | Tests cover backup interruption but not pre-restore anchor, WAL checkpoint/sidecar retirement, bootstrap/record absence, crash during/after replace, or ambiguous restart. E10-09 only says “at least one [snapshot] + migration pre-snapshot”; it does not define original-anchor retention. | Add dedicated future tests (not named/approved here) covering: pre-replacement validation order; anchor integrity/durability; complete checkpoint and actual sidecar state; crash in each checkpoint/retire step; stale WAL cannot sit beside new DB; bootstrap missing/complete-record deletion; composite fingerprint classification; crash at every transition; ambiguous marker block; post-replace failure leaves original recoverable; rollback authority; cleanup protection. Update E10-09 only by separate decision if its retention wording is used for the new anchor. |
+ | §5 lines 54–56 (status) | Current statement “design complete; E-10 unexecuted” remains correct. | After future acceptance, update version/change record; this research makes no text change and no claim of completion. |
+ 
+ ## 2. New clauses/structures needed (conceptual)
+@@ -50,11 +60,15 @@ At minimum, a future WAL_BACKUP_SPEC successor needs a new
+ 2. **Creation and durability (M2).** Fresh target, SQLite Backup API
+    snapshot or approved alternate, verification, fsync file+directory,
+    platform durability (macOS F_FULLFSYNC policy), fail-closed before
+-   replacement.
+-3. **State record and transitions (M3).** Durable intent record before
+-   destructive steps; state values; startup checks before normal DB open;
+-   unknown/ambiguous → block. Multi-file operations are **not** atomic as a
+-   group.
++   replacement. After the anchor, complete original checkpoint, close,
++   verify actual `-wal`/`-shm` state, retire them from the canonical path
++   only with required proof, and record the post-checkpoint fingerprint.
++3. **Bootstrap, state record and transitions (M3).** Durable positive
++   bootstrap/clean record created before any restore; durable intent before
++   destructive steps; state values; checkpoint/sidecar-retirement states;
++   startup checks before normal DB open; missing/corrupt/partial/missing
++   bootstrap → block. Composite main+sidecar fingerprint. Multi-file
++   operations are **not** atomic as a group.
+ 4. **Failure boundary and authority (M4).** Post-replacement validation
+    fail/interrupt → stop, no service, preserve evidence, original remains
+    recoverable; no automatic destructive rollback; Human approval before
+@@ -71,11 +85,16 @@ At minimum, a future WAL_BACKUP_SPEC successor needs a new
+ These are proposals only; no ID is formally allocated and none has run.
+ 
+ - Pre-replacement validation failure → no replace and original remains.
+-- Anchor verified, durable, hash-matched; crash at each transition (intent,
+-  anchor creation, anchor durable, before/after `os.replace`, post-check,
+-  validation terminal).
+-- Ambiguous/missing state record → startup blocked; no service; no auto
+-  destructive action.
++- Anchor verified, durable, hash-matched; complete checkpoint result; actual
++  post-close `-wal`/`-shm`; old sidecar quarantined/absent before install;
++  recomputed post-checkpoint fingerprint; crash at each transition (intent,
++  anchor creation, anchor durable, checkpoint, sidecar retirement,
++  before/after `os.replace`, post-check, validation terminal).
++- Bootstrap/current record missing/corrupt → startup blocked; no service; no
++  auto destructive action; restoring/creating an absent record is not an
++  automatic escape. A valid positive clean bootstrap state permits startup.
++- Composite-fingerprint tests: main-hash-only pseudo-match with unexpected
++  WAL/SHM must block; expected post-checkpoint fingerprint mismatch must block.
+ - Post-replacement validation failure → stop/no service/evidence retained;
+   original still recoverable and not permanently lost.
+ - Rollback path → only after Human authority; make fresh safety copy; never
+@@ -95,7 +114,7 @@ HD-02-specific tests; they must not be marked passed.
+ | ISOLATION 1.0.2 §9 line 142 | Says Migration/ISO-8/handoff/MSP recovery details OPEN. HD-02 implementation would eventually require this status/OPEN list to be updated; today stay OPEN. |
+ | ADR-059 v0.3.1 §8/§13/§15 | Defines requirement and OPEN mechanism. A later candidate would cite the chosen HD-02 decision; no edit by this research. |
+ | A1 Plan v0.4.5 §3.5 | Allowed failure actions by state; HD-02's mandatory preservation boundary may require coordinate wording in a future plan candidate. No change today. |
+-| STARTUP_GATE_SPEC 1.0.0 | Currently has no restore-state precheck. A future implementation needs a startup block check before normal service DB open, coordinated with Gate authority; not done here. |
++| STARTUP_GATE_SPEC 1.0.0 | Currently has no restore-state/bootstrap precheck. A future implementation needs a positive bootstrap/clean-ledger check and a block on missing/corrupt state before normal service DB open, coordinated with Gate authority; not done here. |
+ | Manifest 1.2.7 | Would require an authorized update if WAL/other official files change. Not touched here. |
+ 
+ **No official specification, Manifest or baseline was modified by this
