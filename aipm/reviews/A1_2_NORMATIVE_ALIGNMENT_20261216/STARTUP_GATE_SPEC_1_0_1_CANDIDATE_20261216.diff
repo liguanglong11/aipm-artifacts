@@ -1,0 +1,32 @@
+--- a/docs/STARTUP_GATE_SPEC.md (1.0.0)
++++ b/docs/STARTUP_GATE_SPEC.md (1.0.1-review-candidate)
+@@ -1,12 +1,16 @@
+ # AIPM M2.1 — Startup Gate Specification
++
++> **REVIEW CANDIDATE — NOT LANDED — NOT EFFECTIVE**
++> This 1.0.1 successor candidate changes only the doctor-lock/Gate-evidence wording below; G0–G9 and other startup rules are unchanged.
+ 
+ | 字段 | 值 |
+ | --- | --- |
+-| 文档版本 | 1.0.0（M2.1 Design Freeze Candidate） |
++| 文档版本 | **1.0.1-review-candidate（review candidate based on 1.0.0；doctor-lock alignment）** |
+ | 状态 | 设计冻结候选；**门禁未实现、未执行测试**；待最终独立审计 |
+-| 日期 | 2026-12-13 |
++| 日期 | 2026-12-16（Asia/Shanghai） |
+ | 上游 | A0.3.8 §6、A0.4.10 §2/§6、A0.4.11 §3/§5、A0.4.12 §5 |
+ | 权威 | 本文件是 **运行时启动门禁**的唯一规范来源 |
++| 变更依据 | accepted design decision 2026-12-16: `ISO-1.0.2-DOCTOR-LOCK-ERRATA-01`; candidate only; no landing authorization |
+ 
+ ---
+ 
+@@ -63,7 +67,9 @@
+ 
+ - HTTP、MCP、迁移后校验、业务 CLI：G0–G9。
+ - `migrate` 前：MSP（源预检），**不是** Runtime G1。
+-- `doctor --read-only`：不取锁、`mode=ro`、单快照；中间版本报 `incomplete_migration`；不修复、不服务。
++- `doctor --env`（纯环境/配置检查，不访问数据库）：不获取数据库锁。
++- `doctor --db`（任何实际读取数据库的 doctor 检查，包括 `doctor --read-only`）：必须在打开 SQLite 连接前获取适用的 AIPM 数据库应用层锁；只读连接不构成豁免。未取得锁不得访问数据库；其输出不得作为 Gate、备份、Migration 或恢复的依据，并必须标注为非权威诊断。
++- `doctor --read-only`（在满足上述 `doctor --db` 锁要求后）：`mode=ro`、单快照；中间版本报 `incomplete_migration`；不修复、不服务。
+ 
+ ## 6. 状态
+ 
