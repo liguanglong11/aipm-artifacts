@@ -1,0 +1,64 @@
+--- a/docs/M2_1_DESIGN_FREEZE_MANIFEST.md (1.2.7)
++++ b/docs/M2_1_DESIGN_FREEZE_MANIFEST.md (1.2.8-review-candidate)
+@@ -2,9 +2,9 @@
+ 
+ | 字段 | 值 |
+ | --- | --- |
+-| 文档版本 | **1.2.7** |
+-| 状态 | **FORMAL CHANGE — R8 + A1/LOCK/CROSS-REF + D1–D3 SYNC + A1 R4 0.4.5** |
+-| 日期 | 2026-12-15 |
++| 文档版本 | **1.2.8-review-candidate** |
++| 状态 | **REVIEW CANDIDATE — NOT LANDED — NOT EFFECTIVE** |
++| 日期 | 2026-12-16（Asia/Shanghai） |
+ | 基线 | HEAD `ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182`；branch `main` |
+ | 范围 | M2.1 Database Foundation 设计基线（不含实现/验证）；R8 正式变更见 §5；A1 R4 正式变更见 §6 |
+ 
+@@ -23,9 +23,9 @@
+ | 7 | `docs/ACTOR_IDENTITY_MATRIX.md` | 1.0.1 | 29 字段分类 + G7 映射 | 设计冻结候选 | `28c963a56076aa598628a75ef8f1abd6eff97379a7f7925e7b92632dc0c133b5` |
+ | 8 | `docs/SYSTEM_ACTOR_SPEC.md` | 1.0.0 | system actor 约束/Provisioning/G7 | 设计冻结候选 | `be6e284c2ea81b02d96c13f1f77c9bab267105259c8226c46444f73a44eeadc2` |
+ | 9 | `docs/IDEMPOTENCY_LEGACY_SPEC.md` | 1.0.0 | 幂等 16 列 + Legacy Adapter | 设计冻结候选 | `34a2c668acce8f406f1811ce64f8e3b30d0b5381d1b8aff5aa328370cb83966b` |
+-| 10 | `docs/STARTUP_GATE_SPEC.md` | 1.0.0 | G0–G9 启动门禁 | 设计冻结候选 | `46f139b4e604c48a277490ef12abb0a3be188a28420f5f194769d8e202501958` |
++| 10 | `docs/STARTUP_GATE_SPEC.md` | 1.0.1-review-candidate | G0–G9 启动门禁 | 设计冻结候选 | `fa78cacd6782ffa2157479ccacee037d6a6c3b650238a4176ead4f7f16cef662` |
+ | 11 | `docs/SQLITE_TXN_SPEC.md` | 1.0.0 | 显式事务配方 | 设计冻结候选 | `2a23af309df0676341248bb994b53d57f4e45d1a61c94622973a25b53ada21bb` |
+-| 12 | `docs/ISOLATION_AND_LOCK_SPEC.md` | **1.0.2** | 离线协议/双锁/Resolver | 设计冻结候选 | `8fa2f36d1426ce2032a377a1ea124eb317eff61a772c0c59aa35bd548f9850da` |
++| 12 | `docs/ISOLATION_AND_LOCK_SPEC.md` | **1.0.3-review-candidate** | 离线协议/双锁/Resolver | 设计冻结候选 | `93e48e16fd8af45bac5eef78fa7db200e946fb021cf12b992cb5bc640f565022` |
+ | 13 | `docs/WAL_BACKUP_SPEC.md` | 1.0.0 | WAL 快照/恢复 + E-10 | 设计冻结候选 | `0dbf67a1a63d94b2f47ef769e33666316bd4060b6e7667e2191a1020137fc38d` |
+ | 14 | `docs/CI_DRIFT_SPEC.md` | 1.0.0 | CI 防漂移 + 向量 | 设计冻结候选 | `067b3c368d00725f065b7cff5b9732dc8944b023dc7b2d46cb4376488b0700b6` |
+ | 15 | `docs/TEST_MATRIX_M2_1_DB.md` | 1.0.0 | 测试清单/状态 | 设计冻结候选 | `c5930da0030b0cd293a37293109272496e1e3dd9e09859cf2306ca79bfd73f14` |
+@@ -48,6 +48,8 @@
+ **本轮纠错（C-01..C-04）**：更新 7 份冻结文件（上表 #1–#7）。
+ 
+ **终审纠错（C-01-R/C-05/C-06）**：CATALOG 0.6.2；`GOVERNANCE_SPEC` 纳入管理（#18）；Manifest 自身 SHA-256 **不在表内**（避免递归），由 `M2_1_FINAL_AUDIT_CORRECTION_REPORT.md` 与 Package Report 记录。
++
++**A1.2 pre-admission normative alignment candidate (Manifest 1.2.8-review-candidate)**: only #10 STARTUP_GATE_SPEC and #12 ISOLATION_AND_LOCK_SPEC change version/SHA; the other 16 frozen entries are unchanged, membership stays 18. This is a review candidate only; not effective until separate Human landing authorization. See §7.
+ 
+ ## 2. 状态说明
+ 
+@@ -130,3 +132,27 @@
+ - 按 Human 决定，A1 Manifest 1.2.7 可先于 ADR-064 的 1.2.6 落地。
+ - 本 Manifest 不引用 L4 Receipt hash，也不嵌入自身 hash；最终 manifest
+   SHA-256 仅由 L4 Landing Receipt 记录。
++
++## 7. A1.2 pre-admission normative alignment candidate (Manifest 1.2.8-review-candidate)
++
++> **REVIEW CANDIDATE — NOT LANDED — NOT EFFECTIVE**
++
++| 字段 | 值 |
++| --- | --- |
++| Proposed Change ID | `A1.2-PREADMISSION-NORMATIVE-ALIGNMENT-01` |
++| Record candidate | `docs/reviews/A1_2_NORMATIVE_ALIGNMENT_FORMAL_CHANGE_RECORD_CANDIDATE_20261216.md` / `e6541121cdd61c4598a001b39c19d4d435b3b361f32fb777bad1e2880430782b` |
++| 日期 | 2026-12-16（Asia/Shanghai） |
++| 基线 | Manifest 1.2.7 / `521eb175c489577940a1e228c12e9ca54c1cd259a5b451bf04e8403ae4c17590` |
++| 状态 | review candidate; accepted design decisions do not authorize landing |
++
++Accepted design decisions of 2026-12-16: ADR-M2-065 v0.3.0 content and `ISO-1.0.2-DOCTOR-LOCK-ERRATA-01`. They are design decisions only, not authorization to modify or land official baseline files. No separately written acceptance record was found in the inspected repository; the review request's direct Human statement is the source for this candidate.
++
++| File | 1.2.7 baseline | Proposed candidate | Candidate SHA-256 |
++| --- | --- | --- | --- |
++| `docs/ISOLATION_AND_LOCK_SPEC.md` | 1.0.2 / `8fa2f36d…850da` | 1.0.3-review-candidate | `93e48e16fd8af45bac5eef78fa7db200e946fb021cf12b992cb5bc640f565022` |
++| `docs/STARTUP_GATE_SPEC.md` | 1.0.0 / `46f139b4…1958` | 1.0.1-review-candidate | `fa78cacd6782ffa2157479ccacee037d6a6c3b650238a4176ead4f7f16cef662` |
++
++- Only rows #10 and #12 change. The other 16 frozen entries keep their 1.2.7 version and hash; 18-member membership is unchanged. This Manifest candidate does not include itself in the 18-file table.
++- `A1_IMPLEMENTATION_PLAN_DRAFT.md` v0.4.5 is not one of the 18 frozen entries. Its aligned candidate is an erratum overlay: `docs/reviews/A1_PLAN_0_4_5_DOCTOR_LOCK_ALIGNMENT_CANDIDATE_20261216.md` (`6256cb5bf066dbb55dbdb1be160fa41c03a34104f1c54a3274bc6912d2a91ad0`), diff `6f267f011cb0de8bb43ecf0843644294ddabafd34d5ff064532ab5e51802a929`. Proposed successor version is 0.4.6-review-candidate; the full reissued Plan is not generated.
++- This candidate changes no baseline ID, no Governance decision, no A1 stage/Gate, and no other accepted policy. The substantial doctor wording and the full change boundary are in the formal change record candidate above.
++- **Not effective**: no official file, manifest hash, acceptance record, or change record is changed by this review package. Any future landing requires independent review and explicit Human landing authorization under the existing change-control process, followed by writes and hash verification.
