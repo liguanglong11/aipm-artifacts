@@ -1,0 +1,20 @@
+--- a/docs/A1_IMPLEMENTATION_PLAN_DRAFT.md (0.4.5)
++++ b/docs/A1_IMPLEMENTATION_PLAN_DRAFT.md (0.4.6-review-candidate)
+@@ -317,7 +317,7 @@
+ 
+ - 单连接、只读、无 DDL；总超时 10s。
+ - 任一失败 → 抛异常 → 进程退出非 0 → 端口不打开。
+-- `doctor` 只读、不取锁、不修复、不服务。
++- `doctor` 不修复、不服务。`doctor --env`（纯环境/配置检查，不访问数据库）不取数据库锁；`doctor --db`（任何实际读取数据库的 doctor 检查，包括 `doctor --read-only`）必须在打开 SQLite 连接前取得适用的 AIPM 数据库应用层锁，只读不豁免。未取得锁时不得访问数据库；其输出不得作为 Gate、备份、Migration 或恢复依据，并必须标注为非权威诊断。
+ - `/healthz`/`/readyz` 启动失败时不存在；`/readyz` 503 不替代启动失败。
+ 
+ ---
+@@ -459,7 +459,7 @@
+ 1. 进入维护窗口：停写、通知；停止旧服务、旧 CLI、后台任务/调度器及其他可能访问 DB 的进程。
+ 2. 按固定顺序获取 legacy → db 双锁；第二个失败释放第一个并中止。
+ 3. advisory lock 不代表所有旧进程已停止；旧 CLI 不取锁，只能依赖包移除 + 维护窗口 + ISO-3/4 + OP-7。
+-4. 句柄 Gate 的候选算法、工具与 H-1…H-7 要求见 `ISOLATION_AND_LOCK_SPEC` 1.0.2 §4；**当前未启用/未执行，无实际 Gate 结果**；未来进入 OP-4.1 且上述准入未满足时，OP-4.1 **条件性 BLOCKED**，不得执行。
++4. 句柄 Gate 的候选算法、工具与 H-1…H-7 要求见 `ISOLATION_AND_LOCK_SPEC` 1.0.3-review-candidate §4；**当前未启用/未执行，无实际 Gate 结果**；未来进入 OP-4.1 且上述准入未满足时，OP-4.1 **条件性 BLOCKED**，不得执行。
+ 5. 不得新增 PID/FD 白名单或句柄豁免；不得笼统排除迁移进程/检查进程自身句柄；`lsof`/`fuser` 的存在、空输出、退出码或两者同时成功均不能未经验证当作完整覆盖证明。
+ 6. 无法确认进程身份、路径、权限或输出完整性 → **fail closed**。
+ 
