@@ -1,0 +1,73 @@
+--- a/docs/adr/ADR-M2-059.md (v0.2.1)
++++ b/docs/reviews/ADR_M2_059_v0_3_0_REVIEW_CANDIDATE_20261216.md (v0.3.0-review-candidate)
+@@ -1,4 +1,9 @@
+ # ADR-M2-059 — WAL 快照/恢复与 E-10
++
++> **REVIEW CANDIDATE — NOT ACCEPTED — NOT LANDED — NOT EFFECTIVE**
++>
++> v0.3.0-review-candidate (proposed; not accepted) — minimal review revision of v0.2.1.
++> This candidate corrects stale source citations and records unresolved restore-failure/lock decisions.
+ 
+ > **Reconstructed Draft** · **Historical Original: MISSING** · **Decision Status: Candidate** · **Acceptance: NOT ACCEPTED**
+ >
+@@ -12,7 +17,7 @@
+ | 4 | Decision Status | **Candidate** |
+ | 5 | Historical Original | **MISSING** |
+ | — | Acceptance | **NOT ACCEPTED** |
+-| — | Reconstruction basis | `WAL_BACKUP_SPEC` 1.0.0；`ISOLATION_AND_LOCK_SPEC` 1.0.2；A1 v0.4.3 §6.2/§7.1 |
++| — | Reconstruction basis | `WAL_BACKUP_SPEC` 1.0.0；`ISOLATION_AND_LOCK_SPEC` 1.0.2；A1 v0.4.5 §6.2/§7.1 |
+ 
+ ## 6. Context
+ 
+@@ -26,7 +31,7 @@
+ 
+ - **备份前置**：迁移进程在 legacy+db 双锁内，ISO-7/OP-4 之后、OP-5A MSP 之后、OP-5C Migration 之前，执行 **A1.3-PROD-BACKUP**；ISO-6 是该备份的完成/校验 Gate；源连接 `mode=ro`；目标 `<db>.snapshot.<ts>.tmp` 同目录；使用 SQLite Backup API；关闭目标后 `fsync(file)` + `fsync(dir)`。
+ - **快照校验**：以 `mode=ro` 打开 A1.3-PROD-BACKUP tmp，检查 `integrity_check`、`foreign_key_check`、head、表集合、行数、重建表逐行哈希、审计链；通过后 `os.replace(tmp, final)` + `fsync(dir)`，失败保留 tmp 诊断。
+-- **恢复**：停止协作进程（EX 锁），确认无活动连接；仅在无连接后处理 `-wal/-shm`；`os.replace(snapshot, db)` + `fsync(dir)`；校验完整性/外键/head/表集合/行数/哈希；目标版本快照跑 Runtime Gate，0001 快照只报告回滚源版本。
++- **恢复**：停止协作进程（EX 锁；恢复的精确锁集合与获取顺序见 §15 OPEN），确认无活动连接；仅在无连接后处理 `-wal/-shm`；`os.replace(snapshot, db)` + `fsync(dir)`；校验完整性/外键/head/表集合/行数/哈希（失败边界见 §13/§15）；目标版本快照跑 Runtime Gate，0001 快照只报告回滚源版本。
+ - **阶段边界**：S2–S4（未开放服务）可恢复快照；S5 之后（有新数据）**仅前向修复**；备份与迁移同一 EX 锁，A1.3-PROD-BACKUP 在 MSP 后、Migration 前。
+ - **E-10 十项**（E10-01…E10-10）作为验收；当前未执行。
+ 
+@@ -64,20 +69,23 @@
+ 
+ - A1.2 的 BK-01..06 是 fixture 能力认证，当前 **NOT EVALUATED / AUTHORIZATION REQUIRED**；A1.3 的本次正式备份必须使用 A1.3-PROD-BACKUP；完整 E-10 留在 A1.8。
+ - 备份/恢复工具必须使用同一 `ResolvedDatabase` 路径/锁对象（ADR-M2-064）。
+-- 恢复后检查必须包含 Schema、数据、FK、哈希、审计链；失败保持原库不变。
++- 恢复前必须先对快照执行完整性校验；恢复前校验失败不得执行 `os.replace`，原库不变。恢复后检查必须包含 Schema、数据、FK、哈希、审计链；`os.replace` 后的校验、fsync 或中断失败属于恢复后失败：必须停止、保留现场、不得启动服务；其回滚/原库保全机制为 §15 OPEN，不得声称“失败保持原库不变”。
+ 
+ ## 14. Dependencies
+ 
+ - **ADR-M2-057**：显式事务。
+ - **ADR-M2-065**：双锁/停机。
+ - **ADR-M2-064**：路径/锁。
+-- A1 v0.4.3：A1.2 前接受；A1.3 使用 A1.3-PROD-BACKUP；A1.8 完整 E-10。
++- A1 v0.4.5：A1.2 前接受；A1.3 使用 A1.3-PROD-BACKUP；A1.8 完整 E-10。
+ 
+ ## 15. Open Questions
+ 
+ - **OPEN**：E-10 十项未执行；无通过/失败证据。
+ - **OPEN**：A1.2 BK-01..06 当前 NOT EVALUATED / AUTHORIZATION REQUIRED；A1.3-PROD-BACKUP 未执行（A1.3 BLOCKED）。
+ - **OPEN**：原始 ADR 的备选方案、决策人、批准时间。
++- **OPEN（Human decision required）**：恢复失败后的原库保全/回滚机制。`WAL_BACKUP_SPEC` §2 在 `os.replace(snapshot, db)` 后执行恢复后校验，规范未定义 pre-restore checkpoint 或失败回滚路径；不得将 §13 理解为已经提供该机制。
++- **OPEN（Human decision required）**：恢复期间的锁集合、获取顺序、持有节点与释放时机。已接受来源只定义一般 legacy→db 双锁协议；未给出恢复专用序列，不得自行新增锁。
++- **OPEN（Human decision required）**：恢复失败/中断的报告字段与证据格式；A1.2 evidence format 仍为 OPEN，§6.1 的字段表只适用于句柄 Gate 记录。
+ 
+ ## 16. Source Traceability
+ 
+@@ -88,7 +96,7 @@
+ | 同上 | 1.0.0 | §3 边界 | S2–S4 vs S5 |
+ | 同上 | 1.0.0 | §4 E-10 | 十项验收（未执行） |
+ | `docs/ISOLATION_AND_LOCK_SPEC.md` | 1.0.2 | §1/§3/§5 | OP/ISO-6/证据边界 |
+-| `docs/A1_IMPLEMENTATION_PLAN_DRAFT.md` | 0.4.3 | §6.2/§7.1 | A1.3-PROD-BACKUP；BK fixture |
++| `docs/A1_IMPLEMENTATION_PLAN_DRAFT.md` | 0.4.5 | §6.2/§7.1 | A1.3-PROD-BACKUP；BK fixture |
+ 
+ ## 17. Acceptance Requirements
+ 
+@@ -100,6 +108,7 @@
+ 
+ | 版本 | 日期 | 说明 |
+ | --- | --- | --- |
++| 0.3.0-review-candidate | 2026-12-16 | review candidate: sync A1 source refs to 0.4.5; mark restore-failure/rollback and restore-lock details OPEN; remove unsupported no-change guarantee. Not accepted. |
+ | 0.2.1 | 2026-12-13 | D1–D3：来源表同步 ISOLATION 1.0.2 / A1 0.4.3；仍 Candidate |
+ | 0.2.0 | 2026-12-13 | R8：A1.3-PROD-BACKUP、ISO-6、双锁/MSP/迁移顺序；BK-01..06 限定为 A1.2 fixture；仍 Candidate |
+ | 0.1.0 | 2026-12-13 | Reconstructed Draft；原始 ADR MISSING；E-10 未执行 |
