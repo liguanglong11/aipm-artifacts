@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T12:48:39.537Z",
+  "round": "AIPM-20261217-11",
+  "slug": "AIPM-20261217-11",
+  "project": {
+    "name": "AIPM",
+    "id": "aipm"
+  },
+  "repo": "liguanglong11/aipm-artifacts",
+  "mode": "assessment",
+  "branch": "review-aipm-20261217-07-memory-onboarding-fix",
+  "commit": "8034cedecd739cda37cc9d6cabef3d4c888f8576",
+  "base": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "question": "请核对 AIPM-20261217-11：Round09 的 reconstructed ChatGPT review 是否已正确保存为 pending R-01、是否标明 NOT VERBATIM ORIGINAL、text hash 是否一致，以及是否未提升 CHATGPT_REVIEWED/HUMAN_ACCEPTED。另请审查：当前 parser 不识别 F-SRC-xx 标签，finding_ids=[]，四个 Findings 只存在于 review 原文而未进入 findings.jsonl；这是否是后续需修的插件问题？",
+  "declared_change_count": 0,
+  "cumulative_change_count": 509,
+  "files": [],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false,
+  "reports": {
+    "L1": "handoff/rounds/AIPM-20261217-11/L1.md",
+    "L2": "handoff/rounds/AIPM-20261217-11/L2.md",
+    "L3": "handoff/rounds/AIPM-20261217-11/L3.json"
+  },
+  "report_sha256": {
+    "L1": "ae0b001f4522d844d78285f305ba6950f3c6d59a9456b344dcedbba9940ea4ca",
+    "L2": "40ae00efe02b8b23acf59d05e8bec53bf2487cfc7295f7f09586a7ffbce009ee",
+    "L3": "fd94326ae4c3384accf1107b76ecd66dbefff66a181137c2983704c957a69051"
+  }
+}
