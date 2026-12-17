@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "round": "AIPM-20261217-07",
+  "project_id": "aipm",
+  "commit": "8034cedecd739cda37cc9d6cabef3d4c888f8576",
+  "base_commit": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "generated_at": "2026-12-17T11:48:45.514Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182..8034cedecd739cda37cc9d6cabef3d4c888f8576",
+      "file": "handoff/rounds/AIPM-20261217-07/evidence/diff.patch",
+      "bytes": 4907287,
+      "lines": 88402,
+      "sha256": "e0c15ecdeaaf64d0e24fe7b581b60f493f0c12cba2b8c0cce64885b28c53f72d"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AIPM-20261217-07/evidence/git-log.txt",
+      "bytes": 1567,
+      "lines": 21,
+      "sha256": "150c717bd75291427bfb4519e983a42ae7825d374e7ba6ff338c6c6ccacb915f"
+    },
+    {
+      "id": "EV-003",
+      "kind": "file",
+      "title": "AGENTS.md",
+      "path": "AGENTS.md",
+      "commit": "8034cedecd739cda37cc9d6cabef3d4c888f8576",
+      "bytes": 14950,
+      "lines": 384,
+      "sha256": "9ebfd065307e00e2d6c14d6cb14fac2184df7a52181b08da61652e6fb4f28f30"
+    },
+    {
+      "id": "EV-004",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AIPM-20261217-07/evidence/checks.txt",
+      "bytes": 2150,
+      "lines": 1,
+      "sha256": "a34d73b9b3264f6b36573df8c2cb7a916c66f285a3ddf0ca82d009decf3e28f5"
+    }
+  ]
+}

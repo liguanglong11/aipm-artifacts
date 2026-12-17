@@ -1,0 +1,21 @@
+8034ced docs(agents): require Workbench context at session start
+3ccb17c docs(review): record HD-02-O5 P1 final acceptance and sync status index
+546447e docs(review): fix HD-02-O5 P1 B03A evidence boundary and integrate repair matrix
+bbe6454 docs(review): integrate accepted HD-02-O5 Option B policy into ADR/WAL successors
+df2d10a docs(review): repair R2-B03A crash-matrix Markdown row
+34d9ff4 docs(review): complete HD-02-O5 R2 explicit Option B crash matrix
+9c4e6f2 docs(research): clarify HD-02-O5 generation semantics and HD-03 dependency
+82e72d7 docs(research): investigate HD-02-O5 clean-baseline fingerprint advancement
+916846b docs(review): integrate HD-02 decisions into ADR-059 v0.4.0 and WAL successor
+0597a25 docs(research): correct HD-02 WAL sidecar lifecycle and state bootstrap
+357a180 docs(research): add HD-02 original database preservation decision research
+5fed71d docs(review): revise ADR-M2-059 candidate for HD-02
+ef130bb docs(review): add ADR-M2-059 independent re-review
+0cea80f docs(review): add A1.2 pre-admission normative alignment candidates
+1eb28cc docs(review): add ISOLATION 1.0.2 doctor-lock errata candidate
+060d7e4 docs(review): prepare A1.2 admission package and ADR re-review
+a88c582 docs(review): publish A1.1 v2 corrections and lineage evidence
+60b8af7 A1.1 review correction: recheck database existence at engine creation
+7ec87ee A1.1: add implementation report and acceptance evidence package
+64648c5 A1.1: implement Resolver and foundation acceptance coverage
+a23c5d9 Preserve accepted A1.1 implementation baseline snapshot

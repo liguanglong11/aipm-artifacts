@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T11:48:45.514Z",
+  "round": "AIPM-20261217-07",
+  "slug": "AIPM-20261217-07",
+  "project": {
+    "name": "AIPM",
+    "id": "aipm"
+  },
+  "repo": "liguanglong11/aipm-artifacts",
+  "branch": "review-aipm-20261217-07-memory-onboarding-fix",
+  "commit": "8034cedecd739cda37cc9d6cabef3d4c888f8576",
+  "base": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "question": "请独立审查 AIPM-20261217-07 的两项最小修复：1) AGENTS.md 是否足够明确地要求新的 AIPM 顶层 Session 在项目操作前自动调用 workbench_context；两个全新 Session 的实际日志是否证明 AGENTS.md 已注入且第一个工具调用（seq 21）为 workbench_context（seq 24 返回正确 AIPM L1、risks 无 undefined）？2) renderL1 是否兼容字符串与对象 risks、缺失/空值，并有足够测试；完整测试 24/24 是否支持？另请确认 AIPM 记忆文件 SHA 未变，以及 current.blockers 仍保留 Round 06 的旧 blocker 文本（本轮按授权未改）这一状态快照缺口。",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "status": "modified",
+      "lines": 384,
+      "bytes": 14950,
+      "sha256": "9ebfd065307e00e2d6c14d6cb14fac2184df7a52181b08da61652e6fb4f28f30",
+      "blobUrl": "https://github.com/liguanglong11/aipm-artifacts/blob/8034cedecd739cda37cc9d6cabef3d4c888f8576/AGENTS.md",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/aipm-artifacts/8034cedecd739cda37cc9d6cabef3d4c888f8576/AGENTS.md"
+    }
+  ],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false
+}
