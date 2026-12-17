@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T11:54:42.520Z",
+  "round": "AIPM-20261217-08",
+  "slug": "AIPM-20261217-08",
+  "project": {
+    "name": "AIPM",
+    "id": "aipm"
+  },
+  "repo": "liguanglong11/aipm-artifacts",
+  "branch": "review-aipm-20261217-07-memory-onboarding-fix",
+  "commit": "8034cedecd739cda37cc9d6cabef3d4c888f8576",
+  "base": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "question": "请独立复核 AIPM-20261217-08 的受控状态更新：仅通过 workbench_memory_update 从 current.blockers 删除已过时的“自动读取/跨Session记忆恢复尚未验证”描述，revision 1→2；其余字段、Round06/07 历史、A1.2、O5、HD-03/04、LOCAL_ONLY 边界是否保持不变？更新后的 L1 是否仍保留下一项工作为 HD-02-O5 Final Acceptance Archive Source Manifest 只读审查？",
+  "files": [
+    {
+      "path": "state/current.json",
+      "status": null,
+      "lines": 45,
+      "bytes": 2463,
+      "sha256": "4dc79bf9eadfe4b9a27e9d121cd1b9d7385367c9db51dd765a19419cec850575",
+      "blobUrl": "https://github.com/liguanglong11/aipm-artifacts/blob/8034cedecd739cda37cc9d6cabef3d4c888f8576/state/current.json",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/aipm-artifacts/8034cedecd739cda37cc9d6cabef3d4c888f8576/state/current.json"
+    }
+  ],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false
+}
