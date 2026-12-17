@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "round": "AIPM-20261217-10",
+  "project_id": "aipm",
+  "commit": "8034cedecd739cda37cc9d6cabef3d4c888f8576",
+  "base_commit": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "generated_at": "2026-12-17T12:39:15.042Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182..8034cedecd739cda37cc9d6cabef3d4c888f8576",
+      "file": "handoff/rounds/AIPM-20261217-10/evidence/diff.patch",
+      "bytes": 4907287,
+      "lines": 88402,
+      "sha256": "e0c15ecdeaaf64d0e24fe7b581b60f493f0c12cba2b8c0cce64885b28c53f72d"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AIPM-20261217-10/evidence/git-log.txt",
+      "bytes": 1567,
+      "lines": 21,
+      "sha256": "150c717bd75291427bfb4519e983a42ae7825d374e7ba6ff338c6c6ccacb915f"
+    },
+    {
+      "id": "EV-003",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AIPM-20261217-10/evidence/checks.txt",
+      "bytes": 1300,
+      "lines": 1,
+      "sha256": "e015c33a7d386a986f157447d803bb270da025f8944e67390d1c29ec3383f28b"
+    }
+  ]
+}

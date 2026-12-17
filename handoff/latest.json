@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "round": "AIPM-20261217-09",
-  "slug": "AIPM-20261217-09",
-  "generated_at": "2026-12-17T12:24:01.408Z",
+  "round": "AIPM-20261217-10",
+  "slug": "AIPM-20261217-10",
+  "generated_at": "2026-12-17T12:39:15.042Z",
   "commit": "8034cedecd739cda37cc9d6cabef3d4c888f8576",
   "base": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
   "repo": "liguanglong11/aipm-artifacts",
-  "page_path": "handoff/rounds/AIPM-20261217-09/handoff.md",
-  "manifest_path": "handoff/rounds/AIPM-20261217-09/manifest.json",
-  "request_path": "handoff/rounds/AIPM-20261217-09/review-request.txt",
-  "message": "请读 AIPM 的交接页并独立审查（AIPM-20261217-09）：\nhttps://github.com/liguanglong11/aipm-artifacts/blob/handoff/handoff/current.md\n\n本轮固定 commit：8034cedecd739cda37cc9d6cabef3d4c888f8576\n",
+  "page_path": "handoff/rounds/AIPM-20261217-10/handoff.md",
+  "manifest_path": "handoff/rounds/AIPM-20261217-10/manifest.json",
+  "request_path": "handoff/rounds/AIPM-20261217-10/review-request.txt",
+  "message": "请读 AIPM 的交接页并独立审查（AIPM-20261217-10）：\nhttps://github.com/liguanglong11/aipm-artifacts/blob/handoff/handoff/current.md\n\n本轮固定 commit：8034cedecd739cda37cc9d6cabef3d4c888f8576\n",
   "stable_url": "https://github.com/liguanglong11/aipm-artifacts/blob/handoff/handoff/current.md",
-  "round_url": "https://github.com/liguanglong11/aipm-artifacts/blob/handoff/handoff/rounds/AIPM-20261217-09/handoff.md"
+  "round_url": "https://github.com/liguanglong11/aipm-artifacts/blob/handoff/handoff/rounds/AIPM-20261217-10/handoff.md"
 }

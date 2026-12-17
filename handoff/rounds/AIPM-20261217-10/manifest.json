@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T12:39:15.042Z",
+  "round": "AIPM-20261217-10",
+  "slug": "AIPM-20261217-10",
+  "project": {
+    "name": "AIPM",
+    "id": "aipm"
+  },
+  "repo": "liguanglong11/aipm-artifacts",
+  "mode": "assessment",
+  "branch": "review-aipm-20261217-07-memory-onboarding-fix",
+  "commit": "8034cedecd739cda37cc9d6cabef3d4c888f8576",
+  "base": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "question": "请独立复核跨项目根因诊断（AIPM-20261217-10）：F-SRC-01/02/03 是否主要源自 AIPM 原始归档文件/说明，rather than plugin? F-SRC-04 是否主要由 Harness 未在 Round09 结束前调用 workbench_memory_update 导致，且有任务指令歧义与插件缺一致性检查的促成？PW-20261217-01 的 F-01 contextRevision、F-03 handoff links 是否已在 d44a 修复，F-02 是否仅有单写者规范/顺序测试而未强制并发锁？另外，Round07 的 renderL1 修复 7c3e526 不在当前 active workbench-repo-08 ancestry 中，是否证明跨项目分支集成缺口并导致当前 L1 risks undefined？",
+  "declared_change_count": 0,
+  "cumulative_change_count": 509,
+  "files": [],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false,
+  "reports": {
+    "L1": "handoff/rounds/AIPM-20261217-10/L1.md",
+    "L2": "handoff/rounds/AIPM-20261217-10/L2.md",
+    "L3": "handoff/rounds/AIPM-20261217-10/L3.json"
+  },
+  "report_sha256": {
+    "L1": "f1c0848ac5b92adbfec64c3e53611c619c0c21595985cc17cbbfa8828453c88f",
+    "L2": "eb87b44d888ae6b4a544f43d6c0b91c7020dbe5de0188ab209cc7566c0e85027",
+    "L3": "26c7a10837cdd8e50eca2fc14bf4c62aaf9c74008c66a41fc3c4b6a3347ddf35"
+  }
+}
