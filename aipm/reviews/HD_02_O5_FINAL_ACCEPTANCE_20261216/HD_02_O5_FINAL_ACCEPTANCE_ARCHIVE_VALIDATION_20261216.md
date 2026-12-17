@@ -45,3 +45,21 @@ This is Harness document self-validation only, not ChatGPT independent
 review. No code tests, SQLite operations, BK/LL/E-10 tests, implementation,
 Landing, merge or tag were performed. HD-03, HD-04, HD-02-O1/O2/O3/O4/O6 and
 the other existing OPEN items remain OPEN.
+
+## 5. 2026-12-17 correction note
+
+This note was added after the AIPM-20261217-09 review (F-SRC-01..04) and
+does not change the 2026-12-16 verdict or any acceptance boundary.
+
+- The 2026-12-16 24-label `document_checks` record is a historical assertion;
+  its original checker/command and exact inputs were not preserved.
+- A separately labeled reconstructed checker and its 2026-12-17 rerun are
+  recorded in `hd02_o5_final_acceptance_document_checks_round12.py`,
+  `hd02_o5_final_acceptance_document_checks_round12.txt` and
+  `hd02_o5_final_acceptance_document_checks_method_20261217.md`.
+- The Manifest now distinguishes its six core candidate files from the
+  complete 18-file accepted P1 package inventory and clarifies source,
+  accepted-artifact and archive path locations. The Archive README states
+  that the artifact branch contains a ZIP, not an extracted EVIDENCE directory.
+- No accepted candidate file, Decision Record, O5 boundary or main branch was
+  changed by these clarifications.
