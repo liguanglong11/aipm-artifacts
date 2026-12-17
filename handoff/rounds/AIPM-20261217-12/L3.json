@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "round": "AIPM-20261217-12",
+  "project_id": "aipm",
+  "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+  "base_commit": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "generated_at": "2026-12-17T13:00:02.116Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182..998956af2d527303232d67e3a1ad5c8a80269325",
+      "file": "handoff/rounds/AIPM-20261217-12/evidence/diff.patch",
+      "bytes": 4926431,
+      "lines": 88723,
+      "sha256": "bf83f8aafa52fcd4ade847782e9add4139f00b5a7199fdabe2ba7d0f8493fdd4"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AIPM-20261217-12/evidence/git-log.txt",
+      "bytes": 1649,
+      "lines": 22,
+      "sha256": "2e6db6d138aa255de39e35c5940a675cdb8a3f104802d5b5605f230ad4aef6e6"
+    },
+    {
+      "id": "EV-003",
+      "kind": "file",
+      "title": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_SOURCE_MANIFEST_20261216.md",
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_SOURCE_MANIFEST_20261216.md",
+      "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+      "bytes": 7284,
+      "lines": 107,
+      "sha256": "0dfab92ea8ef563b51c320117b420c75bcef381edc8a62be1406beaa2bde0cbf"
+    },
+    {
+      "id": "EV-004",
+      "kind": "file",
+      "title": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_README_20261216.md",
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_README_20261216.md",
+      "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+      "bytes": 2814,
+      "lines": 59,
+      "sha256": "5dec1509e52fa30c6a001836875a139accf7e01327ee817d1d2ac3498d537a8a"
+    },
+    {
+      "id": "EV-005",
+      "kind": "file",
+      "title": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_VALIDATION_20261216.md",
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_VALIDATION_20261216.md",
+      "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+      "bytes": 3096,
+      "lines": 65,
+      "sha256": "373c3ee97066194d175591368e68951f65fffb9569fa75308ec23fa3165c0992"
+    },
+    {
+      "id": "EV-006",
+      "kind": "file",
+      "title": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks.txt",
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks.txt",
+      "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+      "bytes": 1243,
+      "lines": 28,
+      "sha256": "04f908552075aa7c3b76f85796892dc08552a61841c1b2366f9119bc0057da21"
+    },
+    {
+      "id": "EV-007",
+      "kind": "file",
+      "title": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_method_20261217.md",
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_method_20261217.md",
+      "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+      "bytes": 2818,
+      "lines": 56,
+      "sha256": "ecd0f8c3f93b17b7548867aad0cc3f12138da435ebd2ba4265ec8bc4e4d0f27b"
+    },
+    {
+      "id": "EV-008",
+      "kind": "file",
+      "title": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_round12.py",
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_round12.py",
+      "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+      "bytes": 6369,
+      "lines": 117,
+      "sha256": "9e0103d2a72494167898bd1dc8e6daa63ff121823a1c0aac6609325143d6958f"
+    },
+    {
+      "id": "EV-009",
+      "kind": "file",
+      "title": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_round12.txt",
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_round12.txt",
+      "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+      "bytes": 768,
+      "lines": 26,
+      "sha256": "bcb90fd530c39534670e1aff43c586edc9bb7f6ae55b5b20b07c1b084a0e8dfd"
+    },
+    {
+      "id": "EV-010",
+      "kind": "file",
+      "title": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_candidate_hashes.tsv",
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_candidate_hashes.tsv",
+      "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+      "bytes": 1973,
+      "lines": 10,
+      "sha256": "f80b40846341479a41e8cb1372c6be6a08f9fe923647865383e2b00061fc5c55"
+    },
+    {
+      "id": "EV-011",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AIPM-20261217-12/evidence/checks.txt",
+      "bytes": 1135,
+      "lines": 1,
+      "sha256": "0a2c23d223f3d2f749df9a102e37a4ac584f7985d536d0fc8782b5a92fab4858"
+    }
+  ]
+}

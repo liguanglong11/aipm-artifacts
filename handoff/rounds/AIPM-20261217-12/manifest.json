@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T13:00:02.116Z",
+  "round": "AIPM-20261217-12",
+  "slug": "AIPM-20261217-12",
+  "project": {
+    "name": "AIPM",
+    "id": "aipm"
+  },
+  "repo": "liguanglong11/aipm-artifacts",
+  "mode": "delivery",
+  "branch": "review-aipm-20261217-12-source-manifest-fixes",
+  "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+  "base": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "question": "请独立复核 AIPM-20261217-12 对 Round09 F-SRC-01..04 的最小修复：Manifest 是否已明确 6 个 core 文件与完整 18 文件 accepted P1 package 的关系、每项路径和 SHA 是否正确；F-SRC-02 的原 24 PASS 是否恰当地标为 historical assertion，重建 checker 是否真正执行并保存 24/24，新的 2026-12-17 结果是否未被冒充原始结果；README 是否准确区分 source repo / artifact branch / ZIP internal；current T-O5-SRC-REVIEW=completed 与 evidence 是否只表示事实记账、没有提升 Human acceptance/O5/A1.2/HD 状态。F-SRC 只记录为已修复待复核，不自行关闭。",
+  "declared_change_count": 8,
+  "cumulative_change_count": 512,
+  "files": [
+    {
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_SOURCE_MANIFEST_20261216.md",
+      "status": "added",
+      "lines": 107,
+      "bytes": 7284,
+      "sha256": "0dfab92ea8ef563b51c320117b420c75bcef381edc8a62be1406beaa2bde0cbf",
+      "blobUrl": "https://github.com/liguanglong11/aipm-artifacts/blob/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_SOURCE_MANIFEST_20261216.md",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/aipm-artifacts/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_SOURCE_MANIFEST_20261216.md"
+    },
+    {
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_README_20261216.md",
+      "status": "added",
+      "lines": 59,
+      "bytes": 2814,
+      "sha256": "5dec1509e52fa30c6a001836875a139accf7e01327ee817d1d2ac3498d537a8a",
+      "blobUrl": "https://github.com/liguanglong11/aipm-artifacts/blob/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_README_20261216.md",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/aipm-artifacts/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_README_20261216.md"
+    },
+    {
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_VALIDATION_20261216.md",
+      "status": "added",
+      "lines": 65,
+      "bytes": 3096,
+      "sha256": "373c3ee97066194d175591368e68951f65fffb9569fa75308ec23fa3165c0992",
+      "blobUrl": "https://github.com/liguanglong11/aipm-artifacts/blob/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_VALIDATION_20261216.md",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/aipm-artifacts/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_ARCHIVE_VALIDATION_20261216.md"
+    },
+    {
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks.txt",
+      "status": "added",
+      "lines": 28,
+      "bytes": 1243,
+      "sha256": "04f908552075aa7c3b76f85796892dc08552a61841c1b2366f9119bc0057da21",
+      "blobUrl": "https://github.com/liguanglong11/aipm-artifacts/blob/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks.txt",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/aipm-artifacts/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks.txt"
+    },
+    {
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_method_20261217.md",
+      "status": "added",
+      "lines": 56,
+      "bytes": 2818,
+      "sha256": "ecd0f8c3f93b17b7548867aad0cc3f12138da435ebd2ba4265ec8bc4e4d0f27b",
+      "blobUrl": "https://github.com/liguanglong11/aipm-artifacts/blob/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_method_20261217.md",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/aipm-artifacts/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_method_20261217.md"
+    },
+    {
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_round12.py",
+      "status": "added",
+      "lines": 117,
+      "bytes": 6369,
+      "sha256": "9e0103d2a72494167898bd1dc8e6daa63ff121823a1c0aac6609325143d6958f",
+      "blobUrl": "https://github.com/liguanglong11/aipm-artifacts/blob/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_round12.py",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/aipm-artifacts/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_round12.py"
+    },
+    {
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_round12.txt",
+      "status": "added",
+      "lines": 26,
+      "bytes": 768,
+      "sha256": "bcb90fd530c39534670e1aff43c586edc9bb7f6ae55b5b20b07c1b084a0e8dfd",
+      "blobUrl": "https://github.com/liguanglong11/aipm-artifacts/blob/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_round12.txt",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/aipm-artifacts/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_document_checks_round12.txt"
+    },
+    {
+      "path": "docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_candidate_hashes.tsv",
+      "status": "added",
+      "lines": 10,
+      "bytes": 1973,
+      "sha256": "f80b40846341479a41e8cb1372c6be6a08f9fe923647865383e2b00061fc5c55",
+      "blobUrl": "https://github.com/liguanglong11/aipm-artifacts/blob/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_candidate_hashes.tsv",
+      "rawUrl": "https://raw.githubusercontent.com/liguanglong11/aipm-artifacts/998956af2d527303232d67e3a1ad5c8a80269325/docs/reviews/HD_02_O5_FINAL_ACCEPTANCE_20261216_EVIDENCE/hd02_o5_final_acceptance_candidate_hashes.tsv"
+    }
+  ],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false,
+  "reports": {
+    "L1": "handoff/rounds/AIPM-20261217-12/L1.md",
+    "L2": "handoff/rounds/AIPM-20261217-12/L2.md",
+    "L3": "handoff/rounds/AIPM-20261217-12/L3.json"
+  },
+  "report_sha256": {
+    "L1": "5d43308b71700ca1142ed177b77105097533e17282c505ee1beecb045470e89c",
+    "L2": "4742f74c13f936af9f3cd946ac40f60225260be251a940735a45d20e508796a8",
+    "L3": "e4bfa38ca6090f1fcb102bfdefd6f51ede40e3d0822966e2dc4a29b9934903b4"
+  }
+}
