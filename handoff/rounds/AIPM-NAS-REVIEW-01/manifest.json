@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-18T04:43:51.044Z",
+  "round": "AIPM-NAS-REVIEW-01",
+  "slug": "AIPM-NAS-REVIEW-01",
+  "project": {
+    "name": "AIPM",
+    "id": "aipm"
+  },
+  "repo": "liguanglong11/aipm-artifacts",
+  "mode": "assessment",
+  "branch": "review-aipm-20261217-12-source-manifest-fixes",
+  "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+  "base": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "question": "请独立审查 AIPM-NAS-REVIEW-01：以现有 NAS + 已启用 Tailscale Funnel 新增独立 /nas-delivery 子路径 + 仅 loopback 的静态只读文件服务（独立目录/生命周期）作为推荐方案是否合理？是否满足零新增月费、异地只读、NAS 原业务隔离和单向权限？请核对我的 VERIFIED / INFERRED / NOT VERIFIED / BLOCKED 区分：实际 Funnel 只有 /dsh→127.0.0.1:3080 且 401；没有新增任何入口（因此文件级公网读取 NOT VERIFIED）；没有实测 ChatGPT、办公室网络、重启恢复、大文件；NAS 观测内存/swap 压力；AList WebDAV 401 不可直接复用；新加坡 VPS/路由器只部分可核实。实施需 Human 明确授权，本轮不实施。",
+  "declared_change_count": 0,
+  "cumulative_change_count": 512,
+  "files": [],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false,
+  "reports": {
+    "L1": "handoff/rounds/AIPM-NAS-REVIEW-01/L1.md",
+    "L2": "handoff/rounds/AIPM-NAS-REVIEW-01/L2.md",
+    "L3": "handoff/rounds/AIPM-NAS-REVIEW-01/L3.json"
+  },
+  "report_sha256": {
+    "L1": "7ea79bbad0166552756e1ea557775b0c5ffc6674ecb7e6bc0b28ea90761941a7",
+    "L2": "9e8b1d7140134f41732909f42785456f7472a2bccc302f2f3ba5444cea89d9d5",
+    "L3": "2dbd34e8125dec7cff1a30f00d80fba84f2a7ffa70eec40abab75825703adc1c"
+  }
+}

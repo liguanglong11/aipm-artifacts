@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "round": "AIPM-NAS-REVIEW-01",
+  "project_id": "aipm",
+  "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+  "base_commit": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "generated_at": "2026-12-18T04:43:51.044Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182..998956af2d527303232d67e3a1ad5c8a80269325",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/diff.patch",
+      "bytes": 4926431,
+      "lines": 88723,
+      "sha256": "bf83f8aafa52fcd4ade847782e9add4139f00b5a7199fdabe2ba7d0f8493fdd4"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/git-log.txt",
+      "bytes": 1649,
+      "lines": 22,
+      "sha256": "2e6db6d138aa255de39e35c5940a675cdb8a3f104802d5b5605f230ad4aef6e6"
+    },
+    {
+      "id": "EV-003",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/checks.txt",
+      "bytes": 781,
+      "lines": 1,
+      "sha256": "ad1f8183696bb80572d3f24d601dd463ee5adb7fd7d4539345679bdebef1b85b"
+    },
+    {
+      "id": "EV-NAS-ENV-20261218",
+      "kind": "text",
+      "title": "实际 NAS 环境核实（read-only SSH，2026-12-18）",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/EV-NAS-ENV-20261218.txt",
+      "bytes": 901,
+      "lines": 1,
+      "sha256": "73204a06d8978148b4c535a5e3945d2c65757c4087243fd37db4b85bf926eb14",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS-TAILSCALE-FUNNEL-20261218",
+      "kind": "text",
+      "title": "Tailscale 1.104.7 与现有 Funnel/Serve 配置（读到的原始状态）",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/EV-NAS-TAILSCALE-FUNNEL-20261218.txt",
+      "bytes": 598,
+      "lines": 1,
+      "sha256": "8d1e7a903abd23a5754555a074f0292bf882060328c444dc6d7f5468b19b093c",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS-PUBLIC-HTTP-20261218",
+      "kind": "text",
+      "title": "公网 DNS/TLS/HTTP 外部可达性验证",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/EV-NAS-PUBLIC-HTTP-20261218.txt",
+      "bytes": 514,
+      "lines": 1,
+      "sha256": "f4552a73e3391ef30827e61b776775149ad60d55a35e8d377dfdb29df4ca16d7",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS-EXISTING-SERVICES-20261218",
+      "kind": "text",
+      "title": "现有 NAS 文件/管理服务只读指纹（未登录/未修改）",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/EV-NAS-EXISTING-SERVICES-20261218.txt",
+      "bytes": 677,
+      "lines": 1,
+      "sha256": "167d3d1188a9b2e3dc3c35f267a5e62530ffddcb7b8cc434119aec78dc4652f1",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS-WRITE-TEST-20261218",
+      "kind": "text",
+      "title": "最小写入/回读/中文名/SHA-256/HTTP 目录索引验证（临时目录，已清理）",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/EV-NAS-WRITE-TEST-20261218.txt",
+      "bytes": 1173,
+      "lines": 1,
+      "sha256": "3d576a05eefb744fd83d6d7f9569d63caf4ff1bcc208a699d2d5b8f00122af46",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS-HISTORICAL-NET-20261218",
+      "kind": "text",
+      "title": "路由器/VPS/Nextin 历史线索的实际核实边界",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/EV-NAS-HISTORICAL-NET-20261218.txt",
+      "bytes": 781,
+      "lines": 1,
+      "sha256": "c61d2f5580f608a7d4849b42c25eae11ff1256e709410eeef42719e47750e693",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS-COST-DOCS-20261218",
+      "kind": "text",
+      "title": "成本/平台限制的外部依据（官方文档抓取 2026-12-18）",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/EV-NAS-COST-DOCS-20261218.txt",
+      "bytes": 952,
+      "lines": 1,
+      "sha256": "00f8973ae60f86bc40c43cacf0903891f4859a44fd8d21bc087ab6c86d972f16",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS-DECISION-MATRIX-20261218",
+      "kind": "text",
+      "title": "方案评分摘要（0–5) 与边界",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/EV-NAS-DECISION-MATRIX-20261218.txt",
+      "bytes": 721,
+      "lines": 1,
+      "sha256": "d05dc340a650c23737bb0b6786a2290f7dd937e6bcbf6ebb510c0cbd73fd8425",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS-IMPLEMENTATION-PLAN-20261218",
+      "kind": "text",
+      "title": "最小实施计划（仅提案，未执行，需要 Human 授权）",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-01/evidence/EV-NAS-IMPLEMENTATION-PLAN-20261218.txt",
+      "bytes": 1124,
+      "lines": 1,
+      "sha256": "2d0165b761568b2e194ac4d3363e95967397f37932c00be940537f0664c1bd22",
+      "note": ""
+    }
+  ]
+}
