@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-18T06:43:23.155Z",
+  "round": "AIPM-NAS-REVIEW-02",
+  "slug": "AIPM-NAS-REVIEW-02",
+  "project": {
+    "name": "AIPM",
+    "id": "aipm"
+  },
+  "repo": "liguanglong11/aipm-artifacts",
+  "mode": "assessment",
+  "branch": "review-aipm-20261217-12-source-manifest-fixes",
+  "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+  "base": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "question": "请仅复审 AIPM-NAS-REVIEW-01 的补充评估（specifically，不需重审 Round01）：1) 当前实例 ServeConfig（/dsh 唯一 handler、AllowFunnel true、config SHA 27c11384…）与实际 Tailscale 1.104.7 源码 SetWebHandler 的等值路径才删除语义，是否足以支持先做经授权的 live canary？我们明确：这是 source-level evidence，不是 live mutation proof。2) P0 gates：ChatGPT 对新 /nas-delivery 路径实际公网 GET 未验证；live /dsh 共存/回滚 canary 未做；Human 实施授权未授予。3) 安全边界是否充分：仅 GET/HEAD、独立只读 docroot、禁止上传/删除、路径穿越和 symlink 防护（Caddy file_server 明确不 sandbox symlink；需 nginx disable_symlinks on from=$document_root 或硬性 no-symlink 检查）、关闭目录索引、日志脱敏、文件大小/资源限制、TLS 有效。4) 特别核对：必须用 tailscale funnel 而不是 tailscale serve（后者 SetFunnel false 会清 AllowFunnel[443] 并可能影响 /dsh）；绝不使用 serve/funnel reset；set-config 仅 services 层，不能还原本实例 node-level /dsh 配置。5) 请给 P0/P1/P2 findings 与是否具备实施条件的独立判断。",
+  "declared_change_count": 0,
+  "cumulative_change_count": 512,
+  "files": [],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false,
+  "reports": {
+    "L1": "handoff/rounds/AIPM-NAS-REVIEW-02/L1.md",
+    "L2": "handoff/rounds/AIPM-NAS-REVIEW-02/L2.md",
+    "L3": "handoff/rounds/AIPM-NAS-REVIEW-02/L3.json"
+  },
+  "report_sha256": {
+    "L1": "fb4ff2ee9a9e18dfab2802cfeaa52d6b105b51cd3546b33eab23c86ed791edcb",
+    "L2": "62c1623c7f0226fff58c421b4d0ce1911874c37a8aed01b1d3743d433a6e86bb",
+    "L3": "2204fe96c4f5329651c69b2e3dee8129af6524344c5afa3114f15f7c1e3f6224"
+  }
+}

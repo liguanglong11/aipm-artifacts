@@ -1,0 +1,1 @@
+Python ssl.create_default_context socket to fnos-nas-1-2.tail2b10a6.ts.net:443: verified=true, TLSv1.2, CN/SAN fnos-nas-1-2.tail2b10a6.ts.net; issuer Let's Encrypt (YE2); notBefore Dec 2 05:36:16 2026 GMT, notAfter Mar 2 05:36:15 2027 GMT. Prior Round01 external DNS / curl / web_fetch: host reachable; / 404, /dsh 401; no anonymous file path. No new endpoint tested.

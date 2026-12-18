@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "round": "AIPM-NAS-REVIEW-02",
+  "project_id": "aipm",
+  "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+  "base_commit": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "generated_at": "2026-12-18T06:43:23.155Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182..998956af2d527303232d67e3a1ad5c8a80269325",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-02/evidence/diff.patch",
+      "bytes": 4926431,
+      "lines": 88723,
+      "sha256": "bf83f8aafa52fcd4ade847782e9add4139f00b5a7199fdabe2ba7d0f8493fdd4"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-02/evidence/git-log.txt",
+      "bytes": 1649,
+      "lines": 22,
+      "sha256": "2e6db6d138aa255de39e35c5940a675cdb8a3f104802d5b5605f230ad4aef6e6"
+    },
+    {
+      "id": "EV-003",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-02/evidence/checks.txt",
+      "bytes": 861,
+      "lines": 1,
+      "sha256": "f2cbaa97202547eb25ee0648edece27b0b18cd4b560472646bbf61f23dcb653f"
+    },
+    {
+      "id": "EV-NAS2-CONFIG-20261218",
+      "kind": "text",
+      "title": "当前 Serve/Funnel 配置实际快照与只读前后哈希",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-02/evidence/EV-NAS2-CONFIG-20261218.txt",
+      "bytes": 623,
+      "lines": 1,
+      "sha256": "df98e88c026606545da1c4042b20b6667ea702ad51f06674e3f0edf5e1e3f794",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS2-CLI-COMPAT-20261218",
+      "kind": "text",
+      "title": "同版本 CLI 源码证明 + 当前配置等值模拟（非 live）",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-02/evidence/EV-NAS2-CLI-COMPAT-20261218.txt",
+      "bytes": 1042,
+      "lines": 1,
+      "sha256": "dcd4b19115af048ab19326cfe785a457464812949bcaf4a6b941ede271146982",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS2-TLS-20261218",
+      "kind": "text",
+      "title": "当前 Funnel 公网 TLS 证书与域名验证",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-02/evidence/EV-NAS2-TLS-20261218.txt",
+      "bytes": 367,
+      "lines": 1,
+      "sha256": "d3e7b146039b7f00fa7bdd9b9931203fc935e0336f3d56da992d54e43d5b359a",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS2-CHATGPT-E2E-PLAN-20261218",
+      "kind": "text",
+      "title": "ChatGPT 端到端读取验证设计（未执行）",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-02/evidence/EV-NAS2-CHATGPT-E2E-PLAN-20261218.txt",
+      "bytes": 1040,
+      "lines": 1,
+      "sha256": "8e45bc32379b01da238d7950837fd751faea72f5cde8a7a4fa636d1e1998f2ce",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS2-SECURITY-DESIGN-20261218",
+      "kind": "text",
+      "title": "安全边界设计要点（未配置）",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-02/evidence/EV-NAS2-SECURITY-DESIGN-20261218.txt",
+      "bytes": 944,
+      "lines": 1,
+      "sha256": "1c68ae9296a007caec9c4b16b7c863456721dc7077fd64f0a15f6fd778c20e91",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS2-ROLLBACK-20261218",
+      "kind": "text",
+      "title": "共存/变更/回滚 canary 的精确步骤（未执行）",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-02/evidence/EV-NAS2-ROLLBACK-20261218.txt",
+      "bytes": 941,
+      "lines": 1,
+      "sha256": "76f009b385475069975b219df1d0c79cda168a2040b3f4289b6b1f9445d96638",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS2-FINDINGS-20261218",
+      "kind": "text",
+      "title": "P0/P1/P2 Findings (assessment-only, not review-ledger findings)",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-02/evidence/EV-NAS2-FINDINGS-20261218.txt",
+      "bytes": 861,
+      "lines": 1,
+      "sha256": "d89670ce96a6a664405aa35039d0324659541d6b4574b684b4bdf4f2733bb11b",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS2-RECOVERY-PLAN-20261218",
+      "kind": "text",
+      "title": "异地、断网、重启验收矩阵（未执行）",
+      "file": "handoff/rounds/AIPM-NAS-REVIEW-02/evidence/EV-NAS2-RECOVERY-PLAN-20261218.txt",
+      "bytes": 551,
+      "lines": 1,
+      "sha256": "ac22039559f385b6474e48c439a54cfa70c01c4109f15ba83ce90c8076582c59",
+      "note": ""
+    }
+  ]
+}
