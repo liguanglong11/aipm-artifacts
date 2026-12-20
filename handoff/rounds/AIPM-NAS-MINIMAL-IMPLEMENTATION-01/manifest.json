@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-20T06:52:48.449Z",
+  "round": "AIPM-NAS-MINIMAL-IMPLEMENTATION-01",
+  "slug": "AIPM-NAS-MINIMAL-IMPLEMENTATION-01",
+  "project": {
+    "name": "AIPM",
+    "id": "aipm"
+  },
+  "repo": "liguanglong11/aipm-artifacts",
+  "mode": "assessment",
+  "branch": "review-aipm-20261217-12-source-manifest-fixes",
+  "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+  "base": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "question": "请独立审查 AIPM-NAS-MINIMAL-IMPLEMENTATION-01 最小实施方案是否足够明确、最小、无多余工程：1) 架构是否为 Agent 经既有 tailnet SSH 上传 → 专用目录 → loopback-only nginx 只读静态服务 → 现有 Funnel 新增 /nas-delivery → ChatGPT GET/HEAD；2) 二组件（一个专用目录+一个 nginx container，无新 VPS/云/认证/同步）是否最小；3) 与 /dsh 共存及回滚步骤是否精确、安全（用 tailscale funnel 不用 serve；绝不 reset；显式 path 回滚）；4) 上传验证、ChatGPT probe、原 NAS 服务不受影响三项验收是否明确；5) 是否仍需要 Human 授权，哪些只能部署后验证。请特别检查 v1.104.7 会 strip /nas-delivery 前缀再代理（ipn/ipnlocal/serve.go L1280-1283）因此 nginx root=/srv 的 URL 组织、上传 path 和 Agent 异地 Tailnet SSH（尚未实测）是否合理。本轮没有实施。",
+  "declared_change_count": 0,
+  "cumulative_change_count": 512,
+  "files": [],
+  "diff_bytes": 0,
+  "diff_truncated": false,
+  "include_full": false,
+  "reports": {
+    "L1": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/L1.md",
+    "L2": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/L2.md",
+    "L3": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/L3.json"
+  },
+  "report_sha256": {
+    "L1": "3ec8838e866be6344606623dfb8d88e477a6d962cfdb615de53c6d77d900cbb5",
+    "L2": "12eff859be49fdcf4c62a8bb7161a89be751622797a88e87c0eb546e38f85910",
+    "L3": "131c85bb56509fdbf26120511420ac4cbd5bd812223069acf93f9a0bf79bf3a3"
+  }
+}

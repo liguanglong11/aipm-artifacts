@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "round": "AIPM-NAS-MINIMAL-IMPLEMENTATION-01",
+  "project_id": "aipm",
+  "commit": "998956af2d527303232d67e3a1ad5c8a80269325",
+  "base_commit": "ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182",
+  "generated_at": "2026-12-20T06:52:48.449Z",
+  "entries": [
+    {
+      "id": "EV-001",
+      "kind": "diff",
+      "title": "git diff ebf898a4ebdce6c8fc4a21d25b600ea71ecfc182..998956af2d527303232d67e3a1ad5c8a80269325",
+      "file": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/evidence/diff.patch",
+      "bytes": 4926431,
+      "lines": 88723,
+      "sha256": "bf83f8aafa52fcd4ade847782e9add4139f00b5a7199fdabe2ba7d0f8493fdd4"
+    },
+    {
+      "id": "EV-002",
+      "kind": "git-log",
+      "title": "commit history",
+      "file": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/evidence/git-log.txt",
+      "bytes": 1649,
+      "lines": 22,
+      "sha256": "2e6db6d138aa255de39e35c5940a675cdb8a3f104802d5b5605f230ad4aef6e6"
+    },
+    {
+      "id": "EV-003",
+      "kind": "checks",
+      "title": "validation / tests / checks",
+      "file": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/evidence/checks.txt",
+      "bytes": 745,
+      "lines": 1,
+      "sha256": "5b72cc6897a9c1e0db546b1ab953645f45305b7e7bed2e67874e289114a03d3b"
+    },
+    {
+      "id": "EV-NAS3-PREFIX-STRIP-20261218",
+      "kind": "text",
+      "title": "v1.104.7 Tailscale 在 --set-path 后的代理路径行为（source-level，未 live）",
+      "file": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/evidence/EV-NAS3-PREFIX-STRIP-20261218.txt",
+      "bytes": 466,
+      "lines": 1,
+      "sha256": "22eae8c6f8cfb8b1b21eae506574a9bd372495c7cb0eeae4c05a9777b53dacb9",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS3-MINIMAL-ARCH-20261218",
+      "kind": "text",
+      "title": "最小架构与组件清单（评估结论）",
+      "file": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/evidence/EV-NAS3-MINIMAL-ARCH-20261218.txt",
+      "bytes": 579,
+      "lines": 1,
+      "sha256": "2424a33feb2e96aeebf66f25510ea99a002e2b9a388ee026a9cd883299f7131e",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS3-MINIMAL-COMPONENTS-20261218",
+      "kind": "text",
+      "title": "最少新增组件 / 运行方式 / Nginx 草案",
+      "file": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/evidence/EV-NAS3-MINIMAL-COMPONENTS-20261218.txt",
+      "bytes": 678,
+      "lines": 1,
+      "sha256": "883672eaec7cf4ce32ed583b86d78d9107828ac7eb65239c1b9ccf7a23aa8f2a",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS3-AGENT-UPLOAD-20261218",
+      "kind": "text",
+      "title": "Agent 最简上传路径与未验证项",
+      "file": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/evidence/EV-NAS3-AGENT-UPLOAD-20261218.txt",
+      "bytes": 588,
+      "lines": 1,
+      "sha256": "af17614eec11197f377b778e0f62828acada7a844330d789e196953a8e1716b3",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS3-URL-STORE-20261218",
+      "kind": "text",
+      "title": "URL 形式与文件组织/固定版本",
+      "file": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/evidence/EV-NAS3-URL-STORE-20261218.txt",
+      "bytes": 541,
+      "lines": 1,
+      "sha256": "dfff47fc62d008d008fe9fda390ca765b16b064f9dff1b18daa66247e9f435bf",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS3-COEXIST-ROLLBACK-20261218",
+      "kind": "text",
+      "title": "共存/回滚精确命令与 guard（未执行）",
+      "file": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/evidence/EV-NAS3-COEXIST-ROLLBACK-20261218.txt",
+      "bytes": 896,
+      "lines": 1,
+      "sha256": "0635ebf93b6d3bb9a430054c7c91af3701c6f8af21af5cf0a3d2f0b824750f62",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS3-ACCEPTANCE-20261218",
+      "kind": "text",
+      "title": "实施后三个验收条件测试设计",
+      "file": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/evidence/EV-NAS3-ACCEPTANCE-20261218.txt",
+      "bytes": 842,
+      "lines": 1,
+      "sha256": "05f92743ccb7cf244a04e1b3ed72ad7f2591f95e4232328a488a26beb731ce3a",
+      "note": ""
+    },
+    {
+      "id": "EV-NAS3-RESOURCE-AUTH-20261218",
+      "kind": "text",
+      "title": "资源预估、Human 授权清单、仅部署后验证",
+      "file": "handoff/rounds/AIPM-NAS-MINIMAL-IMPLEMENTATION-01/evidence/EV-NAS3-RESOURCE-AUTH-20261218.txt",
+      "bytes": 805,
+      "lines": 1,
+      "sha256": "5f6bd1701bdc9cbcd8def72de62b585f7e62b394e1a0f62e287e3f6890b64636",
+      "note": ""
+    }
+  ]
+}
